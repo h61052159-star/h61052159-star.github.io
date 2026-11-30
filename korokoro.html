@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>3D Spatial Audio Player (Custom Audio Edition)</title>
+  <style>
+    :root {
+      --bg: #08090d;
+      --panel: #12141d;
+      --border: #24283b;
+      --accent: #38bdf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ヘッダー */
+    header {
+      height: 54px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .badge {
+      font-size: 0.68rem;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      padding: 2px 8px;
+      border-radius: 99px;
+      color: #fff;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    select, button, .file-btn {
+      background: #1b1f30;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, select:hover, .file-btn:hover { border-color: var(--accent); }
+    button.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .file-btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border: none;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    /* ワークスペース */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at center, #111626 0%, #07080c 100%);
+      overflow: hidden;
+    }
+    canvas#spaceCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    canvas#spaceCanvas:active { cursor: grabbing; }
+
+    /* 空のときのガイド */
+    .empty-prompt {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 20px;
+    }
+    .empty-box {
+      pointer-events: auto;
+      background: rgba(18, 20, 29, 0.85);
+      border: 2px dashed #334155;
+      border-radius: 16px;
+      padding: 36px 44px;
+      max-width: 480px;
+      backdrop-filter: blur(8px);
+    }
+    .empty-box h2 { margin: 0 0 10px; font-size: 1.3rem; }
+    .empty-box p { margin: 0 0 20px; font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+    /* ドラッグオーバー時のエフェクト */
+    #dropOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 165, 233, 0.18);
+      border: 4px dashed #38bdf8;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #fff;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+
+    .hud-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      pointer-events: none;
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: rgba(8, 9, 13, 0.72);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.07);
+      line-height: 1.5;
+    }
+    .meter-overlay {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      pointer-events: none;
+      background: rgba(8, 9, 13, 0.78);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.07);
+      width: 210px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .meter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      font-family: monospace;
+    }
+    .meter-bar-bg {
+      flex: 1;
+      height: 6px;
+      background: #1b1f30;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.04s linear;
+    }
+
+    /* サイドバー */
+    aside {
+      width: 340px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .panel-section {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .object-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .obj-card {
+      background: #181b28;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .obj-card:hover { border-color: #475569; }
+    .obj-card.selected {
+      border-color: var(--accent);
+      background: #1b2438;
+    }
+    .obj-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .obj-info { flex: 1; min-width: 0; }
+    .obj-name { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .obj-sub { font-size: 0.68rem; color: var(--muted); font-family: monospace; }
+    .obj-btns { display: flex; gap: 3px; }
+    .mini-btn {
+      padding: 3px 6px;
+      font-size: 0.68rem;
+      border-radius: 4px;
+    }
+    .mini-btn.muted { background: #dc2626; border-color: #ef4444; color: #fff; }
+    .mini-btn.soloed { background: #eab308; border-color: #facc15; color: #000; font-weight: bold; }
+    .mini-btn.del:hover { background: #991b1b; border-color: #ef4444; }
+
+    .control-group { margin-bottom: 11px; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    /* 下部トランスポートバー（再生・シーク） */
+    footer.transport {
+      height: 64px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 14px;
+      z-index: 10;
+    }
+    .transport-btns { display: flex; align-items: center; gap: 8px; }
+    .play-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      justify-content: center;
+      font-size: 1rem;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      font-weight: bold;
+    }
+    .play-btn:hover { background: #7dd3fc; }
+    .seek-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .time-text {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-width: 96px;
+      text-align: center;
+    }
+    #loadingToast {
+      position: fixed;
+      bottom: 80px;
+      right: 360px;
+      background: #0284c7;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="dropOverlay">🎵 ここに音声ファイルをドロップして3D空間に追加</div>
+  <div id="loadingToast">音声ファイルをデコード中...</div>
+
+  <header>
+    <div class="brand">
+      <span>🎧 3D CUSTOM AUDIO STUDIO</span>
+      <span class="badge">HRTF PLAYER</span>
+    </div>
+    <div class="header-controls">
+      <label class="file-btn primary">
+        ＋ 音声ファイルを追加 (MP3/WAV等)
+        <input type="file" id="addFileInput" accept="audio/*" multiple hidden>
+      </label>
+
+      <label style="font-size:0.76rem; color:var(--muted);">残響:</label>
+      <select id="reverbSelect">
+        <option value="dry" selected>Dry (原音のみ)</option>
+        <option value="studio">Studio (小部屋)</option>
+        <option value="hall">Concert Hall (ホール)</option>
+        <option value="cathedral">Cathedral (大聖堂)</option>
+      </select>
+
+      <button id="airAbsorbBtn" class="active" title="距離が離れると高音が自然に減衰します">
+        🌫 空気減衰: ON
+      </button>
+
+      <button id="headTrackBtn" title="カメラの回転に合わせて耳の向きが変わります">
+        👀 視点連動: OFF
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="viewport-wrap">
+      <canvas id="spaceCanvas"></canvas>
+
+      <div id="emptyPrompt" class="empty-prompt">
+        <div class="empty-box">
+          <h2>🎵 自分の音楽を3D空間に配置</h2>
+          <p>
+            MP3 / WAV / M4A / OGG などの音声ファイルを<br>
+            <strong>この画面にドラッグ＆ドロップ</strong>（複数同時もOK）してください。<br>
+            ※必ずイヤホン・ヘッドホンを装着してお聴きください。
+          </p>
+          <label class="file-btn primary" style="padding:10px 20px; font-size:0.9rem;">
+            📂 ファイルを選択する
+            <input type="file" id="emptyFileInput" accept="audio/*" multiple hidden>
+          </label>
+        </div>
+      </div>
+
+      <div class="hud-overlay">
+        <div><strong>操作</strong></div>
+        <div>・空白ドラッグ：3D視点の回転 / ホイール：ズーム</div>
+        <div>・音の玉をドラッグ：空間移動 (X/Z)</div>
+        <div>・Shift + 玉ドラッグ：高さ移動 (Y)</div>
+      </div>
+
+      <div class="meter-overlay">
+        <div style="font-size:0.68rem; color:var(--muted);">BINAURAL OUTPUT (L / R)</div>
+        <div class="meter-row">
+          <span>L</span>
+          <div class="meter-bar-bg"><div id="meterL" class="meter-bar"></div></div>
+        </div>
+        <div class="meter-row">
+          <span>R</span>
+          <div class="meter-bar-bg"><div id="meterR" class="meter-bar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel-section">
+        <div class="panel-title">
+          <span>Loaded Tracks (<span id="trackCount">0</span>)</span>
+          <button id="clearAllBtn" class="mini-btn" style="font-size:0.68rem;">全削除</button>
+        </div>
+        <div id="objectList" class="object-list">
+          <div style="font-size:0.78rem; color:var(--muted); text-align:center; padding:12px 0;">
+            まだ音声ファイルがありません
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="inspectorPanel" style="opacity:0.4; pointer-events:none;">
+        <div class="panel-title">
+          <span id="inspTitle">Track Inspector</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>モーション (自動移動)</span></div>
+          <select id="inspMotion" style="width:100%;">
+            <option value="static">Static (手動固定)</option>
+            <option value="orbit">Orbit (水平周回)</option>
+            <option value="figure8">Figure-8 (8の字立体飛行)</option>
+            <option value="helix">Helix (上下螺旋)</option>
+            <option value="float">Float (空間漂流)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>モーション速度</span><span id="valSpeed">1.0x</span></div>
+          <input type="range" id="inspSpeed" min="0.1" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>トラック音量</span><span id="valVol">100%</span></div>
+          <input type="range" id="inspVol" min="0" max="1.5" step="0.02" value="1.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>リバーブ送り量</span><span id="valRev">25%</span></div>
+          <input type="range" id="inspRev" min="0" max="1.0" step="0.02" value="0.25">
+        </div>
+
+        <hr style="border-color:var(--border); margin: 12px 0;">
+
+        <div class="control-group">
+          <div class="control-label"><span>X (左 - / 右 +)</span><span id="valX">0.0</span></div>
+          <input type="range" id="inspX" min="-8" max="8" step="0.1" value="0">
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Y (下 - / 上 +)</span><span id="valY">0.0</span></div>
+          <input type="range" id="inspY" min="-6" max="6" step="0.1" value="0">
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Z (前 - / 後ろ +)</span><span id="valZ">0.0</span></div>
+          <input type="range" id="inspZ" min="-8" max="8" step="0.1" value="0">
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 同期トランスポートバー -->
+  <footer class="transport">
+    <div class="transport-btns">
+      <button id="playPauseBtn" class="play-btn" title="再生 / 一時停止">▶</button>
+      <button id="stopBtn" title="停止して先頭に戻る">■</button>
+      <button id="loopBtn" class="active" title="ループ再生">🔁 ループ: ON</button>
+    </div>
+    <div class="seek-wrap">
+      <span class="time-text" id="curTimeText">0:00</span>
+      <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0">
+      <span class="time-text" id="durTimeText">0:00</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================
+    // 1. オーディオエンジン & 状態管理
+    // =========================================================
+    let audioCtx = null;
+    let masterGain = null;
+    let masterLimiter = null;
+    let convolver = null;
+    let reverbMasterGain = null;
+    let splitter = null, analyserL = null, analyserR = null;
+    let meterDataL = null, meterDataR = null;
+
+    const COLORS = ['#38bdf8', '#f472b6', '#facc15', '#4ade80', '#a78bfa', '#fb923c', '#2dd4bf', '#f87171'];
+    let tracks = [];
+    let nextId = 1;
+    let selectedId = null;
+
+    // 同期再生管理
+    let isPlaying = false;
+    let isLooping = true;
+    let playOffset = 0;        // 現在の再生位置（秒）
+    let playStartCtxTime = 0;  // 再生開始時の audioCtx.currentTime
+    let maxDuration = 0;       // 全トラック中の最大再生時間
+
+    // 空間設定
+    let airAbsorption = true;
+    let headTracking = false;
+    let cam = { yaw: 0.35, pitch: 0.38, dist: 13 };
+    let lastFrameTime = performance.now();
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9;
+
+        // 複数トラックを重ねてもクリップ（音割れ）しないようにソフトリミッターを噛ませる
+        masterLimiter = audioCtx.createDynamicsCompressor();
+        masterLimiter.threshold.value = -2.0;
+        masterLimiter.knee.value = 6.0;
+        masterLimiter.ratio.value = 12.0;
+        masterLimiter.attack.value = 0.003;
+        masterLimiter.release.value = 0.15;
+
+        convolver = audioCtx.createConvolver();
+        reverbMasterGain = audioCtx.createGain();
+        convolver.connect(reverbMasterGain);
+        reverbMasterGain.connect(masterGain);
+        setReverbPreset(document.getElementById('reverbSelect').value);
+
+        masterGain.connect(masterLimiter);
+        masterLimiter.connect(audioCtx.destination);
+
+        // L/R出力メーター
+        splitter = audioCtx.createChannelSplitter(2);
+        analyserL = audioCtx.createAnalyser();
+        analyserR = audioCtx.createAnalyser();
+        analyserL.fftSize = 256;
+        analyserR.fftSize = 256;
+        meterDataL = new Uint8Array(analyserL.fftSize);
+        meterDataR = new Uint8Array(analyserR.fftSize);
+
+        masterLimiter.connect(splitter);
+        splitter.connect(analyserL, 0);
+        splitter.connect(analyserR, 1);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // 物理IRリバーブ生成
+    function buildImpulseResponse(duration, decay, lpFreq) {
+      const rate = audioCtx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const buffer = audioCtx.createBuffer(2, length, rate);
+      const alpha = Math.min(1, (2 * Math.PI * lpFreq) / rate);
+
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buffer.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < length; i++) {
+          const sample = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+          lp = lp + alpha * (sample - lp);
+          data[i] = lp * 0.55;
+        }
+        for (let r = 0; r < 10; r++) {
+          const idx = Math.floor((0.008 + Math.random() * 0.05) * rate);
+          if (idx < length) data[idx] += (Math.random() * 2 - 1) * 0.4 * (1 - r / 12);
+        }
+      }
+      return buffer;
+    }
+
+    function setReverbPreset(type) {
+      if (!audioCtx || !convolver) return;
+      const now = audioCtx.currentTime;
+      if (type === 'dry') {
+        reverbMasterGain.gain.setTargetAtTime(0, now, 0.04);
+      } else if (type === 'studio') {
+        convolver.buffer = buildImpulseResponse(0.8, 3.5, 4500);
+        reverbMasterGain.gain.setTargetAtTime(0.6, now, 0.04);
+      } else if (type === 'hall') {
+        convolver.buffer = buildImpulseResponse(2.3, 2.5, 3200);
+        reverbMasterGain.gain.setTargetAtTime(0.9, now, 0.04);
+      } else if (type === 'cathedral') {
+        convolver.buffer = buildImpulseResponse(4.5, 1.8, 2200);
+        reverbMasterGain.gain.setTargetAtTime(1.15, now, 0.04);
+      }
+    }
+
+    // =========================================================
+    // 2. ファイル読み込み & トラック作成
+    // =========================================================
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(f.name));
+      if (files.length === 0) return;
+
+      ensureAudioContext();
+      const toast = document.getElementById('loadingToast');
+      toast.style.display = 'block';
+      toast.textContent = `${files.length}件の音声ファイルを読み込み中...`;
+
+      const wasEmpty = tracks.length === 0;
+
+      for (const file of files) {
+        try {
+          const ab = await file.arrayBuffer();
+          const buffer = await audioCtx.decodeAudioData(ab);
+          addTrack(file.name, buffer);
+        } catch (err) {
+          alert(`「${file.name}」のデコードに失敗しました: ${err.message}`);
+        }
+      }
+
+      toast.style.display = 'none';
+      document.getElementById('emptyPrompt').style.display = tracks.length ? 'none' : 'flex';
+      recalcMaxDuration();
+      renderTrackList();
+
+      if (tracks.length > 0 && selectedId === null) {
+        selectTrack(tracks[0].id);
+      }
+
+      // 最初のファイル追加時は自動再生スタート
+      if (wasEmpty && tracks.length > 0) {
+        startPlayback(0);
+      } else if (isPlaying) {
+        // すでに再生中なら、現在の時刻に合わせて新トラックも同期再生
+        const cur = getCurrentPlaybackTime();
+        tracks.forEach(t => { if (!t.sourceNode) startTrackSource(t, cur); });
+      }
+    }
+
+    function addTrack(name, buffer) {
+      const idx = tracks.length;
+      // 複数ファイルを入れたときに重ならないよう円周上に初期配置
+      const angle = (idx * 2.2) - Math.PI / 2;
+      const radius = idx === 0 ? 2.5 : 3.2;
+      const x = idx === 0 ? 0 : Math.cos(angle) * radius;
+      const z = idx === 0 ? -2.5 : Math.sin(angle) * radius;
+      const y = (idx % 3 === 1) ? 1.2 : (idx % 3 === 2 ? -0.8 : 0);
+
+      const airFilter = audioCtx.createBiquadFilter();
+      airFilter.type = 'lowpass';
+      airFilter.frequency.value = 20000;
+
+      const panner = audioCtx.createPanner();
+      panner.panningModel = 'HRTF';
+      panner.distanceModel = 'inverse';
+      panner.refDistance = 1.2;
+      panner.maxDistance = 30;
+      panner.rolloffFactor = 1.1;
+
+      const dryGain = audioCtx.createGain();
+      const revSendGain = audioCtx.createGain();
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+
+      airFilter.connect(analyser);
+      analyser.connect(panner);
+      panner.connect(dryGain);
+      dryGain.connect(masterGain);
+
+      panner.connect(revSendGain);
+      revSendGain.connect(convolver);
+
+      const track = {
+        id: nextId++,
+        name: name.replace(/\.[^/.]+$/, ''),
+        buffer,
+        color: COLORS[(nextId - 2) % COLORS.length],
+        x, y, z,
+        baseX: x, baseY: y, baseZ: z,
+        motion: idx === 0 ? 'orbit' : 'static',
+        speed: 0.7,
+        phase: idx * 1.1,
+        vol: 1.0,
+        revSend: 0.25,
+        muted: false,
+        solo: false,
+        airFilter, panner, dryGain, revSendGain, analyser,
+        freqData: new Uint8Array(analyser.frequencyBinCount),
+        energy: 0,
+        sourceNode: null
+      };
+
+      tracks.push(track);
+      selectedId = track.id;
+      selectTrack(track.id);
+    }
+
+    function recalcMaxDuration() {
+      maxDuration = tracks.reduce((max, t) => Math.max(max, t.buffer.duration), 0);
+      document.getElementById('seekBar').max = maxDuration || 100;
+      document.getElementById('durTimeText').textContent = formatTime(maxDuration);
+    }
+
+    // =========================================================
+    // 3. 同期再生・シーク・ループ制御
+    // =========================================================
+    function startTrackSource(track, offsetSec) {
+      stopTrackSource(track);
+      const dur = track.buffer.duration;
+      if (!isLooping && offsetSec >= dur) return;
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = track.buffer;
+      src.loop = isLooping;
+      src.connect(track.airFilter);
+
+      const actualOffset = dur > 0 ? (offsetSec % dur) : 0;
+      src.start(0, actualOffset);
+      track.sourceNode = src;
+    }
+
+    function stopTrackSource(track) {
+      if (track.sourceNode) {
+        try { track.sourceNode.stop(); } catch (_) {}
+        track.sourceNode.disconnect();
+        track.sourceNode = null;
+      }
+    }
+
+    function startPlayback(offsetSec) {
+      if (tracks.length === 0) return;
+      ensureAudioContext();
+      playOffset = Math.max(0, Math.min(offsetSec, maxDuration));
+      playStartCtxTime = audioCtx.currentTime;
+      tracks.forEach(t => startTrackSource(t, playOffset));
+      isPlaying = true;
+      updatePlayBtnUI();
+    }
+
+    function pausePlayback() {
+      if (!isPlaying) return;
+      playOffset = getCurrentPlaybackTime();
+      tracks.forEach(stopTrackSource);
+      isPlaying = false;
+      updatePlayBtnUI();
+    }
+
+    function stopPlayback() {
+      tracks.forEach(stopTrackSource);
+      isPlaying = false;
+      playOffset = 0;
+      updatePlayBtnUI();
+      updateSeekUI(0);
+    }
+
+    function getCurrentPlaybackTime() {
+      if (!isPlaying || !audioCtx) return playOffset;
+      let t = playOffset + (audioCtx.currentTime - playStartCtxTime);
+      if (maxDuration > 0) {
+        if (isLooping) {
+          t = t % maxDuration;
+        } else if (t >= maxDuration) {
+          stopPlayback();
+          return 0;
+        }
+      }
+      return t;
+    }
+
+    function updatePlayBtnUI() {
+      const btn = document.getElementById('playPauseBtn');
+      btn.textContent = isPlaying ? '⏸' : '▶';
+    }
+
+    function formatTime(sec) {
+      if (!sec || isNaN(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function updateSeekUI(t) {
+      document.getElementById('seekBar').value = t;
+      document.getElementById('curTimeText').textContent = formatTime(t);
+    }
+
+    // =========================================================
+    // 4. リアルタイム空間音響アップデート
+    // =========================================================
+    function updateAudioEngine(dt) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const anySolo = tracks.some(t => t.solo);
+
+      // リスナー（頭）の向き更新
+      const listener = audioCtx.listener;
+      if (listener.forwardX) {
+        if (headTracking) {
+          const fx = Math.sin(cam.yaw) * Math.cos(cam.pitch);
+          const fy = -Math.sin(cam.pitch);
+          const fz = -Math.cos(cam.yaw) * Math.cos(cam.pitch);
+          const ux = Math.sin(cam.yaw) * Math.sin(cam.pitch);
+          const uy = Math.cos(cam.pitch);
+          const uz = -Math.cos(cam.yaw) * Math.sin(cam.pitch);
+          listener.forwardX.setTargetAtTime(fx, now, 0.02);
+          listener.forwardY.setTargetAtTime(fy, now, 0.02);
+          listener.forwardZ.setTargetAtTime(fz, now, 0.02);
+          listener.upX.setTargetAtTime(ux, now, 0.02);
+          listener.upY.setTargetAtTime(uy, now, 0.02);
+          listener.upZ.setTargetAtTime(uz, now, 0.02);
+        } else {
+          listener.forwardX.setTargetAtTime(0, now, 0.03);
+          listener.forwardY.setTargetAtTime(0, now, 0.03);
+          listener.forwardZ.setTargetAtTime(-1, now, 0.03);
+          listener.upX.setTargetAtTime(0, now, 0.03);
+          listener.upY.setTargetAtTime(1, now, 0.03);
+          listener.upZ.setTargetAtTime(0, now, 0.03);
+        }
+      }
+
+      tracks.forEach(t => {
+        if (isPlaying && t.motion !== 'static') {
+          t.phase += dt * t.speed;
+          const p = t.phase;
+          if (t.motion === 'orbit') {
+            t.x = Math.cos(p) * 3.2;
+            t.z = Math.sin(p) * 3.2;
+          } else if (t.motion === 'figure8') {
+            t.x = Math.sin(p) * 4.0;
+            t.z = Math.sin(p * 2) * 2.4;
+            t.y = 1.0 + Math.cos(p) * 2.0;
+          } else if (t.motion === 'helix') {
+            t.x = Math.cos(p) * 3.0;
+            t.z = Math.sin(p) * 3.0;
+            t.y = Math.sin(p * 0.45) * 3.2;
+          } else if (t.motion === 'float') {
+            t.x = t.baseX + Math.sin(p * 0.7) * 1.3;
+            t.y = t.baseY + Math.cos(p * 0.5) * 0.8;
+            t.z = t.baseZ + Math.sin(p * 0.4) * 1.2;
+          }
+        }
+
+        t.panner.positionX.setTargetAtTime(t.x, now, 0.02);
+        t.panner.positionY.setTargetAtTime(t.y, now, 0.02);
+        t.panner.positionZ.setTargetAtTime(t.z, now, 0.02);
+
+        // 空気減衰
+        const dist = Math.hypot(t.x, t.y, t.z);
+        const cutoff = airAbsorption ? Math.max(1500, 20000 * Math.exp(-dist * 0.14)) : 22000;
+        t.airFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
+
+        const active = !t.muted && (!anySolo || t.solo);
+        const targetGain = active ? t.vol : 0;
+        t.dryGain.gain.setTargetAtTime(targetGain, now, 0.02);
+        t.revSendGain.gain.setTargetAtTime(targetGain * t.revSend, now, 0.02);
+
+        t.analyser.getByteFrequencyData(t.freqData);
+        let sum = 0;
+        for (let i = 0; i < 32; i++) sum += t.freqData[i];
+        t.energy = isPlaying ? (sum / (32 * 255)) : 0;
+      });
+
+      // メーター更新
+      if (analyserL && analyserR) {
+        analyserL.getByteTimeDomainData(meterDataL);
+        analyserR.getByteTimeDomainData(meterDataR);
+        document.getElementById('meterL').style.width = `${Math.min(100, getPeak(meterDataL) * 180)}%`;
+        document.getElementById('meterR').style.width = `${Math.min(100, getPeak(meterDataR) * 180)}%`;
+      }
+
+      if (isPlaying && !isSeeking) {
+        updateSeekUI(getCurrentPlaybackTime());
+      }
+      syncInspectorCoords();
+    }
+
+    function getPeak(arr) {
+      let max = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const v = Math.abs(arr[i] - 128) / 128;
+        if (v > max) max = v;
+      }
+      return max;
+    }
+
+    // =========================================================
+    // 5. 3D空間レンダラー
+    // =========================================================
+    const canvas = document.getElementById('spaceCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 800, ch = 600;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      cw = rect.width; ch = rect.height;
+      canvas.width = cw * dpr; canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function project3D(x, y, z) {
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const x1 = x * cy + z * sy;
+      const z1 = -x * sy + z * cy;
+      const y2 = y * cp - z1 * sp;
+      const z2 = y * sp + z1 * cp;
+      const depth = cam.dist - z2;
+      if (depth <= 0.4) return null;
+      const scale = (Math.min(cw, ch) * 0.85) / depth;
+      return { sx: cw / 2 + x1 * scale, sy: ch / 2 - y2 * scale, scale, depth };
+    }
+
+    function render3DScene() {
+      ctx.clearRect(0, 0, cw, ch);
+
+      // 床グリッド
+      ctx.lineWidth = 1;
+      for (let i = -8; i <= 8; i += 2) {
+        const p1 = project3D(i, 0, -8), p2 = project3D(i, 0, 8);
+        if (p1 && p2) {
+          ctx.strokeStyle = i === 0 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255, 255, 255, 0.06)';
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+        }
+        const p3 = project3D(-8, 0, i), p4 = project3D(8, 0, i);
+        if (p3 && p4) {
+          ctx.strokeStyle = i === 0 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255, 255, 255, 0.06)';
+          ctx.beginPath(); ctx.moveTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.stroke();
+        }
+      }
+
+      // 基準円
+      ctx.strokeStyle = 'rgba(129, 140, 248, 0.2)';
+      ctx.beginPath();
+      for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.15) {
+        const pt = project3D(Math.cos(a) * 3.5, 0, Math.sin(a) * 3.5);
+        if (pt) { if (a === 0) ctx.moveTo(pt.sx, pt.sy); else ctx.lineTo(pt.sx, pt.sy); }
+      }
+      ctx.stroke();
+
+      // 方位ラベル
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      [
+        { t: 'FRONT (-Z)', x: 0, z: -8.6 },
+        { t: 'BACK (+Z)', x: 0, z: 8.6 },
+        { t: 'LEFT (-X)', x: -8.6, z: 0 },
+        { t: 'RIGHT (+X)', x: 8.6, z: 0 },
+      ].forEach(l => {
+        const pt = project3D(l.x, 0, l.z);
+        if (pt) ctx.fillText(l.t, pt.sx, pt.sy);
+      });
+
+      const drawables = [{ type: 'listener', proj: project3D(0, 0, 0) }];
+      tracks.forEach(t => {
+        drawables.push({
+          type: 'track', track: t,
+          proj: project3D(t.x, t.y, t.z),
+          floorProj: project3D(t.x, 0, t.z)
+        });
+      });
+
+      drawables.sort((a, b) => (b.proj ? b.proj.depth : 999) - (a.proj ? a.proj.depth : 999));
+
+      drawables.forEach(item => {
+        if (!item.proj) return;
+        if (item.type === 'listener') {
+          const p = item.proj;
+          const r = Math.max(8, 0.4 * p.scale);
+          const len = 1.5;
+          let fx = 0, fy = 0, fz = -len;
+          if (headTracking) {
+            fx = Math.sin(cam.yaw) * Math.cos(cam.pitch) * len;
+            fy = -Math.sin(cam.pitch) * len;
+            fz = -Math.cos(cam.yaw) * Math.cos(cam.pitch) * len;
+          }
+          const fp = project3D(fx, fy, fz);
+          if (fp) {
+            ctx.strokeStyle = headTracking ? '#38bdf8' : 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(fp.sx, fp.sy); ctx.stroke();
+          }
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('YOU', p.sx, p.sy + r + 14);
+        } else {
+          const { track: t, proj, floorProj } = item;
+          t._screenPos = proj;
+
+          if (floorProj) {
+            ctx.strokeStyle = t.color + '66';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(proj.sx, proj.sy); ctx.lineTo(floorProj.sx, floorProj.sy); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = t.color + '44';
+            ctx.beginPath();
+            ctx.ellipse(floorProj.sx, floorProj.sy, Math.max(4, 0.25 * floorProj.scale), Math.max(2, 0.12 * floorProj.scale), 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const rad = (0.28 + t.energy * 0.42) * proj.scale;
+          const isSel = t.id === selectedId;
+          if (!t.muted) {
+            const grad = ctx.createRadialGradient(proj.sx, proj.sy, rad * 0.2, proj.sx, proj.sy, rad * 2.3);
+            grad.addColorStop(0, t.color + 'aa');
+            grad.addColorStop(1, t.color + '00');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(proj.sx, proj.sy, rad * 2.3, 0, Math.PI * 2); ctx.fill();
+          }
+
+          ctx.fillStyle = !t.muted ? t.color : '#475569';
+          ctx.beginPath(); ctx.arc(proj.sx, proj.sy, Math.max(6, rad), 0, Math.PI * 2); ctx.fill();
+
+          if (isSel) {
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(proj.sx, proj.sy, Math.max(6, rad) + 5, 0, Math.PI * 2); ctx.stroke();
+          }
+
+          ctx.fillStyle = isSel ? '#fff' : 'rgba(226, 232, 240, 0.85)';
+          ctx.font = isSel ? 'bold 12px sans-serif' : '11px sans-serif';
+          ctx.textAlign = 'center';
+          const shortName = t.name.length > 14 ? t.name.slice(0, 13) + '…' : t.name;
+          ctx.fillText(shortName, proj.sx, proj.sy - Math.max(6, rad) - 8);
+        }
+      });
+    }
+
+    // =========================================================
+    // 6. マウス＆ドラッグ＆ドロップ操作
+    // =========================================================
+    let dragMode = null, dragTrack = null, lastMouse = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      lastMouse = { x: mx, y: my };
+
+      let hit = null, bestDepth = 9999;
+      tracks.forEach(t => {
+        if (!t._screenPos) return;
+        const d = Math.hypot(mx - t._screenPos.sx, my - t._screenPos.sy);
+        if (d <= Math.max(16, 0.45 * t._screenPos.scale) && t._screenPos.depth < bestDepth) {
+          hit = t; bestDepth = t._screenPos.depth;
+        }
+      });
+
+      if (hit) {
+        selectTrack(hit.id);
+        dragMode = 'object';
+        dragTrack = hit;
+        if (dragTrack.motion !== 'static') {
+          dragTrack.motion = 'static';
+          document.getElementById('inspMotion').value = 'static';
+          renderTrackList();
+        }
+      } else {
+        dragMode = 'camera';
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragMode) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const dx = mx - lastMouse.x, dy = my - lastMouse.y;
+      lastMouse = { x: mx, y: my };
+
+      if (dragMode === 'camera') {
+        cam.yaw += dx * 0.008;
+        cam.pitch = Math.max(-1.3, Math.min(1.3, cam.pitch + dy * 0.008));
+      } else if (dragMode === 'object' && dragTrack) {
+        const sens = (dragTrack._screenPos ? dragTrack._screenPos.depth : 12) * 0.0018;
+        if (e.shiftKey) {
+          dragTrack.y = Math.max(-6, Math.min(6, dragTrack.y - dy * sens));
+          dragTrack.baseY = dragTrack.y;
+        } else {
+          const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+          dragTrack.x = Math.max(-8, Math.min(8, dragTrack.x + (dx * cy + dy * sy) * sens));
+          dragTrack.z = Math.max(-8, Math.min(8, dragTrack.z + (-dx * sy + dy * cy) * sens));
+          dragTrack.baseX = dragTrack.x;
+          dragTrack.baseZ = dragTrack.z;
+        }
+        syncInspectorCoords();
+      }
+    });
+
+    window.addEventListener('pointerup', () => { dragMode = null; dragTrack = null; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.dist = Math.max(5, Math.min(26, cam.dist + e.deltaY * 0.01));
+    }, { passive: false });
+
+    // ファイルドラッグ＆ドロップ（画面全体対応）
+    const dropOverlay = document.getElementById('dropOverlay');
+    window.addEventListener('dragover', (e) => { e.preventDefault(); dropOverlay.style.display = 'flex'; });
+    window.addEventListener('dragleave', (e) => {
+      if (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight) {
+        dropOverlay.style.display = 'none';
+      }
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropOverlay.style.display = 'none';
+      if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+    });
+
+    // =========================================================
+    // 7. UI更新＆イベント
+    // =========================================================
+    function renderTrackList() {
+      const list = document.getElementById('objectList');
+      document.getElementById('trackCount').textContent = tracks.length;
+      if (tracks.length === 0) {
+        list.innerHTML = `<div style="font-size:0.78rem; color:var(--muted); text-align:center; padding:12px 0;">まだ音声ファイルがありません</div>`;
+        document.getElementById('inspectorPanel').style.opacity = '0.4';
+        document.getElementById('inspectorPanel').style.pointerEvents = 'none';
+        return;
+      }
+
+      document.getElementById('inspectorPanel').style.opacity = '1';
+      document.getElementById('inspectorPanel').style.pointerEvents = 'auto';
+
+      list.innerHTML = '';
+      tracks.forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'obj-card' + (t.id === selectedId ? ' selected' : '');
+        card.onclick = (e) => { if (e.target.tagName !== 'BUTTON') selectTrack(t.id); };
+        card.innerHTML = `
+          <div class="obj-dot" style="background:${t.color}; box-shadow:0 0 8px ${t.color};"></div>
+          <div class="obj-info">
+            <div class="obj-name" title="${t.name}">${t.name}</div>
+            <div class="obj-sub">${formatTime(t.buffer.duration)} · ${t.motion.toUpperCase()}</div>
+          </div>
+          <div class="obj-btns">
+            <button class="mini-btn ${t.muted ? 'muted' : ''}" onclick="toggleMute(${t.id})">M</button>
+            <button class="mini-btn ${t.solo ? 'soloed' : ''}" onclick="toggleSolo(${t.id})">S</button>
+            <button class="mini-btn del" onclick="removeTrack(${t.id})" title="削除">✕</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    window.toggleMute = (id) => {
+      const t = tracks.find(x => x.id === id);
+      if (t) { t.muted = !t.muted; renderTrackList(); }
+    };
+    window.toggleSolo = (id) => {
+      const t = tracks.find(x => x.id === id);
+      if (t) { t.solo = !t.solo; renderTrackList(); }
+    };
+    window.removeTrack = (id) => {
+      const idx = tracks.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      stopTrackSource(tracks[idx]);
+      tracks.splice(idx, 1);
+      if (selectedId === id) {
+        selectedId = tracks.length ? tracks[0].id : null;
+      }
+      if (tracks.length === 0) {
+        stopPlayback();
+        document.getElementById('emptyPrompt').style.display = 'flex';
+      }
+      recalcMaxDuration();
+      renderTrackList();
+      if (selectedId !== null) selectTrack(selectedId);
+    };
+
+    function selectTrack(id) {
+      selectedId = id;
+      renderTrackList();
+      const t = tracks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('inspTitle').textContent = `Inspector: ${t.name}`;
+      document.getElementById('inspMotion').value = t.motion;
+      document.getElementById('inspSpeed').value = t.speed;
+      document.getElementById('valSpeed').textContent = t.speed.toFixed(1) + 'x';
+      document.getElementById('inspVol').value = t.vol;
+      document.getElementById('valVol').textContent = Math.round(t.vol * 100) + '%';
+      document.getElementById('inspRev').value = t.revSend;
+      document.getElementById('valRev').textContent = Math.round(t.revSend * 100) + '%';
+      syncInspectorCoords();
+    }
+
+    function syncInspectorCoords() {
+      const t = tracks.find(x => x.id === selectedId);
+      if (!t) return;
+      document.getElementById('inspX').value = t.x;
+      document.getElementById('inspY').value = t.y;
+      document.getElementById('inspZ').value = t.z;
+      document.getElementById('valX').textContent = t.x.toFixed(1);
+      document.getElementById('valY').textContent = t.y.toFixed(1);
+      document.getElementById('valZ').textContent = t.z.toFixed(1);
+    }
+
+    // インスペクター操作
+    document.getElementById('inspMotion').addEventListener('change', (e) => {
+      const t = tracks.find(x => x.id === selectedId);
+      if (t) { t.motion = e.target.value; renderTrackList(); }
+    });
+    document.getElementById('inspSpeed').addEventListener('input', (e) => {
+      const t = tracks.find(x => x.id === selectedId);
+      if (t) { t.speed = parseFloat(e.target.value); document.getElementById('valSpeed').textContent = t.speed.toFixed(1) + 'x'; }
+    });
+    document.getElementById('inspVol').addEventListener('input', (e) => {
+      const t = tracks.find(x => x.id === selectedId);
+      if (t) { t.vol = parseFloat(e.target.value); document.getElementById('valVol').textContent = Math.round(t.vol * 100) + '%'; }
+    });
+    document.getElementById('inspRev').addEventListener('input', (e) => {
+      const t = tracks.find(x => x.id === selectedId);
+      if (t) { t.revSend = parseFloat(e.target.value); document.getElementById('valRev').textContent = Math.round(t.revSend * 100) + '%'; }
+    });
+    ['X', 'Y', 'Z'].forEach(axis => {
+      document.getElementById('insp' + axis).addEventListener('input', (e) => {
+        const t = tracks.find(x => x.id === selectedId);
+        if (!t) return;
+        t.motion = 'static';
+        document.getElementById('inspMotion').value = 'static';
+        const v = parseFloat(e.target.value);
+        t[axis.toLowerCase()] = v;
+        t['base' + axis] = v;
+        syncInspectorCoords();
+      });
+    });
+
+    // ファイル選択ボタン
+    ['addFileInput', 'emptyFileInput'].forEach(id => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        if (e.target.files.length > 0) handleFiles(e.target.files);
+        e.target.value = '';
+      });
+    });
+
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      tracks.forEach(stopTrackSource);
+      tracks = [];
+      selectedId = null;
+      stopPlayback();
+      recalcMaxDuration();
+      renderTrackList();
+      document.getElementById('emptyPrompt').style.display = 'flex';
+    });
+
+    // トランスポート操作
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      if (tracks.length === 0) return;
+      if (isPlaying) pausePlayback();
+      else startPlayback(playOffset);
+    });
+    document.getElementById('stopBtn').addEventListener('click', stopPlayback);
+    document.getElementById('loopBtn').addEventListener('click', (e) => {
+      isLooping = !isLooping;
+      e.target.classList.toggle('active', isLooping);
+      e.target.textContent = `🔁 ループ: ${isLooping ? 'ON' : 'OFF'}`;
+      tracks.forEach(t => { if (t.sourceNode) t.sourceNode.loop = isLooping; });
+    });
+
+    let isSeeking = false;
+    const seekBar = document.getElementById('seekBar');
+    seekBar.addEventListener('pointerdown', () => { isSeeking = true; });
+    seekBar.addEventListener('input', (e) => {
+      document.getElementById('curTimeText').textContent = formatTime(parseFloat(e.target.value));
+    });
+    seekBar.addEventListener('change', (e) => {
+      isSeeking = false;
+      const newTime = parseFloat(e.target.value);
+      if (isPlaying) startPlayback(newTime);
+      else playOffset = newTime;
+    });
+
+    // ヘッダー設定
+    document.getElementById('reverbSelect').addEventListener('change', (e) => setReverbPreset(e.target.value));
+    document.getElementById('airAbsorbBtn').addEventListener('click', (e) => {
+      airAbsorption = !airAbsorption;
+      e.target.classList.toggle('active', airAbsorption);
+      e.target.textContent = `🌫 空気減衰: ${airAbsorption ? 'ON' : 'OFF'}`;
+    });
+    document.getElementById('headTrackBtn').addEventListener('click', (e) => {
+      headTracking = !headTracking;
+      e.target.classList.toggle('active', headTracking);
+      e.target.textContent = `👀 視点連動: ${headTracking ? 'ON' : 'OFF'}`;
+    });
+
+    // メインループ
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      updateAudioEngine(dt);
+      render3DScene();
+      requestAnimationFrame(mainLoop);
+    }
+
+    resizeCanvas();
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
