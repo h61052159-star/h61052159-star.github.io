@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高密度サウンドフォント・ピアノスタジオ（重量級SF2/16層対応 & 外部音変換）</title>
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: #111827;
+      --panel-2: #182235;
+      --border: #28354d;
+      --text: #edf2fa;
+      --muted: #8fa3c4;
+      --accent: #38bdf8;
+      --accent-2: #10b981;
+      --warm: #f59e0b;
+      --purple: #a78bfa;
+      --danger: #ef4444;
+      --key-white-active: #7dd3fc;
+      --key-white-ext: #6ee7b7;
+      --key-black-active: #0284c7;
+      --key-black-ext: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+      background: radial-gradient(circle at top, #152038 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 11, 18, 0.9);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: grid; place-items: center; font-size: 20px;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+    }
+
+    h1 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+    .subtitle { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.79rem;
+      background: var(--panel-2); border: 1px solid var(--border);
+      max-width: 100%;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ready { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+    .dot.loading { background: var(--warm); animation: pulse 1s infinite; }
+    .dot.error { background: var(--danger); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    main {
+      width: 100%;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1020px) {
+      .grid-top { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.94rem; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.69rem; padding: 2px 8px; border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge.green { background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .badge.warm { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.32); }
+    .badge.purple { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.32); }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 11px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 0.75rem; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .field label span.val {
+      color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600;
+    }
+
+    select, input[type="text"], input[type="range"], button { font-family: inherit; }
+
+    select, input[type="text"] {
+      width: 100%; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); font-size: 0.83rem; outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; align-items: center; }
+
+    button {
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); background: #202d44; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; }
+    button.success { background: linear-gradient(135deg, #059669, #10b981); border-color: transparent; color: #fff; }
+    button.warm { background: linear-gradient(135deg, #d97706, #f59e0b); border-color: transparent; color: #0b0f17; }
+    button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    button.active-toggle {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    }
+
+    .progress-wrap {
+      margin-top: 11px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-bottom: 5px; }
+    .progress-bar { height: 6px; border-radius: 999px; background: #0a0e16; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.12s ease; }
+
+    /* 重量級SF2ドロップゾーン */
+    .sf2-box {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(167, 139, 250, 0.06);
+      border: 1px dashed rgba(167, 139, 250, 0.42);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .sf2-box.dragover {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: var(--purple);
+    }
+    .sf2-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 0.8rem; font-weight: 700; color: #ddd6fe; margin-bottom: 8px;
+    }
+    .sf2-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .sf2-row input[type="text"] { flex: 1; min-width: 190px; }
+
+    /* 高密度EQ & マスタリングラック */
+    .eq-card {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.04) 0%, var(--panel) 45%);
+    }
+
+    .eq-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr 240px;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 1120px) {
+      .eq-layout { grid-template-columns: 1fr 1fr; }
+      .spectrum-box { grid-column: 1 / -1; }
+    }
+    @media (max-width: 700px) {
+      .eq-layout { grid-template-columns: 1fr; }
+    }
+
+    .eq-bands {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+    .eq-freq { font-size: 0.74rem; font-weight: 700; color: var(--text); }
+    .eq-sub { font-size: 0.65rem; color: var(--muted); line-height: 1.2; min-height: 22px; }
+    .eq-db { font-size: 0.73rem; font-weight: 700; color: var(--warm); font-variant-numeric: tabular-nums; }
+
+    .v-slider-wrap {
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .v-slider-wrap input[type="range"] {
+      width: 102px;
+      transform: rotate(-90deg);
+      accent-color: var(--warm);
+    }
+
+    .density-rack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      align-content: center;
+    }
+
+    .spectrum-box {
+      background: #070a10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    canvas#spectrumCanvas {
+      width: 100%;
+      height: 140px;
+      display: block;
+      border-radius: 6px;
+    }
+
+    /* 外部入力セクション */
+    .tabs {
+      display: inline-flex; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 3px; gap: 3px;
+    }
+    .tab-btn { padding: 5px 10px; font-size: 0.76rem; border: none; background: transparent; color: var(--muted); border-radius: 6px; }
+    .tab-btn.active { background: var(--accent); color: #06101c; }
+
+    .visualizer-box {
+      margin-top: 10px; background: #0a0e17; border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px;
+      display: grid; grid-template-columns: 1fr 175px; gap: 10px; align-items: center;
+    }
+    @media (max-width: 600px) { .visualizer-box { grid-template-columns: 1fr; } }
+    canvas#scopeCanvas { width: 100%; height: 68px; display: block; border-radius: 6px; background: #06090f; }
+
+    .pitch-readout { display: flex; flex-direction: column; gap: 3px; padding-left: 8px; border-left: 1px solid var(--border); }
+    .pitch-note { font-size: 1.55rem; font-weight: 800; line-height: 1.1; color: var(--accent-2); font-variant-numeric: tabular-nums; }
+    .pitch-sub { font-size: 0.73rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .meter-track { height: 6px; background: #141c2b; border-radius: 999px; overflow: hidden; margin-top: 2px; }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444); transition: width 0.05s linear; }
+
+    .hint-banner {
+      margin-top: 9px; padding: 7px 10px; border-radius: 8px;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25);
+      color: #fcd34d; font-size: 0.74rem; line-height: 1.45;
+    }
+
+    .file-drop {
+      margin-top: 8px; padding: 9px; border-radius: 8px;
+      background: var(--panel-2); border: 1px dashed var(--border);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    audio#fileAudio { width: 100%; height: 34px; }
+
+    /* ピアノ鍵盤 */
+    .piano-card { padding: 14px 16px 18px; }
+    .piano-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .legend { display: flex; gap: 14px; font-size: 0.75rem; color: var(--muted); align-items: center; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .piano-scroll { width: 100%; overflow-x: auto; padding-bottom: 8px; user-select: none; -webkit-user-select: none; }
+
+    .piano-keyboard {
+      position: relative; height: 204px; display: flex;
+      background: #06090f; border: 1px solid #2c384f; border-radius: 10px;
+      padding: 8px 8px 10px; width: max-content;
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.65);
+    }
+
+    .white-key {
+      position: relative; width: 34px; height: 184px;
+      background: linear-gradient(180deg, #ffffff 0%, #eef2f6 88%, #cbd5e1 100%);
+      border: 1px solid #94a3b8; border-radius: 0 0 6px 6px; margin-right: 1px;
+      cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      padding-bottom: 8px; color: #475569; font-size: 0.65rem; font-weight: 600;
+      transition: background 0.04s, transform 0.04s; z-index: 1;
+    }
+    .white-key.active { background: linear-gradient(180deg, #bae6fd 0%, var(--key-white-active) 100%); transform: translateY(2px); color: #082f49; }
+    .white-key.ext-active { background: linear-gradient(180deg, #a7f3d0 0%, var(--key-white-ext) 100%); transform: translateY(2px); color: #064e3b; }
+
+    .black-key {
+      position: absolute; top: 8px; width: 22px; height: 114px;
+      background: linear-gradient(180deg, #273244 0%, #0f172a 75%, #020617 100%);
+      border: 1px solid #020617; border-radius: 0 0 5px 5px; cursor: pointer; z-index: 2;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      padding-bottom: 6px; color: #94a3b8; font-size: 0.58rem;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.55); transition: background 0.04s, transform 0.04s;
+    }
+    .black-key.active { background: linear-gradient(180deg, #38bdf8 0%, var(--key-black-active) 100%); transform: translateY(2px); color: #fff; }
+    .black-key.ext-active { background: linear-gradient(180deg, #34d399 0%, var(--key-black-ext) 100%); transform: translateY(2px); color: #fff; }
+
+    .kbd-hint { font-size: 0.58rem; padding: 1px 4px; border-radius: 3px; background: rgba(15,23,42,0.12); margin-bottom: 2px; }
+    .black-key .kbd-hint { background: rgba(255,255,255,0.16); color: #e2e8f0; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🎹</div>
+      <div>
+        <h1>高密度サウンドフォント・ピアノスタジオ</h1>
+        <div class="subtitle">Salamander 16層 / 大型SF2・SF3・DLS直接読込 + 高密度5Band EQ・倍音サチュレーター + 外部音変換</div>
+      </div>
+    </div>
+    <div class="status-pill">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">待機中（「音源をダウンロード」または鍵盤クリックで開始）</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 上段：音源選択 & 外部入力変換 -->
+    <div class="grid-top">
+      <!-- 左：サウンドフォント・重量級音源パネル -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            🔊 サウンドフォント &amp; 重量級マルチサンプル
+            <span class="badge">16層 / SF2 / SF3対応</span>
+          </div>
+          <span id="midiStatus" class="subtitle">MIDI機器: 未検出</span>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="soundSelect">オンライン音源セレクター</label>
+            <select id="soundSelect">
+              <option value="salamander_16">🔥 Salamander Grand V3 (超重量級・16ベロシティ層 + 離鍵音 約85MB)</option>
+              <option value="salamander_5">Salamander Grand V3 (中量級・5ベロシティ層 + 離鍵音 約27MB)</option>
+              <option value="splendid" selected>Splendid Grand Piano (Steinway 高音質)</option>
+              <option value="sf2_generaluser">GeneralUser-GS.sf2 (大型GM/GSバンク 約32MB)</option>
+              <option value="mk_grand">MusyngKite SF: Acoustic Grand Piano</option>
+              <option value="mk_bright">MusyngKite SF: Bright Acoustic Piano</option>
+              <option value="mk_ep1">MusyngKite SF: Electric Piano 1 (Rhodes)</option>
+              <option value="mk_organ">MusyngKite SF: Church Organ</option>
+              <option value="mk_strings">MusyngKite SF: String Ensemble</option>
+              <option value="fl_grand">FluidR3_GM SF: Acoustic Grand (軽量)</option>
+              <option value="ep_cp80">Electric Piano: Yamaha CP80</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>マスター音量 <span id="volVal" class="val">100</span></label>
+            <input id="volRange" type="range" min="0" max="140" value="100" />
+          </div>
+
+          <div class="field">
+            <label>打鍵ベロシティ (クリック/PC) <span id="velVal" class="val">98</span></label>
+            <input id="velRange" type="range" min="20" max="127" value="98" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="loadBtn" class="primary">⬇️ 選択中の音源をダウンロード / 読込</button>
+          <button id="sustainBtn">🦶 サステイン: OFF (Space)</button>
+          <button id="demoBtn">🎵 試奏デモ</button>
+          <button id="panicBtn" class="danger">⏹ 全音停止</button>
+        </div>
+
+        <!-- 重量級SF2/SF3/DLSローカル & URL読込エリア -->
+        <div id="sf2DropZone" class="sf2-box">
+          <div class="sf2-head">
+            <span>📦 重量級ローカルSoundFont読込 (.sf2 / .sf3 / .dls — 数百MB〜1GB超対応)</span>
+            <span class="badge purple">SpessaSynth Worklet</span>
+          </div>
+          <div class="sf2-row">
+            <input id="sf2FileInput" type="file" accept=".sf2,.sf3,.dls" style="max-width:250px; font-size:0.78rem;" />
+            <select id="sf2PresetSelect" disabled style="flex:1; min-width:180px;">
+              <option value="">SF2/SF3読込後にプリセットを選択</option>
+            </select>
+          </div>
+          <div class="sf2-row" style="margin-top:8px;">
+            <input id="sf2UrlInput" type="text" placeholder="または .sf2 / .sf3 の直リンクURLを入力 (CORS許可サーバー)" />
+            <button id="sf2UrlBtn" type="button">🌐 URLからSF2読込</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="progressLabel">読み込み状況: 待機中</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右：外部入力音声 → ピアノ変換 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            🎙️ 外部入力音 → ピアノ変換
+            <span class="badge green">YINピッチ解析</span>
+          </div>
+          <div class="tabs">
+            <button id="tabMic" class="tab-btn active" type="button">マイク / ライン入力</button>
+            <button id="tabFile" class="tab-btn" type="button">音声ファイル読込</button>
+          </div>
+        </div>
+
+        <div id="micPanel">
+          <div class="controls-grid">
+            <div class="field">
+              <label for="audioInputSelect">入力デバイス</label>
+              <select id="audioInputSelect">
+                <option value="">デフォルトの入力デバイス</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>ノイズゲート <span id="gateVal" class="val">0.018</span></label>
+              <input id="gateRange" type="range" min="0.003" max="0.12" step="0.001" value="0.018" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="micToggleBtn" class="success">🎙️ 外部入力変換を開始</button>
+            <button id="refreshDevicesBtn" type="button">🔄 デバイス再取得</button>
+            <button id="echoCancelBtn" type="button">エコー抑制: OFF</button>
+          </div>
+        </div>
+
+        <div id="filePanel" class="hidden">
+          <div class="file-drop">
+            <input id="audioFileInput" type="file" accept="audio/*" />
+            <audio id="fileAudio" controls></audio>
+          </div>
+          <div class="controls-grid" style="margin-top:8px;">
+            <div class="field">
+              <label>原音モニター音量 <span id="fileMonitorVal" class="val">20%</span></label>
+              <input id="fileMonitorRange" type="range" min="0" max="100" value="20" />
+            </div>
+            <div class="field">
+              <label>ファイル解析ゲート <span id="fileGateVal" class="val">0.018</span></label>
+              <input id="fileGateRange" type="range" min="0.003" max="0.12" step="0.001" value="0.018" />
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-grid" style="margin-top:10px;">
+          <div class="field">
+            <label for="extOctaveSelect">オクターブ補正</label>
+            <select id="extOctaveSelect">
+              <option value="-2">-2 オクターブ</option>
+              <option value="-1">-1 オクターブ</option>
+              <option value="0" selected>0 (原音そのまま)</option>
+              <option value="1">+1 オクターブ</option>
+              <option value="2">+2 オクターブ</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="scaleSelect">音階クオンタイズ</label>
+            <select id="scaleSelect">
+              <option value="chromatic" selected>クロマチック (半音すべて)</option>
+              <option value="major">C メジャー</option>
+              <option value="minor">A マイナー</option>
+              <option value="pentatonic">ペンタトニック</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>音程安定化 <span id="smoothVal" class="val">3</span></label>
+            <input id="smoothRange" type="range" min="1" max="7" step="1" value="3" />
+          </div>
+
+          <div class="field">
+            <label>変換打鍵の強さ <span id="extVelGainVal" class="val">1.0x</span></label>
+            <input id="extVelGainRange" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+          </div>
+        </div>
+
+        <div class="visualizer-box">
+          <canvas id="scopeCanvas" width="420" height="70"></canvas>
+          <div class="pitch-readout">
+            <div id="detectedNote" class="pitch-note">--</div>
+            <div id="detectedFreq" class="pitch-sub">0.0 Hz / 信頼度 0%</div>
+            <div class="meter-track"><div id="levelMeter" class="meter-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="hint-banner">
+          💡 外部入力から変換された音も下の<strong>高密度イコライザー＆サチュレーション</strong>を通って濃密なピアノ音で鳴ります（マイク使用時はイヤホン推奨）。
+        </div>
+      </section>
+    </div>
+
+    <!-- 中段：高密度サウンド・マスタリングラック (5-Band EQ + Saturation + Density Comp + M/S Width + Hall IR Reverb) -->
+    <section class="card eq-card">
+      <div class="card-header">
+        <div class="card-title">
+          🎛️ 高密度ピアノ・マスタリングラック（イコライザー &amp; 音圧・倍音・空間処理）
+          <span class="badge warm">全音源共通DSP</span>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="preset-btn active-toggle" data-preset="dense">🔥 高密度グランド</button>
+          <button class="preset-btn" data-preset="cinematic">🎬 重厚シネマ</button>
+          <button class="preset-btn" data-preset="bright">✨ 艶・抜け重視</button>
+          <button class="preset-btn" data-preset="jazz">🎷 太く甘いジャズ</button>
+          <button class="preset-btn" data-preset="flat">➖ フラット</button>
+        </div>
+      </div>
+
+      <div class="eq-layout">
+        <!-- 5バンドEQ -->
+        <div class="eq-bands">
+          <div class="eq-band">
+            <span class="eq-freq">80 Hz</span>
+            <span class="eq-sub">低音の土台<br>(Sub)</span>
+            <div class="v-slider-wrap">
+              <input id="eqLow" type="range" min="-12" max="12" step="0.5" value="2.5" />
+            </div>
+            <span id="eqLowVal" class="eq-db">+2.5 dB</span>
+          </div>
+          <div class="eq-band">
+            <span class="eq-freq">240 Hz</span>
+            <span class="eq-sub">胴鳴り・密度<br>(Body)</span>
+            <div class="v-slider-wrap">
+              <input id="eqBody" type="range" min="-12" max="12" step="0.5" value="3.5" />
+            </div>
+            <span id="eqBodyVal" class="eq-db">+3.5 dB</span>
+          </div>
+          <div class="eq-band">
+            <span class="eq-freq">550 Hz</span>
+            <span class="eq-sub">中域の整理<br>(Box Cut)</span>
+            <div class="v-slider-wrap">
+              <input id="eqMid" type="range" min="-12" max="12" step="0.5" value="-1.5" />
+            </div>
+            <span id="eqMidVal" class="eq-db">-1.5 dB</span>
+          </div>
+          <div class="eq-band">
+            <span class="eq-freq">2.2 kHz</span>
+            <span class="eq-sub">打鍵の芯<br>(Presence)</span>
+            <div class="v-slider-wrap">
+              <input id="eqPres" type="range" min="-12" max="12" step="0.5" value="2.5" />
+            </div>
+            <span id="eqPresVal" class="eq-db">+2.5 dB</span>
+          </div>
+          <div class="eq-band">
+            <span class="eq-freq">8.5 kHz</span>
+            <span class="eq-sub">倍音の煌めき<br>(Air)</span>
+            <div class="v-slider-wrap">
+              <input id="eqAir" type="range" min="-12" max="12" step="0.5" value="1.5" />
+            </div>
+            <span id="eqAirVal" class="eq-db">+1.5 dB</span>
+          </div>
+        </div>
+
+        <!-- 倍音・密度コンプ・ステレオ・リバーブ -->
+        <div class="density-rack">
+          <div class="field">
+            <label>🔥 倍音サチュレーション (音の太さ) <span id="satVal" class="val">32%</span></label>
+            <input id="satRange" type="range" min="0" max="100" value="32" />
+          </div>
+          <div class="field">
+            <label>🧱 密度コンプレッサー (余韻の詰まり) <span id="compVal" class="val">45%</span></label>
+            <input id="compRange" type="range" min="0" max="100" value="45" />
+          </div>
+          <div class="field">
+            <label>🌌 M/S ステレオ拡張 (立体感) <span id="widthVal" class="val">128%</span></label>
+            <input id="widthRange" type="range" min="0" max="180" value="128" />
+          </div>
+          <div class="field">
+            <label>🏛️ コンサートホールIR残響 <span id="reverbVal" class="val">30%</span></label>
+            <input id="reverbRange" type="range" min="0" max="100" value="30" />
+          </div>
+        </div>
+
+        <!-- リアルタイムFFTスペクトラム -->
+        <div class="spectrum-box">
+          <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted);">
+            <span>リアルタイム周波数密度</span>
+            <span id="peakLabel">Peak: -- dB</span>
+          </div>
+          <canvas id="spectrumCanvas" width="260" height="140"></canvas>
+          <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:var(--muted);">
+            <span>60Hz</span><span>250Hz</span><span>1kHz</span><span>4kHz</span><span>16kHz</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下段：88鍵ピアノキーボード -->
+    <section class="card piano-card">
+      <div class="piano-toolbar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="card-title">🎹 88鍵ピアノ鍵盤</span>
+          <button id="octDownBtn" type="button">◀ PC鍵盤オクターブ下 (Z)</button>
+          <span id="pcOctLabel" class="badge">PC鍵盤基準: C4</span>
+          <button id="octUpBtn" type="button">PC鍵盤オクターブ上 (X) ▶</button>
+          <button id="centerC4Btn" type="button">中央C (C4) へスクロール</button>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--key-white-active);"></span>鍵盤 / PC / MIDI入力</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--key-white-ext);"></span>外部音声変換で発音中</span>
+        </div>
+      </div>
+
+      <div id="pianoScroll" class="piano-scroll">
+        <div id="pianoKeyboard" class="piano-keyboard"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      SplendidGrandPiano,
+      Soundfont,
+      ElectricPiano,
+      CacheStorage,
+    } from "https://cdn.jsdelivr.net/npm/smplr/dist/index.mjs";
+
+    // =========================================================
+    // 定数・状態管理
+    // =========================================================
+    const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const SCALES = {
+      chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      major: [0, 2, 4, 5, 7, 9, 11],
+      minor: [0, 2, 3, 5, 7, 8, 10],
+      pentatonic: [0, 2, 4, 7, 9],
+    };
+
+    const PC_KEY_MAP = {
+      a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7,
+      y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ";": 16
+    };
+
+    // Salamander Grand Piano V3 ルートノート (30音)
+    const SALAMANDER_ROOTS = [
+      { midi: 21, name: "A0" },
+      { midi: 24, name: "C1" }, { midi: 27, name: "D#1" }, { midi: 30, name: "F#1" }, { midi: 33, name: "A1" },
+      { midi: 36, name: "C2" }, { midi: 39, name: "D#2" }, { midi: 42, name: "F#2" }, { midi: 45, name: "A2" },
+      { midi: 48, name: "C3" }, { midi: 51, name: "D#3" }, { midi: 54, name: "F#3" }, { midi: 57, name: "A3" },
+      { midi: 60, name: "C4" }, { midi: 63, name: "D#4" }, { midi: 66, name: "F#4" }, { midi: 69, name: "A4" },
+      { midi: 72, name: "C5" }, { midi: 75, name: "D#5" }, { midi: 78, name: "F#5" }, { midi: 81, name: "A5" },
+      { midi: 84, name: "C6" }, { midi: 87, name: "D#6" }, { midi: 90, name: "F#6" }, { midi: 93, name: "A6" },
+      { midi: 96, name: "C7" }, { midi: 99, name: "D#7" }, { midi: 102, name: "F#7" }, { midi: 105, name: "A7" },
+      { midi: 108, name: "C8" },
+    ];
+
+    // EQ / マスタリングプリセット
+    const TONE_PRESETS = {
+      dense:     { low: 2.5, body: 3.5, mid: -1.5, pres: 2.5, air: 1.5, sat: 32, comp: 45, width: 128, rev: 30 },
+      cinematic: { low: 5.5, body: 4.5, mid: -2.0, pres: 1.0, air: -0.5, sat: 42, comp: 58, width: 145, rev: 48 },
+      bright:    { low: 1.0, body: 1.5, mid: -2.5, pres: 4.5, air: 4.0, sat: 22, comp: 62, width: 132, rev: 22 },
+      jazz:      { low: 3.0, body: 4.5, mid: 0.5,  pres: -1.5, air: -3.0, sat: 46, comp: 35, width: 110, rev: 20 },
+      flat:      { low: 0.0, body: 0.0, mid: 0.0,  pres: 0.0, air: 0.0, sat: 0,  comp: 0,  width: 100, rev: 0 },
+    };
+
+    let audioCtx = null;
+    let masterRack = null;
+
+    // 音源エンジン ("smplr" | "salamander" | "spessa")
+    let activeEngineType = null;
+    let activeEngine = null;
+    let isLoadingSound = false;
+    let isSoundReady = false;
+    let loadToken = 0;
+
+    // SpessaSynth 状態キャッシュ
+    let spessaLib = null;
+    let spessaCore = null;
+    let spessaWorkletLoaded = false;
+    let spessaSynth = null;
+    let spessaPresets = [];
+
+    let pcBaseMidi = 60;
+    let sustainOn = false;
+
+    const manualVoices = new Map();
+    const sustainedSet = new Set();
+    const keyElements = new Map();
+    const pressedPcKeys = new Set();
+
+    let sampleStorage;
+    try {
+      if (window.isSecureContext && "caches" in window) {
+        sampleStorage = CacheStorage("high-density-piano-v2");
+      }
+    } catch (_) {
+      sampleStorage = undefined;
+    }
+
+    // =========================================================
+    // DOM参照
+    // =========================================================
+    const el = {
+      statusDot: document.getElementById("statusDot"),
+      statusText: document.getElementById("statusText"),
+      midiStatus: document.getElementById("midiStatus"),
+      soundSelect: document.getElementById("soundSelect"),
+      volRange: document.getElementById("volRange"),
+      volVal: document.getElementById("volVal"),
+      velRange: document.getElementById("velRange"),
+      velVal: document.getElementById("velVal"),
+      loadBtn: document.getElementById("loadBtn"),
+      sustainBtn: document.getElementById("sustainBtn"),
+      demoBtn: document.getElementById("demoBtn"),
+      panicBtn: document.getElementById("panicBtn"),
+      progressLabel: document.getElementById("progressLabel"),
+      progressPct: document.getElementById("progressPct"),
+      progressFill: document.getElementById("progressFill"),
+      sf2DropZone: document.getElementById("sf2DropZone"),
+      sf2FileInput: document.getElementById("sf2FileInput"),
+      sf2PresetSelect: document.getElementById("sf2PresetSelect"),
+      sf2UrlInput: document.getElementById("sf2UrlInput"),
+      sf2UrlBtn: document.getElementById("sf2UrlBtn"),
+      // EQ & マスタリング
+      eqLow: document.getElementById("eqLow"),
+      eqBody: document.getElementById("eqBody"),
+      eqMid: document.getElementById("eqMid"),
+      eqPres: document.getElementById("eqPres"),
+      eqAir: document.getElementById("eqAir"),
+      eqLowVal: document.getElementById("eqLowVal"),
+      eqBodyVal: document.getElementById("eqBodyVal"),
+      eqMidVal: document.getElementById("eqMidVal"),
+      eqPresVal: document.getElementById("eqPresVal"),
+      eqAirVal: document.getElementById("eqAirVal"),
+      satRange: document.getElementById("satRange"),
+      satVal: document.getElementById("satVal"),
+      compRange: document.getElementById("compRange"),
+      compVal: document.getElementById("compVal"),
+      widthRange: document.getElementById("widthRange"),
+      widthVal: document.getElementById("widthVal"),
+      reverbRange: document.getElementById("reverbRange"),
+      reverbVal: document.getElementById("reverbVal"),
+      spectrumCanvas: document.getElementById("spectrumCanvas"),
+      peakLabel: document.getElementById("peakLabel"),
+      // ピアノ
+      pianoScroll: document.getElementById("pianoScroll"),
+      pianoKeyboard: document.getElementById("pianoKeyboard"),
+      octDownBtn: document.getElementById("octDownBtn"),
+      octUpBtn: document.getElementById("octUpBtn"),
+      pcOctLabel: document.getElementById("pcOctLabel"),
+      centerC4Btn: document.getElementById("centerC4Btn"),
+      // 外部入力
+      tabMic: document.getElementById("tabMic"),
+      tabFile: document.getElementById("tabFile"),
+      micPanel: document.getElementById("micPanel"),
+      filePanel: document.getElementById("filePanel"),
+      audioInputSelect: document.getElementById("audioInputSelect"),
+      refreshDevicesBtn: document.getElementById("refreshDevicesBtn"),
+      micToggleBtn: document.getElementById("micToggleBtn"),
+      echoCancelBtn: document.getElementById("echoCancelBtn"),
+      gateRange: document.getElementById("gateRange"),
+      gateVal: document.getElementById("gateVal"),
+      audioFileInput: document.getElementById("audioFileInput"),
+      fileAudio: document.getElementById("fileAudio"),
+      fileMonitorRange: document.getElementById("fileMonitorRange"),
+      fileMonitorVal: document.getElementById("fileMonitorVal"),
+      fileGateRange: document.getElementById("fileGateRange"),
+      fileGateVal: document.getElementById("fileGateVal"),
+      extOctaveSelect: document.getElementById("extOctaveSelect"),
+      scaleSelect: document.getElementById("scaleSelect"),
+      smoothRange: document.getElementById("smoothRange"),
+      smoothVal: document.getElementById("smoothVal"),
+      extVelGainRange: document.getElementById("extVelGainRange"),
+      extVelGainVal: document.getElementById("extVelGainVal"),
+      scopeCanvas: document.getElementById("scopeCanvas"),
+      detectedNote: document.getElementById("detectedNote"),
+      detectedFreq: document.getElementById("detectedFreq"),
+      levelMeter: document.getElementById("levelMeter"),
+    };
+
+    function midiToName(midi) {
+      const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+      const oct = Math.floor(midi / 12) - 1;
+      return `${name}${oct}`;
+    }
+
+    function setStatus(state, text) {
+      el.statusDot.className = "dot " + (state || "");
+      el.statusText.textContent = text;
+    }
+
+    function updateProgress(label, pct) {
+      el.progressLabel.textContent = label;
+      const p = Math.max(0, Math.min(100, Math.round(pct)));
+      el.progressPct.textContent = `${p}%`;
+      el.progressFill.style.width = `${p}%`;
+    }
+
+    // =========================================================
+    // 高密度マスタリングDSPラック (5-Band EQ + 倍音サチュ + 密度コンプ + M/Sワイド + コンボリューションIR)
+    // =========================================================
+    class PianoMasteringRack {
+      constructor(ctx) {
+        this.ctx = ctx;
+        this.input = ctx.createGain();
+        this.input.gain.value = 1.0;
+
+        // 5-Band EQ
+        this.low = ctx.createBiquadFilter();
+        this.low.type = "lowshelf";
+        this.low.frequency.value = 80;
+
+        this.body = ctx.createBiquadFilter();
+        this.body.type = "peaking";
+        this.body.frequency.value = 240;
+        this.body.Q.value = 0.95;
+
+        this.mid = ctx.createBiquadFilter();
+        this.mid.type = "peaking";
+        this.mid.frequency.value = 550;
+        this.mid.Q.value = 1.15;
+
+        this.pres = ctx.createBiquadFilter();
+        this.pres.type = "peaking";
+        this.pres.frequency.value = 2200;
+        this.pres.Q.value = 1.05;
+
+        this.air = ctx.createBiquadFilter();
+        this.air.type = "highshelf";
+        this.air.frequency.value = 8500;
+
+        // 位相ズレゼロの単体倍音サチュレーター (カーブ自体でDry/Wetブレンド)
+        this.saturator = ctx.createWaveShaper();
+        this.saturator.oversample = "4x";
+
+        // 密度コンプレッサー + メイクアップゲイン
+        this.comp = ctx.createDynamicsCompressor();
+        this.compMakeup = ctx.createGain();
+
+        // M/S ステレオワイドナー (Mid = 0.5*(L+R), Side = 0.5*(L-R)*width)
+        this.splitter = ctx.createChannelSplitter(2);
+        this.merger = ctx.createChannelMerger(2);
+
+        this.lToMid = ctx.createGain(); this.lToMid.gain.value = 0.5;
+        this.rToMid = ctx.createGain(); this.rToMid.gain.value = 0.5;
+        this.lToSide = ctx.createGain(); this.lToSide.gain.value = 0.5;
+        this.rToSide = ctx.createGain(); this.rToSide.gain.value = -0.5;
+
+        this.midSum = ctx.createGain();
+        this.sideWidth = ctx.createGain();
+        this.sideInvert = ctx.createGain(); this.sideInvert.gain.value = -1;
+
+        this.splitter.connect(this.lToMid, 0);
+        this.splitter.connect(this.rToMid, 1);
+        this.splitter.connect(this.lToSide, 0);
+        this.splitter.connect(this.rToSide, 1);
+
+        this.lToMid.connect(this.midSum);
+        this.rToMid.connect(this.midSum);
+        this.lToSide.connect(this.sideWidth);
+        this.rToSide.connect(this.sideWidth);
+
+        this.midSum.connect(this.merger, 0, 0);
+        this.midSum.connect(this.merger, 0, 1);
+        this.sideWidth.connect(this.merger, 0, 0);
+        this.sideWidth.connect(this.sideInvert);
+        this.sideInvert.connect(this.merger, 0, 1);
+
+        // コンサートホール・コンボリューションリバーブ
+        this.reverbDry = ctx.createGain();
+        this.reverbWet = ctx.createGain();
+        this.convolver = ctx.createConvolver();
+        this.convolver.buffer = this.createConcertHallIR(2.3, 2.6);
+        this.reverbFilter = ctx.createBiquadFilter();
+        this.reverbFilter.type = "lowpass";
+        this.reverbFilter.frequency.value = 4600; // 温かい残響にする
+
+        // マスター音量 + 保護リミッター + FFTアナライザー
+        this.masterGain = ctx.createGain();
+        this.limiter = ctx.createDynamicsCompressor();
+        this.limiter.threshold.value = -2.0;
+        this.limiter.knee.value = 6.0;
+        this.limiter.ratio.value = 12.0;
+        this.limiter.attack.value = 0.002;
+        this.limiter.release.value = 0.12;
+
+        this.analyser = ctx.createAnalyser();
+        this.analyser.fftSize = 1024;
+        this.analyser.smoothingTimeConstant = 0.82;
+
+        // 直列接続
+        this.input
+          .connect(this.low)
+          .connect(this.body)
+          .connect(this.mid)
+          .connect(this.pres)
+          .connect(this.air)
+          .connect(this.saturator)
+          .connect(this.comp)
+          .connect(this.compMakeup)
+          .connect(this.splitter);
+
+        // リバーブセンド & マスター出力
+        this.merger.connect(this.reverbDry);
+        this.merger.connect(this.convolver);
+        this.convolver.connect(this.reverbFilter);
+        this.reverbFilter.connect(this.reverbWet);
+
+        this.reverbDry.connect(this.masterGain);
+        this.reverbWet.connect(this.masterGain);
+
+        this.masterGain.connect(this.limiter);
+        this.limiter.connect(this.analyser);
+        this.analyser.connect(ctx.destination);
+
+        this.updateFromUI();
+        this.startSpectrumLoop();
+      }
+
+      createConcertHallIR(duration = 2.3, decay = 2.6) {
+        const rate = this.ctx.sampleRate;
+        const length = Math.floor(rate * duration);
+        const ir = this.ctx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = ir.getChannelData(ch);
+          let lp = 0;
+          for (let i = 0; i < length; i++) {
+            const t = i / rate;
+            // 初期反射（最初の60msに疎な反射）+ 拡散テール
+            const env = Math.pow(1 - i / length, decay);
+            const preDelay = t < 0.014 ? 0 : 1;
+            const noise = (Math.random() * 2 - 1) * preDelay;
+            // 軽い1次LPFで高域を自然に丸める
+            lp = lp * 0.45 + noise * 0.55;
+            data[i] = lp * env * 0.48;
+          }
+        }
+        return ir;
+      }
+
+      buildSaturationCurve(pct) {
+        const n = 2048;
+        const curve = new Float32Array(n);
+        const mix = pct / 100;
+        const drive = 1 + mix * 3.8;
+        const norm = Math.tanh(drive);
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / (n - 1) - 1;
+          const shaped = Math.tanh(drive * x) / norm;
+          // 微量の2次倍音成分 (x^2) で真空管的な温かみを追加
+          const even = 0.06 * mix * (x * x - 0.15 * x);
+          curve[i] = (1 - mix) * x + mix * (shaped + even);
+        }
+        return curve;
+      }
+
+      updateFromUI() {
+        const now = this.ctx.currentTime;
+        this.low.gain.setTargetAtTime(Number(el.eqLow.value), now, 0.02);
+        this.body.gain.setTargetAtTime(Number(el.eqBody.value), now, 0.02);
+        this.mid.gain.setTargetAtTime(Number(el.eqMid.value), now, 0.02);
+        this.pres.gain.setTargetAtTime(Number(el.eqPres.value), now, 0.02);
+        this.air.gain.setTargetAtTime(Number(el.eqAir.value), now, 0.02);
+
+        const sat = Number(el.satRange.value);
+        this.saturator.curve = this.buildSaturationCurve(sat);
+
+        const compPct = Number(el.compRange.value) / 100;
+        if (compPct <= 0.01) {
+          this.comp.threshold.setTargetAtTime(0, now, 0.02);
+          this.comp.ratio.setTargetAtTime(1, now, 0.02);
+          this.compMakeup.gain.setTargetAtTime(1.0, now, 0.02);
+        } else {
+          this.comp.threshold.setTargetAtTime(-8 - compPct * 20, now, 0.02);
+          this.comp.knee.setTargetAtTime(10, now, 0.02);
+          this.comp.ratio.setTargetAtTime(1.4 + compPct * 3.2, now, 0.02);
+          this.comp.attack.setTargetAtTime(0.016, now, 0.02);
+          this.comp.release.setTargetAtTime(0.18, now, 0.02);
+          // 圧縮で下がったピーク分を持ち上げて密度感を作る
+          this.compMakeup.gain.setTargetAtTime(1 + compPct * 0.65, now, 0.02);
+        }
+
+        const width = Number(el.widthRange.value) / 100;
+        this.sideWidth.gain.setTargetAtTime(width, now, 0.02);
+
+        const rev = Number(el.reverbRange.value) / 100;
+        this.reverbDry.gain.setTargetAtTime(1.0 - rev * 0.2, now, 0.02);
+        this.reverbWet.gain.setTargetAtTime(rev * 0.85, now, 0.02);
+
+        const masterVol = Number(el.volRange.value) / 100;
+        this.masterGain.gain.setTargetAtTime(masterVol, now, 0.02);
+      }
+
+      startSpectrumLoop() {
+        const freqData = new Uint8Array(this.analyser.frequencyBinCount);
+        const canvas = el.spectrumCanvas;
+        const ctx = canvas.getContext("2d");
+
+        const render = () => {
+          this.analyser.getByteFrequencyData(freqData);
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          // 背景グリッド
+          ctx.strokeStyle = "#162033";
+          ctx.lineWidth = 1;
+          for (let y = h * 0.25; y < h; y += h * 0.25) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          }
+
+          // 対数スケールで60Hz〜16kHzを描画
+          const bars = 48;
+          const nyquist = this.ctx.sampleRate / 2;
+          let maxVal = 0;
+
+          for (let i = 0; i < bars; i++) {
+            const minF = 55;
+            const maxF = 16000;
+            const f1 = minF * Math.pow(maxF / minF, i / bars);
+            const f2 = minF * Math.pow(maxF / minF, (i + 1) / bars);
+            const b1 = Math.max(0, Math.floor((f1 / nyquist) * freqData.length));
+            const b2 = Math.min(freqData.length - 1, Math.max(b1, Math.floor((f2 / nyquist) * freqData.length)));
+
+            let sum = 0;
+            for (let b = b1; b <= b2; b++) sum += freqData[b];
+            const val = sum / (b2 - b1 + 1);
+            if (val > maxVal) maxVal = val;
+
+            const barH = (val / 255) * (h - 6);
+            const x = (i / bars) * w;
+            const bw = Math.max(2, w / bars - 1.5);
+
+            const grad = ctx.createLinearGradient(0, h - barH, 0, h);
+            grad.addColorStop(0, "#fbbf24");
+            grad.addColorStop(0.45, "#38bdf8");
+            grad.addColorStop(1, "#1d4ed8");
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, h - barH, bw, barH);
+          }
+
+          const db = maxVal > 0 ? Math.round(20 * Math.log10(maxVal / 255)) : -60;
+          el.peakLabel.textContent = `Peak: ${db <= -60 ? "--" : db} dB`;
+          requestAnimationFrame(render);
+        };
+        requestAnimationFrame(render);
+      }
+    }
+
+    async function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass({ latencyHint: "interactive" });
+        masterRack = new PianoMasteringRack(audioCtx);
+      }
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // =========================================================
+    // エンジン①: 重量級 Salamander Grand Piano V3 マルチベロシティサンプラー
+    // =========================================================
+    class SalamanderSamplerEngine {
+      constructor(ctx, destination, velocities, storage) {
+        this.ctx = ctx;
+        this.output = ctx.createGain();
+        this.output.gain.value = 1.0;
+        this.output.connect(destination);
+
+        this.velocities = velocities; // e.g. [1..16] or [2,5,8,11,15]
+        this.storage = storage;
+        this.buffers = new Map(); // `${vel}_${rootMidi}` -> AudioBuffer
+        this.releaseBuffers = new Map(); // idx -> AudioBuffer
+        this.voices = new Map(); // midi -> { src, gain, velocity }
+        this.aborted = false;
+      }
+
+      dispose() {
+        this.aborted = true;
+        this.stopAll();
+        try { this.output.disconnect(); } catch (_) {}
+      }
+
+      async fetchAndDecode(url) {
+        let arrayBuf;
+        if (this.storage) {
+          try {
+            const cached = await caches.open("salamander-mp3-cache-v1");
+            const hit = await cached.match(url);
+            if (hit) {
+              arrayBuf = await hit.arrayBuffer();
+            } else {
+              const res = await fetch(url);
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              await cached.put(url, res.clone());
+              arrayBuf = await res.arrayBuffer();
+            }
+          } catch (_) {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            arrayBuf = await res.arrayBuffer();
+          }
+        } else {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          arrayBuf = await res.arrayBuffer();
+        }
+        return await this.ctx.decodeAudioData(arrayBuf);
+      }
+
+      async load(onProgress) {
+        const tasks = [];
+        for (const v of this.velocities) {
+          for (const root of SALAMANDER_ROOTS) {
+            const fileName = `${encodeURIComponent(root.name)}v${v}.mp3`;
+            const url = `https://cdn.jsdelivr.net/npm/@audio-samples/piano-mp3-velocity${v}/${fileName}`;
+            tasks.push({ type: "vel", key: `${v}_${root.midi}`, url });
+          }
+        }
+        // リリース音 (キーオフ時のフェルト音 rel1..rel67)
+        for (let idx = 1; idx <= 67; idx++) {
+          const url = `https://cdn.jsdelivr.net/npm/@audio-samples/piano-mp3-release/rel${idx}.mp3`;
+          tasks.push({ type: "rel", key: idx, url });
+        }
+
+        const total = tasks.length;
+        let done = 0;
+        let cursor = 0;
+        const concurrency = 10;
+
+        const worker = async () => {
+          while (cursor < tasks.length && !this.aborted) {
+            const item = tasks[cursor++];
+            try {
+              const buf = await this.fetchAndDecode(item.url);
+              if (this.aborted) return;
+              if (item.type === "vel") this.buffers.set(item.key, buf);
+              else this.releaseBuffers.set(item.key, buf);
+            } catch (err) {
+              // リリース音の欠番等があっても停止させない
+              if (item.type === "vel") {
+                console.warn("Sample fetch warning:", item.url, err);
+              }
+            } finally {
+              done++;
+              if (!this.aborted) onProgress?.(done, total);
+            }
+          }
+        };
+
+        await Promise.all(Array.from({ length: concurrency }, worker));
+      }
+
+      findNearestRoot(midi) {
+        let best = SALAMANDER_ROOTS[0];
+        let minDiff = Infinity;
+        for (const r of SALAMANDER_ROOTS) {
+          const diff = Math.abs(midi - r.midi);
+          if (diff < minDiff) {
+            minDiff = diff;
+            best = r;
+          }
+        }
+        return best;
+      }
+
+      pickVelocityLayer(vel) {
+        const norm = Math.max(0, Math.min(1, vel / 127));
+        const idx = Math.min(this.velocities.length - 1, Math.floor(norm * this.velocities.length));
+        return this.velocities[idx];
+      }
+
+      noteOn(midi, velocity) {
+        if (this.voices.has(midi)) this.noteOff(midi, true);
+
+        const layer = this.pickVelocityLayer(velocity);
+        const root = this.findNearestRoot(midi);
+        const buf = this.buffers.get(`${layer}_${root.midi}`);
+        if (!buf) return;
+
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = Math.pow(2, (midi - root.midi) / 12);
+
+        const gain = this.ctx.createGain();
+        // ベロシティに応じた滑らかなダイナミクスカーブ
+        const amp = 0.25 + Math.pow(velocity / 127, 1.35) * 0.95;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(amp, now + 0.004);
+
+        src.connect(gain);
+        gain.connect(this.output);
+        src.start(now);
+
+        this.voices.set(midi, { src, gain, velocity });
+        src.onended = () => {
+          const cur = this.voices.get(midi);
+          if (cur && cur.src === src) this.voices.delete(midi);
+        };
+      }
+
+      noteOff(midi, immediate = false) {
+        const v = this.voices.get(midi);
+        if (!v) return;
+        this.voices.delete(midi);
+
+        const now = this.ctx.currentTime;
+        const releaseSec = immediate ? 0.04 : 0.34;
+        try {
+          v.gain.gain.cancelScheduledValues(now);
+          v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), now);
+          v.gain.gain.exponentialRampToValueAtTime(0.0001, now + releaseSec);
+          v.src.stop(now + releaseSec + 0.02);
+        } catch (_) {}
+
+        // 離鍵時の本物のフェルトリリース音を薄く付加
+        if (!immediate) {
+          const relIdx = Math.max(1, Math.min(67, midi - 20));
+          const relBuf = this.releaseBuffers.get(relIdx);
+          if (relBuf) {
+            const relSrc = this.ctx.createBufferSource();
+            relSrc.buffer = relBuf;
+            const relGain = this.ctx.createGain();
+            relGain.gain.value = 0.14 * (0.4 + 0.6 * (v.velocity / 127));
+            relSrc.connect(relGain);
+            relGain.connect(this.output);
+            relSrc.start(now);
+          }
+        }
+      }
+
+      stopAll() {
+        for (const midi of Array.from(this.voices.keys())) {
+          this.noteOff(midi, true);
+        }
+      }
+    }
+
+    // =========================================================
+    // エンジン②: SpessaSynth 重量級 SF2/SF3/DLS 読み込み対応
+    // =========================================================
+    async function ensureSpessaWorklet() {
+      await ensureAudioContext();
+      if (!spessaLib) {
+        spessaLib = await import("https://cdn.jsdelivr.net/npm/spessasynth_lib@4/dist/index.js");
+      }
+      if (!spessaCore) {
+        spessaCore = await import("https://cdn.jsdelivr.net/npm/spessasynth_core@4/dist/index.js");
+      }
+      if (!spessaWorkletLoaded) {
+        const res = await fetch("https://cdn.jsdelivr.net/npm/spessasynth_lib@4/dist/spessasynth_processor.min.js");
+        if (!res.ok) throw new Error("SpessaSynth Worklet取得失敗");
+        const code = await res.text();
+        const bytes = new TextEncoder().encode(code);
+        let binary = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        }
+        const dataUrl = `data:text/javascript;base64,${btoa(binary)}`;
+        await audioCtx.audioWorklet.addModule(dataUrl);
+        spessaWorkletLoaded = true;
+      }
+    }
+
+    async function loadSpessaFromArrayBuffer(arrayBuffer, displayName) {
+      await ensureAudioContext();
+      const myToken = ++loadToken;
+      isLoadingSound = true;
+      isSoundReady = false;
+      disposeCurrentEngine();
+
+      const sizeMB = (arrayBuffer.byteLength / (1024 * 1024)).toFixed(1);
+      setStatus("loading", `重量級SoundFont解析中: ${displayName} (${sizeMB} MB)...`);
+      updateProgress(`AudioWorkletへ転送・展開中 (${sizeMB} MB)...`, 45);
+
+      try {
+        await ensureSpessaWorklet();
+        if (myToken !== loadToken) return;
+
+        // プリセット一覧を軽量取得するため Core の SoundBankLoader を使用
+        // ※ 先にバッファをコピーせずにパースし、その後 worklet に渡す
+        const { SoundBankLoader } = spessaCore;
+        let parsedPresets = [];
+        try {
+          const bankInfo = SoundBankLoader.fromArrayBuffer(arrayBuffer);
+          parsedPresets = (bankInfo.presets || []).map((p, idx) => ({
+            index: idx,
+            name: p.name ?? p.presetName ?? `Preset ${idx}`,
+            program: p.program ?? 0,
+            bankMSB: p.bankMSB ?? p.bank ?? 0,
+            bankLSB: p.bankLSB ?? 0,
+            isDrum: Boolean(p.isGMGSDrum),
+          }));
+        } catch (parseErr) {
+          console.warn("Preset list parse fallback:", parseErr);
+        }
+
+        const { WorkletSynthesizer } = spessaLib;
+        const synth = new WorkletSynthesizer(audioCtx);
+        await synth.soundBankManager.addSoundBank(arrayBuffer, "main");
+        await synth.isReady;
+
+        if (myToken !== loadToken) {
+          try { synth.disconnect(); } catch (_) {}
+          return;
+        }
+
+        synth.connect(masterRack.input);
+        // SpessaSynth側の内蔵リバーブは控えめにし、外部のIRリバーブと調和させる
+        try {
+          synth.controllerChange(0, 91, 25); // Reverb send
+          synth.controllerChange(0, 7, 127); // Channel volume max
+        } catch (_) {}
+
+        spessaSynth = synth;
+        activeEngineType = "spessa";
+        activeEngine = synth;
+        spessaPresets = parsedPresets;
+
+        populateSf2Presets(parsedPresets);
+
+        isSoundReady = true;
+        isLoadingSound = false;
+        updateProgress(`完了: ${displayName} (${sizeMB} MB / ${parsedPresets.length || "?"}音色)`, 100);
+        setStatus("ready", `準備完了: ${displayName} (${sizeMB} MB)`);
+      } catch (err) {
+        if (myToken !== loadToken) return;
+        isLoadingSound = false;
+        isSoundReady = false;
+        console.error(err);
+        setStatus("error", `SF2/SF3読込エラー: ${err.message}`);
+        updateProgress("エラー: ファイル形式またはメモリ上限を確認してください", 0);
+      }
+    }
+
+    function populateSf2Presets(presets) {
+      el.sf2PresetSelect.innerHTML = "";
+      if (!presets || presets.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "0:0:0";
+        opt.textContent = "Program 0 (Default Piano)";
+        el.sf2PresetSelect.appendChild(opt);
+        el.sf2PresetSelect.disabled = false;
+        return;
+      }
+
+      const sorted = [...presets]
+        .filter((p) => !p.isDrum)
+        .sort((a, b) => a.bankMSB - b.bankMSB || a.program - b.program);
+
+      sorted.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = `${p.bankMSB}:${p.bankLSB}:${p.program}`;
+        opt.textContent = `[B${p.bankMSB}:P${String(p.program).padStart(3, "0")}] ${p.name}`;
+        el.sf2PresetSelect.appendChild(opt);
+      });
+
+      // ピアノ系プリセット (Program 0) を自動選択
+      const pianoOpt = sorted.find((p) => p.program === 0 && p.bankMSB === 0) || sorted[0];
+      if (pianoOpt) {
+        el.sf2PresetSelect.value = `${pianoOpt.bankMSB}:${pianoOpt.bankLSB}:${pianoOpt.program}`;
+        applySf2PresetSelection();
+      }
+      el.sf2PresetSelect.disabled = false;
+    }
+
+    function applySf2PresetSelection() {
+      if (!spessaSynth || !el.sf2PresetSelect.value) return;
+      const [msb, lsb, prog] = el.sf2PresetSelect.value.split(":").map(Number);
+      try {
+        spessaSynth.controllerChange(0, 0, msb);
+        spessaSynth.controllerChange(0, 32, lsb);
+        spessaSynth.programChange(0, prog);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    async function fetchWithProgress(url, label) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const contentLen = Number(res.headers.get("Content-Length") || 0);
+      if (!res.body || !contentLen) {
+        updateProgress(`${label} ダウンロード中...`, 30);
+        return await res.arrayBuffer();
+      }
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        const pct = Math.min(85, Math.round((received / contentLen) * 85));
+        updateProgress(
+          `${label} ダウンロード中 (${(received / 1048576).toFixed(1)} / ${(contentLen / 1048576).toFixed(1)} MB)`,
+          pct
+        );
+      }
+      const combined = new Uint8Array(received);
+      let pos = 0;
+      for (const c of chunks) {
+        combined.set(c, pos);
+        pos += c.length;
+      }
+      return combined.buffer;
+    }
+
+    // =========================================================
+    // 統合音源ローダー
+    // =========================================================
+    function disposeCurrentEngine() {
+      stopAllNotes();
+      if (activeEngineType === "smplr" && activeEngine) {
+        try { activeEngine.dispose?.(); } catch (_) {}
+      } else if (activeEngineType === "salamander" && activeEngine) {
+        try { activeEngine.dispose(); } catch (_) {}
+      } else if (activeEngineType === "spessa" && spessaSynth) {
+        try { spessaSynth.disconnect(); } catch (_) {}
+        spessaSynth = null;
+      }
+      activeEngine = null;
+      activeEngineType = null;
+    }
+
+    async function loadSelectedInstrument() {
+      await ensureAudioContext();
+      const choice = el.soundSelect.value;
+      const label = el.soundSelect.options[el.soundSelect.selectedIndex].text;
+
+      // 大型SF2オンラインプリセット
+      if (choice === "sf2_generaluser") {
+        const url = "https://cdn.jsdelivr.net/gh/mrbumpy409/GeneralUser-GS@main/GeneralUser-GS.sf2";
+        const myToken = ++loadToken;
+        isLoadingSound = true;
+        isSoundReady = false;
+        setStatus("loading", "GeneralUser-GS.sf2 (約32MB) ダウンロード中...");
+        try {
+          const buf = await fetchWithProgress(url, "GeneralUser-GS.sf2");
+          if (myToken !== loadToken) return;
+          await loadSpessaFromArrayBuffer(buf, "GeneralUser-GS.sf2");
+        } catch (err) {
+          isLoadingSound = false;
+          setStatus("error", "GeneralUser-GS.sf2 の取得に失敗しました");
+          console.error(err);
+        }
+        return;
+      }
+
+      // Salamander Grand Piano V3 (16層 / 5層)
+      if (choice === "salamander_16" || choice === "salamander_5") {
+        const myToken = ++loadToken;
+        isLoadingSound = true;
+        isSoundReady = false;
+        disposeCurrentEngine();
+
+        const layers = choice === "salamander_16"
+          ? [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+          : [2,5,8,11,15];
+
+        setStatus("loading", `重量級マルチサンプル取得中: ${label}`);
+        updateProgress(`サンプル準備中 (全${layers.length * 30 + 67}ファイル)...`, 0);
+
+        const eng = new SalamanderSamplerEngine(audioCtx, masterRack.input, layers, sampleStorage);
+        try {
+          await eng.load((done, total) => {
+            if (myToken !== loadToken) return;
+            const pct = (done / total) * 100;
+            updateProgress(`Salamanderサンプル取得・展開 (${done} / ${total})`, pct);
+          });
+          if (myToken !== loadToken) {
+            eng.dispose();
+            return;
+          }
+          activeEngineType = "salamander";
+          activeEngine = eng;
+          isSoundReady = true;
+          isLoadingSound = false;
+          el.sf2PresetSelect.disabled = true;
+          setStatus("ready", `準備完了: ${label}`);
+          updateProgress(`準備完了: ${label}`, 100);
+        } catch (err) {
+          if (myToken !== loadToken) return;
+          isLoadingSound = false;
+          setStatus("error", "Salamanderサンプル取得エラー");
+          console.error(err);
+        }
+        return;
+      }
+
+      // smplr 音源群
+      const myToken = ++loadToken;
+      isLoadingSound = true;
+      isSoundReady = false;
+      disposeCurrentEngine();
+
+      setStatus("loading", `ダウンロード中: ${label}...`);
+      updateProgress(`ダウンロード中: ${label}`, 0);
+
+      const commonOpts = {
+        destination: masterRack.input,
+        volume: 100,
+        storage: sampleStorage,
+        onLoadProgress: ({ loaded, total }) => {
+          if (myToken !== loadToken || !total) return;
+          updateProgress(`サンプル取得・デコード (${loaded} / ${total})`, (loaded / total) * 100);
+        },
+      };
+
+      try {
+        let inst;
+        if (choice === "splendid") {
+          inst = SplendidGrandPiano(audioCtx, commonOpts);
+        } else if (choice.startsWith("mk_") || choice.startsWith("fl_")) {
+          const kit = choice.startsWith("fl_") ? "FluidR3_GM" : "MusyngKite";
+          const map = {
+            mk_grand: "acoustic_grand_piano",
+            mk_bright: "bright_acoustic_piano",
+            mk_ep1: "electric_piano_1",
+            mk_organ: "church_organ",
+            mk_strings: "string_ensemble_1",
+            fl_grand: "acoustic_grand_piano",
+          };
+          inst = Soundfont(audioCtx, { ...commonOpts, kit, instrument: map[choice] });
+        } else {
+          inst = ElectricPiano(audioCtx, { ...commonOpts, instrument: "CP80" });
+        }
+
+        await (inst.ready ?? inst.load);
+        if (myToken !== loadToken) {
+          try { inst.dispose?.(); } catch (_) {}
+          return;
+        }
+
+        activeEngineType = "smplr";
+        activeEngine = inst;
+        isSoundReady = true;
+        isLoadingSound = false;
+        el.sf2PresetSelect.disabled = true;
+        updateProgress(`準備完了: ${label}`, 100);
+        setStatus("ready", `準備完了: ${label}`);
+      } catch (err) {
+        if (myToken !== loadToken) return;
+        isLoadingSound = false;
+        setStatus("error", "音源の取得に失敗しました");
+        console.error(err);
+      }
+    }
+
+    // =========================================================
+    // 発音・停止（全3エンジン統一インターフェース）
+    // =========================================================
+    async function noteOn(midi, velocity = Number(el.velRange.value), source = "manual") {
+      if (midi < 21 || midi > 108) return;
+      if (!isSoundReady && !isLoadingSound) {
+        await loadSelectedInstrument();
+      }
+      if (!isSoundReady || !activeEngineType) return;
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      if (manualVoices.has(midi)) stopVoiceImmediate(midi);
+      sustainedSet.delete(midi);
+
+      const vel = Math.max(1, Math.min(127, Math.round(velocity)));
+
+      if (activeEngineType === "smplr") {
+        const handle = activeEngine.start({ note: midi, velocity: vel });
+        manualVoices.set(midi, handle);
+      } else if (activeEngineType === "salamander") {
+        activeEngine.noteOn(midi, vel);
+        manualVoices.set(midi, { type: "salamander" });
+      } else if (activeEngineType === "spessa") {
+        activeEngine.noteOn(0, midi, vel);
+        manualVoices.set(midi, { type: "spessa" });
+      }
+
+      const keyEl = keyElements.get(midi);
+      if (keyEl) {
+        keyEl.classList.remove("active", "ext-active");
+        keyEl.classList.add(source === "ext" ? "ext-active" : "active");
+      }
+    }
+
+    function stopVoiceImmediate(midi) {
+      const handle = manualVoices.get(midi);
+      if (handle) {
+        try {
+          if (activeEngineType === "smplr") {
+            if (typeof handle.stop === "function") handle.stop();
+            else if (typeof handle === "function") handle();
+            else activeEngine?.stop?.(midi);
+          } else if (activeEngineType === "salamander") {
+            activeEngine?.noteOff(midi);
+          } else if (activeEngineType === "spessa") {
+            activeEngine?.noteOff(0, midi);
+          }
+        } catch (_) {}
+        manualVoices.delete(midi);
+      }
+      sustainedSet.delete(midi);
+      const keyEl = keyElements.get(midi);
+      if (keyEl) keyEl.classList.remove("active", "ext-active");
+    }
+
+    function noteOff(midi) {
+      if (!manualVoices.has(midi)) return;
+      if (sustainOn) {
+        sustainedSet.add(midi);
+        return;
+      }
+      stopVoiceImmediate(midi);
+    }
+
+    function toggleSustain(forceState) {
+      sustainOn = typeof forceState === "boolean" ? forceState : !sustainOn;
+      el.sustainBtn.textContent = `🦶 サステイン: ${sustainOn ? "ON" : "OFF"} (Space)`;
+      el.sustainBtn.classList.toggle("active-toggle", sustainOn);
+
+      if (activeEngineType === "spessa" && activeEngine) {
+        try { activeEngine.controllerChange(0, 64, sustainOn ? 127 : 0); } catch (_) {}
+      } else if (activeEngineType === "smplr" && activeEngine) {
+        try { activeEngine.setCC?.(64, sustainOn ? 127 : 0); } catch (_) {}
+      }
+
+      if (!sustainOn) {
+        for (const midi of Array.from(sustainedSet)) {
+          stopVoiceImmediate(midi);
+        }
+      }
+    }
+
+    function stopAllNotes() {
+      for (const midi of Array.from(manualVoices.keys())) {
+        stopVoiceImmediate(midi);
+      }
+      sustainedSet.clear();
+      try {
+        if (activeEngineType === "smplr") activeEngine?.stop?.();
+        else if (activeEngineType === "salamander") activeEngine?.stopAll();
+        else if (activeEngineType === "spessa") activeEngine?.stopAll?.(true);
+      } catch (_) {}
+      extEngine?.forceStopNote();
+    }
+
+    // =========================================================
+    // 88鍵盤UI
+    // =========================================================
+    function buildPianoKeyboard() {
+      el.pianoKeyboard.innerHTML = "";
+      keyElements.clear();
+
+      let whiteIndex = 0;
+      const whiteWidth = 35;
+
+      for (let midi = 21; midi <= 108; midi++) {
+        const pc = midi % 12;
+        const isBlack = [1, 3, 6, 8, 10].includes(pc);
+        const noteName = midiToName(midi);
+
+        const key = document.createElement("div");
+        key.dataset.midi = String(midi);
+
+        if (!isBlack) {
+          key.className = "white-key";
+          const label = document.createElement("span");
+          label.textContent = pc === 0 || midi === 21 ? noteName : "";
+          key.appendChild(label);
+          el.pianoKeyboard.appendChild(key);
+          whiteIndex++;
+        } else {
+          key.className = "black-key";
+          key.style.left = `${8 + whiteIndex * whiteWidth - 11}px`;
+          el.pianoKeyboard.appendChild(key);
+        }
+        keyElements.set(midi, key);
+      }
+
+      updatePcKeyHints();
+      setupPointerEvents();
+      setTimeout(scrollToC4, 50);
+    }
+
+    function updatePcKeyHints() {
+      el.pcOctLabel.textContent = `PC鍵盤基準: ${midiToName(pcBaseMidi)}`;
+      document.querySelectorAll(".kbd-hint").forEach((n) => n.remove());
+      for (const [k, offset] of Object.entries(PC_KEY_MAP)) {
+        const keyEl = keyElements.get(pcBaseMidi + offset);
+        if (!keyEl) continue;
+        const badge = document.createElement("span");
+        badge.className = "kbd-hint";
+        badge.textContent = k.toUpperCase();
+        keyEl.prepend(badge);
+      }
+    }
+
+    function scrollToC4() {
+      const c4El = keyElements.get(60);
+      if (!c4El) return;
+      el.pianoScroll.scrollLeft = Math.max(0, c4El.offsetLeft - el.pianoScroll.clientWidth / 2 + 120);
+    }
+
+    function setupPointerEvents() {
+      let isMouseDown = false;
+      let currentPointerMidi = null;
+
+      el.pianoKeyboard.addEventListener("pointerdown", async (e) => {
+        const key = e.target.closest("[data-midi]");
+        if (!key) return;
+        e.preventDefault();
+        isMouseDown = true;
+        const midi = Number(key.dataset.midi);
+        currentPointerMidi = midi;
+        await noteOn(midi);
+      });
+
+      el.pianoKeyboard.addEventListener("pointermove", async (e) => {
+        if (!isMouseDown) return;
+        const key = e.target.closest("[data-midi]");
+        if (!key) return;
+        const midi = Number(key.dataset.midi);
+        if (midi !== currentPointerMidi) {
+          if (currentPointerMidi !== null) noteOff(currentPointerMidi);
+          currentPointerMidi = midi;
+          await noteOn(midi);
+        }
+      });
+
+      const releasePointer = () => {
+        if (!isMouseDown) return;
+        isMouseDown = false;
+        if (currentPointerMidi !== null) {
+          noteOff(currentPointerMidi);
+          currentPointerMidi = null;
+        }
+      };
+      window.addEventListener("pointerup", releasePointer);
+      window.addEventListener("pointercancel", releasePointer);
+    }
+
+    // =========================================================
+    // PCキーボード & Web MIDI
+    // =========================================================
+    window.addEventListener("keydown", async (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.repeat) return;
+
+      const key = e.key.toLowerCase();
+      if (e.code === "Space") { e.preventDefault(); toggleSustain(); return; }
+      if (key === "z") { pcBaseMidi = Math.max(24, pcBaseMidi - 12); updatePcKeyHints(); return; }
+      if (key === "x") { pcBaseMidi = Math.min(84, pcBaseMidi + 12); updatePcKeyHints(); return; }
+
+      if (key in PC_KEY_MAP) {
+        pressedPcKeys.add(key);
+        await noteOn(pcBaseMidi + PC_KEY_MAP[key]);
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const key = e.key.toLowerCase();
+      if (key in PC_KEY_MAP && pressedPcKeys.has(key)) {
+        pressedPcKeys.delete(key);
+        noteOff(pcBaseMidi + PC_KEY_MAP[key]);
+      }
+    });
+
+    async function initWebMIDI() {
+      if (!navigator.requestMIDIAccess) {
+        el.midiStatus.textContent = "MIDI機器: ブラウザ非対応";
+        return;
+      }
+      try {
+        const midiAccess = await navigator.requestMIDIAccess();
+        const bind = () => {
+          const inputs = Array.from(midiAccess.inputs.values());
+          el.midiStatus.textContent = inputs.length
+            ? `MIDI接続済: ${inputs.map((i) => i.name).join(", ")}`
+            : "MIDI機器: 接続待機中";
+          for (const input of inputs) {
+            input.onmidimessage = (msg) => {
+              const [status, d1, d2] = msg.data;
+              const cmd = status & 0xf0;
+              if (cmd === 0x90 && d2 > 0) noteOn(d1, d2, "manual");
+              else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) noteOff(d1);
+              else if (cmd === 0xb0 && d1 === 64) toggleSustain(d2 >= 64);
+            };
+          }
+        };
+        bind();
+        midiAccess.onstatechange = bind;
+      } catch (_) {
+        el.midiStatus.textContent = "MIDI機器: アクセス未許可";
+      }
+    }
+
+    // =========================================================
+    // 外部入力音 → ピアノ変換 (YINピッチ検出)
+    // =========================================================
+    class ExternalAudioConverter {
+      constructor() {
+        this.mode = "mic";
+        this.micRunning = false;
+        this.echoCancel = false;
+        this.micStream = null;
+        this.micSource = null;
+        this.analyser = null;
+        this.fileSource = null;
+        this.fileMonitorGain = null;
+        this.fileAnalyser = null;
+
+        this.bufferSize = 2048;
+        this.timeData = new Float32Array(this.bufferSize);
+        this.yinBuffer = new Float32Array(this.bufferSize >> 1);
+        this.rafId = null;
+
+        this.activeMidi = null;
+        this.recentMidis = [];
+        this.silenceFrames = 0;
+        this.prevRms = 0;
+        this.lastNoteOnTime = 0;
+      }
+
+      detectPitchYIN(buf, sampleRate, threshold = 0.16) {
+        const halfSize = buf.length >> 1;
+        let rms = 0;
+        for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+        rms = Math.sqrt(rms / buf.length);
+
+        const gate = this.mode === "mic" ? Number(el.gateRange.value) : Number(el.fileGateRange.value);
+        if (rms < gate) return { freq: null, rms, clarity: 0 };
+
+        const yin = this.yinBuffer;
+        yin[0] = 1;
+        const minTau = Math.max(2, Math.floor(sampleRate / 1400));
+        const maxTau = Math.min(halfSize - 2, Math.floor(sampleRate / 55));
+
+        for (let tau = 1; tau <= maxTau; tau++) {
+          let sum = 0;
+          for (let i = 0; i < halfSize; i++) {
+            const d = buf[i] - buf[i + tau];
+            sum += d * d;
+          }
+          yin[tau] = sum;
+        }
+
+        let runningSum = 0;
+        for (let tau = 1; tau <= maxTau; tau++) {
+          runningSum += yin[tau];
+          yin[tau] = runningSum === 0 ? 1 : (yin[tau] * tau) / runningSum;
+        }
+
+        let tauEst = -1;
+        for (let tau = minTau; tau <= maxTau; tau++) {
+          if (yin[tau] < threshold) {
+            while (tau + 1 <= maxTau && yin[tau + 1] < yin[tau]) tau++;
+            tauEst = tau;
+            break;
+          }
+        }
+        if (tauEst === -1) return { freq: null, rms, clarity: 0 };
+
+        const x0 = tauEst > 1 ? tauEst - 1 : tauEst;
+        const x2 = tauEst + 1 <= maxTau ? tauEst + 1 : tauEst;
+        let betterTau = tauEst;
+        if (x0 !== tauEst && x2 !== tauEst) {
+          const s0 = yin[x0], s1 = yin[tauEst], s2 = yin[x2];
+          const denom = 2 * (2 * s1 - s2 - s0);
+          if (Math.abs(denom) > 1e-9) betterTau = tauEst + (s2 - s0) / denom;
+        }
+        betterTau = Math.max(minTau, Math.min(maxTau, betterTau));
+        return {
+          freq: sampleRate / betterTau,
+          rms,
+          clarity: Math.max(0, Math.min(1, 1 - yin[tauEst])),
+        };
+      }
+
+      quantizeMidi(midiFloat) {
+        const octShift = Number(el.extOctaveSelect.value) * 12;
+        const shifted = Math.round(midiFloat) + octShift;
+        const scaleKey = el.scaleSelect.value;
+        if (scaleKey === "chromatic") return shifted;
+
+        const allowed = SCALES[scaleKey];
+        let bestMidi = shifted, bestDist = Infinity;
+        for (let d = -2; d <= 2; d++) {
+          const cand = shifted + d;
+          const pc = ((cand % 12) + 12) % 12;
+          if (allowed.includes(pc)) {
+            const dist = Math.abs(cand - (midiFloat + octShift));
+            if (dist < bestDist) { bestDist = dist; bestMidi = cand; }
+          }
+        }
+        return bestMidi;
+      }
+
+      processFrame() {
+        const activeAnalyser = this.mode === "mic" ? this.analyser : this.fileAnalyser;
+        if (!activeAnalyser) return;
+
+        activeAnalyser.getFloatTimeDomainData(this.timeData);
+        this.drawWaveform(this.timeData);
+
+        const { freq, rms, clarity } = this.detectPitchYIN(this.timeData, audioCtx.sampleRate);
+        el.levelMeter.style.width = `${Math.min(100, Math.round(rms * 450))}%`;
+
+        const smoothFrames = Number(el.smoothRange.value);
+        const now = performance.now();
+
+        if (freq && clarity > 0.65) {
+          this.silenceFrames = 0;
+          const midiFloat = 69 + 12 * Math.log2(freq / 440);
+          const candidateMidi = this.quantizeMidi(midiFloat);
+
+          el.detectedNote.textContent = midiToName(candidateMidi);
+          el.detectedFreq.textContent = `${freq.toFixed(1)} Hz / 信頼度 ${Math.round(clarity * 100)}%`;
+
+          this.recentMidis.push(candidateMidi);
+          if (this.recentMidis.length > smoothFrames) this.recentMidis.shift();
+
+          const isStable =
+            this.recentMidis.length >= smoothFrames &&
+            this.recentMidis.every((m) => m === candidateMidi);
+
+          const velocity = Math.max(
+            28,
+            Math.min(127, Math.round(rms * 580 * Number(el.extVelGainRange.value)))
+          );
+
+          const isStrongAttack = rms > this.prevRms * 1.9 && now - this.lastNoteOnTime > 110;
+          const pitchDiff =
+            this.activeMidi === null
+              ? 99
+              : Math.abs(midiFloat + Number(el.extOctaveSelect.value) * 12 - this.activeMidi);
+
+          if (this.activeMidi === null && isStable) {
+            this.triggerExternalNote(candidateMidi, velocity, now);
+          } else if (this.activeMidi !== null && candidateMidi !== this.activeMidi && isStable && pitchDiff > 0.65) {
+            this.triggerExternalNote(candidateMidi, velocity, now);
+          } else if (this.activeMidi === candidateMidi && isStrongAttack) {
+            this.triggerExternalNote(candidateMidi, velocity, now);
+          }
+        } else {
+          this.silenceFrames++;
+          if (this.silenceFrames >= 4) {
+            this.recentMidis = [];
+            el.detectedNote.textContent = "--";
+            el.detectedFreq.textContent = "0.0 Hz / 信頼度 0%";
+            this.forceStopNote();
+          }
+        }
+        this.prevRms = this.prevRms * 0.65 + rms * 0.35;
+      }
+
+      triggerExternalNote(midi, velocity, now) {
+        if (this.activeMidi !== null) noteOff(this.activeMidi);
+        this.activeMidi = midi;
+        this.lastNoteOnTime = now;
+        noteOn(midi, velocity, "ext");
+      }
+
+      forceStopNote() {
+        if (this.activeMidi !== null) {
+          noteOff(this.activeMidi);
+          this.activeMidi = null;
+        }
+      }
+
+      drawWaveform(data) {
+        const canvas = el.scopeCanvas;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+        ctx.strokeStyle = this.activeMidi !== null ? "#34d399" : "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const step = Math.max(1, Math.floor(data.length / w));
+        for (let x = 0; x < w; x++) {
+          const y = (0.5 - (data[x * step] || 0) * 0.45) * h;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      startLoop() {
+        if (this.rafId) return;
+        const tick = () => {
+          this.processFrame();
+          this.rafId = requestAnimationFrame(tick);
+        };
+        this.rafId = requestAnimationFrame(tick);
+      }
+
+      stopLoop() {
+        if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+        this.forceStopNote();
+        el.levelMeter.style.width = "0%";
+        el.detectedNote.textContent = "--";
+        el.detectedFreq.textContent = "0.0 Hz / 信頼度 0%";
+      }
+
+      async startMic() {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          alert("マイク入力がブロックされています。ローカルサーバー (http://localhost) 経由で開いてお試しください。");
+          return;
+        }
+        await ensureAudioContext();
+        if (!isSoundReady && !isLoadingSound) await loadSelectedInstrument();
+
+        const deviceId = el.audioInputSelect.value;
+        this.micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            deviceId: deviceId ? { exact: deviceId } : undefined,
+            echoCancellation: this.echoCancel,
+            noiseSuppression: this.echoCancel,
+            autoGainControl: false,
+          },
+        });
+        this.micSource = audioCtx.createMediaStreamSource(this.micStream);
+        this.analyser = audioCtx.createAnalyser();
+        this.analyser.fftSize = this.bufferSize;
+        this.micSource.connect(this.analyser);
+
+        this.micRunning = true;
+        el.micToggleBtn.textContent = "⏹ 外部入力変換を停止";
+        el.micToggleBtn.classList.remove("success");
+        el.micToggleBtn.classList.add("danger");
+        this.startLoop();
+        await refreshAudioDevices();
+      }
+
+      stopMic() {
+        this.micRunning = false;
+        this.stopLoop();
+        try { this.micSource?.disconnect(); } catch (_) {}
+        this.micSource = null;
+        this.micStream?.getTracks().forEach((t) => t.stop());
+        this.micStream = null;
+        el.micToggleBtn.textContent = "🎙️ 外部入力変換を開始";
+        el.micToggleBtn.classList.remove("danger");
+        el.micToggleBtn.classList.add("success");
+      }
+
+      async ensureFileGraph() {
+        await ensureAudioContext();
+        if (!isSoundReady && !isLoadingSound) await loadSelectedInstrument();
+        if (!this.fileSource) {
+          this.fileSource = audioCtx.createMediaElementSource(el.fileAudio);
+          this.fileAnalyser = audioCtx.createAnalyser();
+          this.fileAnalyser.fftSize = this.bufferSize;
+          this.fileMonitorGain = audioCtx.createGain();
+          this.fileMonitorGain.gain.value = Number(el.fileMonitorRange.value) / 100;
+
+          this.fileSource.connect(this.fileAnalyser);
+          this.fileSource.connect(this.fileMonitorGain);
+          this.fileMonitorGain.connect(audioCtx.destination);
+        }
+      }
+    }
+
+    const extEngine = new ExternalAudioConverter();
+
+    async function refreshAudioDevices() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const inputs = devices.filter((d) => d.kind === "audioinput");
+        const prev = el.audioInputSelect.value;
+        el.audioInputSelect.innerHTML = '<option value="">デフォルトの入力デバイス</option>';
+        inputs.forEach((d, idx) => {
+          const opt = document.createElement("option");
+          opt.value = d.deviceId;
+          opt.textContent = d.label || `オーディオ入力 ${idx + 1}`;
+          el.audioInputSelect.appendChild(opt);
+        });
+        if (prev) el.audioInputSelect.value = prev;
+      } catch (_) {}
+    }
+
+    // =========================================================
+    // EQ / マスタリングUI連動
+    // =========================================================
+    function formatDb(v) {
+      const n = Number(v);
+      return `${n > 0 ? "+" : ""}${n.toFixed(1)} dB`;
+    }
+
+    function syncMasteringUI() {
+      el.eqLowVal.textContent = formatDb(el.eqLow.value);
+      el.eqBodyVal.textContent = formatDb(el.eqBody.value);
+      el.eqMidVal.textContent = formatDb(el.eqMid.value);
+      el.eqPresVal.textContent = formatDb(el.eqPres.value);
+      el.eqAirVal.textContent = formatDb(el.eqAir.value);
+      el.satVal.textContent = `${el.satRange.value}%`;
+      el.compVal.textContent = `${el.compRange.value}%`;
+      el.widthVal.textContent = `${el.widthRange.value}%`;
+      el.reverbVal.textContent = `${el.reverbRange.value}%`;
+      masterRack?.updateFromUI();
+    }
+
+    [el.eqLow, el.eqBody, el.eqMid, el.eqPres, el.eqAir,
+     el.satRange, el.compRange, el.widthRange, el.reverbRange, el.volRange].forEach((input) => {
+      input.addEventListener("input", () => {
+        el.volVal.textContent = el.volRange.value;
+        if (input !== el.volRange) {
+          document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active-toggle"));
+        }
+        syncMasteringUI();
+      });
+    });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await ensureAudioContext();
+        const p = TONE_PRESETS[btn.dataset.preset];
+        if (!p) return;
+        el.eqLow.value = p.low;
+        el.eqBody.value = p.body;
+        el.eqMid.value = p.mid;
+        el.eqPres.value = p.pres;
+        el.eqAir.value = p.air;
+        el.satRange.value = p.sat;
+        el.compRange.value = p.comp;
+        el.widthRange.value = p.width;
+        el.reverbRange.value = p.rev;
+
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active-toggle"));
+        btn.classList.add("active-toggle");
+        syncMasteringUI();
+      });
+    });
+
+    // =========================================================
+    // 試奏デモ (高密度サウンド確認用アルペジオ&和音)
+    // =========================================================
+    async function playDemo() {
+      await ensureAudioContext();
+      if (!isSoundReady && !isLoadingSound) await loadSelectedInstrument();
+      if (!isSoundReady) return;
+
+      const seq = [
+        [48, 0.0, 1.4, 96], [60, 0.05, 1.0, 82], [67, 0.22, 0.8, 86], [72, 0.40, 0.9, 92], [76, 0.58, 1.0, 98],
+        [43, 1.1, 1.4, 96], [55, 1.15, 1.0, 80], [62, 1.32, 0.8, 85], [67, 1.50, 0.9, 90], [71, 1.68, 1.0, 95],
+        [45, 2.2, 1.4, 98], [57, 2.25, 1.0, 84], [64, 2.42, 0.8, 88], [69, 2.60, 0.9, 92], [72, 2.78, 1.0, 96],
+        [41, 3.3, 1.4, 96], [53, 3.35, 1.0, 82], [60, 3.52, 0.8, 86], [65, 3.70, 0.9, 90], [69, 3.88, 1.1, 95],
+        [36, 4.4, 2.2, 108], [48, 4.4, 2.2, 100], [60, 4.4, 2.2, 92], [64, 4.4, 2.2, 95], [67, 4.4, 2.2, 96], [72, 4.4, 2.2, 104],
+      ];
+      for (const [midi, delay, dur, vel] of seq) {
+        setTimeout(() => {
+          noteOn(midi, vel, "manual");
+          setTimeout(() => noteOff(midi), dur * 1000);
+        }, delay * 1000);
+      }
+    }
+
+    // =========================================================
+    // イベントリスナー
+    // =========================================================
+    el.loadBtn.addEventListener("click", loadSelectedInstrument);
+    el.soundSelect.addEventListener("change", () => {
+      if (audioCtx) loadSelectedInstrument();
+    });
+    el.velRange.addEventListener("input", () => { el.velVal.textContent = el.velRange.value; });
+    el.sustainBtn.addEventListener("click", () => toggleSustain());
+    el.demoBtn.addEventListener("click", playDemo);
+    el.panicBtn.addEventListener("click", stopAllNotes);
+
+    // ローカルSF2/SF3/DLSファイル読込 & D&D
+    async function handleSf2File(file) {
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      await loadSpessaFromArrayBuffer(buf, file.name);
+    }
+
+    el.sf2FileInput.addEventListener("change", (e) => handleSf2File(e.target.files?.[0]));
+    el.sf2DropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      el.sf2DropZone.classList.add("dragover");
+    });
+    el.sf2DropZone.addEventListener("dragleave", () => el.sf2DropZone.classList.remove("dragover"));
+    el.sf2DropZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      el.sf2DropZone.classList.remove("dragover");
+      const file = e.dataTransfer.files?.[0];
+      if (file) await handleSf2File(file);
+    });
+
+    el.sf2PresetSelect.addEventListener("change", applySf2PresetSelection);
+
+    el.sf2UrlBtn.addEventListener("click", async () => {
+      const url = el.sf2UrlInput.value.trim();
+      if (!url) return;
+      await ensureAudioContext();
+      const myToken = ++loadToken;
+      isLoadingSound = true;
+      isSoundReady = false;
+      setStatus("loading", "指定URLからSoundFontダウンロード中...");
+      try {
+        const buf = await fetchWithProgress(url, "Custom SF2");
+        if (myToken !== loadToken) return;
+        const name = url.split("/").pop() || "Remote.sf2";
+        await loadSpessaFromArrayBuffer(buf, name);
+      } catch (err) {
+        isLoadingSound = false;
+        setStatus("error", "URLからの取得に失敗（CORS制限またはURL誤り）");
+        console.error(err);
+      }
+    });
+
+    el.octDownBtn.addEventListener("click", () => { pcBaseMidi = Math.max(24, pcBaseMidi - 12); updatePcKeyHints(); });
+    el.octUpBtn.addEventListener("click", () => { pcBaseMidi = Math.min(84, pcBaseMidi + 12); updatePcKeyHints(); });
+    el.centerC4Btn.addEventListener("click", scrollToC4);
+
+    // 外部入力タブ
+    el.tabMic.addEventListener("click", () => {
+      extEngine.mode = "mic";
+      el.tabMic.classList.add("active"); el.tabFile.classList.remove("active");
+      el.micPanel.classList.remove("hidden"); el.filePanel.classList.add("hidden");
+      el.fileAudio.pause();
+      if (!extEngine.micRunning) extEngine.stopLoop();
+    });
+    el.tabFile.addEventListener("click", () => {
+      extEngine.mode = "file";
+      el.tabFile.classList.add("active"); el.tabMic.classList.remove("active");
+      el.filePanel.classList.remove("hidden"); el.micPanel.classList.add("hidden");
+      if (extEngine.micRunning) extEngine.stopMic();
+    });
+
+    el.micToggleBtn.addEventListener("click", async () => {
+      try {
+        if (extEngine.micRunning) extEngine.stopMic();
+        else await extEngine.startMic();
+      } catch (err) {
+        console.error(err);
+        alert("マイクまたは外部入力へのアクセスが許可されませんでした。");
+      }
+    });
+    el.refreshDevicesBtn.addEventListener("click", refreshAudioDevices);
+    el.echoCancelBtn.addEventListener("click", async () => {
+      extEngine.echoCancel = !extEngine.echoCancel;
+      el.echoCancelBtn.textContent = `エコー抑制: ${extEngine.echoCancel ? "ON" : "OFF"}`;
+      el.echoCancelBtn.classList.toggle("active-toggle", extEngine.echoCancel);
+      if (extEngine.micRunning) { extEngine.stopMic(); await extEngine.startMic(); }
+    });
+
+    el.gateRange.addEventListener("input", () => { el.gateVal.textContent = Number(el.gateRange.value).toFixed(3); });
+    el.fileGateRange.addEventListener("input", () => { el.fileGateVal.textContent = Number(el.fileGateRange.value).toFixed(3); });
+    el.fileMonitorRange.addEventListener("input", () => {
+      el.fileMonitorVal.textContent = `${el.fileMonitorRange.value}%`;
+      if (extEngine.fileMonitorGain) extEngine.fileMonitorGain.gain.value = Number(el.fileMonitorRange.value) / 100;
+    });
+    el.smoothRange.addEventListener("input", () => { el.smoothVal.textContent = el.smoothRange.value; });
+    el.extVelGainRange.addEventListener("input", () => { el.extVelGainVal.textContent = `${Number(el.extVelGainRange.value).toFixed(1)}x`; });
+
+    el.audioFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      el.fileAudio.src = URL.createObjectURL(file);
+      await extEngine.ensureFileGraph();
+    });
+    el.fileAudio.addEventListener("play", async () => {
+      await extEngine.ensureFileGraph();
+      extEngine.mode = "file";
+      extEngine.startLoop();
+    });
+    el.fileAudio.addEventListener("pause", () => { if (extEngine.mode === "file") extEngine.stopLoop(); });
+    el.fileAudio.addEventListener("ended", () => { if (extEngine.mode === "file") extEngine.stopLoop(); });
+
+    // 初期化
+    buildPianoKeyboard();
+    refreshAudioDevices();
+    initWebMIDI();
+  </script>
+</body>
+</html>
