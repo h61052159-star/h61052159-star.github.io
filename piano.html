@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>高密度サウンドフォント・ピアノスタジオ（重量級SF2/16層対応 & 外部音変換）</title>
+  <title>高密度サウンドフォント・マルチ楽器スタジオ（重量級SF2/SF3対応 & 外部音変換）</title>
+
+  <!-- bare module specifier ("spessasynth_core" 等) 解決用の Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "spessasynth_lib": "https://cdn.jsdelivr.net/npm/spessasynth_lib@4/dist/index.js",
+        "spessasynth_core": "https://cdn.jsdelivr.net/npm/spessasynth_core@4/dist/index.js",
+        "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+      }
+    }
+  </script>
+
   <style>
     :root {
       --bg: #080b12;
@@ -36,18 +48,12 @@
     }
 
     header {
-      padding: 14px 22px;
+      padding: 13px 22px;
       border-bottom: 1px solid var(--border);
       background: rgba(8, 11, 18, 0.9);
       backdrop-filter: blur(10px);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky; top: 0; z-index: 30;
     }
 
     .brand { display: flex; align-items: center; gap: 12px; }
@@ -59,13 +65,12 @@
     }
 
     h1 { margin: 0; font-size: 1.05rem; font-weight: 700; }
-    .subtitle { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .subtitle { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
 
     .status-pill {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 12px; border-radius: 999px; font-size: 0.79rem;
-      background: var(--panel-2); border: 1px solid var(--border);
-      max-width: 100%;
+      background: var(--panel-2); border: 1px solid var(--border); max-width: 100%;
     }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
     .dot.ready { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
@@ -74,30 +79,18 @@
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
     main {
-      width: 100%;
-      max-width: 1460px;
-      margin: 0 auto;
-      padding: 16px 18px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      flex: 1;
+      width: 100%; max-width: 1460px; margin: 0 auto; padding: 16px 18px 28px;
+      display: flex; flex-direction: column; gap: 16px; flex: 1;
     }
 
     .grid-top {
-      display: grid;
-      grid-template-columns: 1.08fr 1fr;
-      gap: 16px;
+      display: grid; grid-template-columns: 1.12fr 1fr; gap: 16px;
     }
-    @media (max-width: 1020px) {
-      .grid-top { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 1020px) { .grid-top { grid-template-columns: 1fr; } }
 
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
     }
 
@@ -106,10 +99,7 @@
       gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
     }
 
-    .card-title {
-      font-size: 0.94rem; font-weight: 700;
-      display: flex; align-items: center; gap: 8px;
-    }
+    .card-title { font-size: 0.94rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 
     .badge {
       font-size: 0.69rem; padding: 2px 8px; border-radius: 6px;
@@ -121,31 +111,27 @@
     .badge.purple { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.32); }
 
     .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 11px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px;
     }
 
     .field { display: flex; flex-direction: column; gap: 5px; }
     .field label {
-      font-size: 0.75rem; color: var(--muted);
+      font-size: 0.74rem; color: var(--muted);
       display: flex; justify-content: space-between; align-items: center;
     }
-    .field label span.val {
-      color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600;
-    }
+    .field label span.val { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
 
     select, input[type="text"], input[type="range"], button { font-family: inherit; }
 
     select, input[type="text"] {
       width: 100%; padding: 7px 10px; border-radius: 8px;
       border: 1px solid var(--border); background: var(--panel-2);
-      color: var(--text); font-size: 0.83rem; outline: none;
+      color: var(--text); font-size: 0.82rem; outline: none;
     }
     select:focus, input[type="text"]:focus { border-color: var(--accent); }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; align-items: center; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
 
     button {
       border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
@@ -156,7 +142,6 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; }
     button.success { background: linear-gradient(135deg, #059669, #10b981); border-color: transparent; color: #fff; }
-    button.warm { background: linear-gradient(135deg, #d97706, #f59e0b); border-color: transparent; color: #0b0f17; }
     button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
     button.active-toggle {
       background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #7dd3fc;
@@ -164,32 +149,25 @@
     }
 
     .progress-wrap {
-      margin-top: 11px; background: var(--panel-2); border: 1px solid var(--border);
+      margin-top: 10px; background: var(--panel-2); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 10px;
     }
     .progress-meta { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-bottom: 5px; }
     .progress-bar { height: 6px; border-radius: 999px; background: #0a0e16; overflow: hidden; }
     .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.12s ease; }
 
-    /* 重量級SF2ドロップゾーン */
     .sf2-box {
-      margin-top: 12px;
-      padding: 11px 12px;
-      border-radius: 10px;
+      margin-top: 11px; padding: 10px 12px; border-radius: 10px;
       background: rgba(167, 139, 250, 0.06);
       border: 1px dashed rgba(167, 139, 250, 0.42);
       transition: background 0.15s, border-color 0.15s;
     }
-    .sf2-box.dragover {
-      background: rgba(167, 139, 250, 0.18);
-      border-color: var(--purple);
-    }
+    .sf2-box.dragover { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); }
     .sf2-head {
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-      font-size: 0.8rem; font-weight: 700; color: #ddd6fe; margin-bottom: 8px;
+      font-size: 0.79rem; font-weight: 700; color: #ddd6fe; margin-bottom: 8px;
     }
     .sf2-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .sf2-row input[type="text"] { flex: 1; min-width: 190px; }
 
     /* 高密度EQ & マスタリングラック */
     .eq-card {
@@ -198,81 +176,41 @@
     }
 
     .eq-layout {
-      display: grid;
-      grid-template-columns: 1.55fr 1fr 240px;
-      gap: 16px;
-      align-items: stretch;
+      display: grid; grid-template-columns: 1.55fr 1fr 240px; gap: 16px; align-items: stretch;
     }
     @media (max-width: 1120px) {
       .eq-layout { grid-template-columns: 1fr 1fr; }
       .spectrum-box { grid-column: 1 / -1; }
     }
-    @media (max-width: 700px) {
-      .eq-layout { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 700px) { .eq-layout { grid-template-columns: 1fr; } }
 
     .eq-bands {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 8px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 8px;
     }
-
-    .eq-band {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      text-align: center;
-    }
+    .eq-band { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
     .eq-freq { font-size: 0.74rem; font-weight: 700; color: var(--text); }
     .eq-sub { font-size: 0.65rem; color: var(--muted); line-height: 1.2; min-height: 22px; }
     .eq-db { font-size: 0.73rem; font-weight: 700; color: var(--warm); font-variant-numeric: tabular-nums; }
 
-    .v-slider-wrap {
-      height: 110px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .v-slider-wrap input[type="range"] {
-      width: 102px;
-      transform: rotate(-90deg);
-      accent-color: var(--warm);
-    }
+    .v-slider-wrap { height: 108px; display: flex; align-items: center; justify-content: center; }
+    .v-slider-wrap input[type="range"] { width: 100px; transform: rotate(-90deg); accent-color: var(--warm); }
 
     .density-rack {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      align-content: center;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; align-content: center;
     }
 
     .spectrum-box {
-      background: #070a10;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
+      background: #070a10; border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
     }
-    canvas#spectrumCanvas {
-      width: 100%;
-      height: 140px;
-      display: block;
-      border-radius: 6px;
-    }
+    canvas#spectrumCanvas { width: 100%; height: 136px; display: block; border-radius: 6px; }
 
-    /* 外部入力セクション */
+    /* 外部入力 */
     .tabs {
       display: inline-flex; background: var(--panel-2); border: 1px solid var(--border);
       border-radius: 8px; padding: 3px; gap: 3px;
@@ -355,8 +293,8 @@
     <div class="brand">
       <div class="brand-icon">🎹</div>
       <div>
-        <h1>高密度サウンドフォント・ピアノスタジオ</h1>
-        <div class="subtitle">Salamander 16層 / 大型SF2・SF3・DLS直接読込 + 高密度5Band EQ・倍音サチュレーター + 外部音変換</div>
+        <h1>高密度サウンドフォント・マルチ楽器スタジオ</h1>
+        <div class="subtitle">Salamander 16層 / MuseScore SF3 / Versilian生録音 / GM128楽器 / 大型SF2直接読込 + 5Band密度EQ + 外部音変換</div>
       </div>
     </div>
     <div class="status-pill">
@@ -366,69 +304,79 @@
   </header>
 
   <main>
-    <!-- 上段：音源選択 & 外部入力変換 -->
     <div class="grid-top">
-      <!-- 左：サウンドフォント・重量級音源パネル -->
+      <!-- 左：マルチ楽器・重量級サウンドフォント選択 -->
       <section class="card">
         <div class="card-header">
           <div class="card-title">
-            🔊 サウンドフォント &amp; 重量級マルチサンプル
-            <span class="badge">16層 / SF2 / SF3対応</span>
+            🔊 マルチ楽器 &amp; 重量級サウンドフォント
+            <span class="badge">全300+音色 / 88鍵フル発音対応</span>
           </div>
           <span id="midiStatus" class="subtitle">MIDI機器: 未検出</span>
         </div>
 
         <div class="controls-grid">
           <div class="field">
-            <label for="soundSelect">オンライン音源セレクター</label>
-            <select id="soundSelect">
-              <option value="salamander_16">🔥 Salamander Grand V3 (超重量級・16ベロシティ層 + 離鍵音 約85MB)</option>
-              <option value="salamander_5">Salamander Grand V3 (中量級・5ベロシティ層 + 離鍵音 約27MB)</option>
-              <option value="splendid" selected>Splendid Grand Piano (Steinway 高音質)</option>
-              <option value="sf2_generaluser">GeneralUser-GS.sf2 (大型GM/GSバンク 約32MB)</option>
-              <option value="mk_grand">MusyngKite SF: Acoustic Grand Piano</option>
-              <option value="mk_bright">MusyngKite SF: Bright Acoustic Piano</option>
-              <option value="mk_ep1">MusyngKite SF: Electric Piano 1 (Rhodes)</option>
-              <option value="mk_organ">MusyngKite SF: Church Organ</option>
-              <option value="mk_strings">MusyngKite SF: String Ensemble</option>
-              <option value="fl_grand">FluidR3_GM SF: Acoustic Grand (軽量)</option>
-              <option value="ep_cp80">Electric Piano: Yamaha CP80</option>
+            <label for="librarySelect">音源ライブラリ (バンク)</label>
+            <select id="librarySelect">
+              <option value="piano_hq">🎹 高精細ピアノ &amp; エレピ特化</option>
+              <option value="musescore_sf3">🎺 MuseScore General HQ SF3 (高音質Ogg全楽器)</option>
+              <option value="versilian">🎻 Versilian オーケストラ &amp; 生録音 (VCSL)</option>
+              <option value="vintage">🎛️ Mellotron / Mallet / Contrabass</option>
+              <option value="musyngkite">🎼 MusyngKite SoundFont (GM全128楽器)</option>
+              <option value="fluid">🎼 FluidR3_GM SoundFont (GM全128楽器・軽量)</option>
+              <option value="sf2_packs">📦 大型統合SF2 (GeneralUser-GS 32MB)</option>
             </select>
           </div>
 
           <div class="field">
-            <label>マスター音量 <span id="volVal" class="val">100</span></label>
-            <input id="volRange" type="range" min="0" max="140" value="100" />
+            <label for="instFilterInput">楽器 / 音色検索 <span id="instCountLabel" class="val"></span></label>
+            <input id="instFilterInput" type="text" placeholder="例: piano, violin, guitar, sax, organ..." />
+          </div>
+        </div>
+
+        <div class="controls-grid" style="margin-top:9px;">
+          <div class="field" style="grid-column: span 2;">
+            <label for="instrumentSelect">楽器 / 音色</label>
+            <select id="instrumentSelect"></select>
+          </div>
+        </div>
+
+        <div class="controls-grid" style="margin-top:9px;">
+          <div class="field">
+            <label>マスター音量 <span id="volVal" class="val">105</span></label>
+            <input id="volRange" type="range" min="0" max="150" value="105" />
           </div>
 
           <div class="field">
-            <label>打鍵ベロシティ (クリック/PC) <span id="velVal" class="val">98</span></label>
-            <input id="velRange" type="range" min="20" max="127" value="98" />
+            <label>打鍵ベロシティ <span id="velVal" class="val">100</span></label>
+            <input id="velRange" type="range" min="20" max="127" value="100" />
           </div>
         </div>
 
         <div class="btn-row">
-          <button id="loadBtn" class="primary">⬇️ 選択中の音源をダウンロード / 読込</button>
+          <button id="loadBtn" class="primary">⬇️ 選択中の音源をダウンロード / 切替</button>
           <button id="sustainBtn">🦶 サステイン: OFF (Space)</button>
           <button id="demoBtn">🎵 試奏デモ</button>
           <button id="panicBtn" class="danger">⏹ 全音停止</button>
         </div>
 
-        <!-- 重量級SF2/SF3/DLSローカル & URL読込エリア -->
+        <!-- ローカル/URL SF2/SF3/DLS 読み込みエリア -->
         <div id="sf2DropZone" class="sf2-box">
           <div class="sf2-head">
-            <span>📦 重量級ローカルSoundFont読込 (.sf2 / .sf3 / .dls — 数百MB〜1GB超対応)</span>
+            <span>📦 手持ちの重量級SoundFont読込 (.sf2 / .sf3 / .dls — 数百MB〜1GB超対応)</span>
             <span class="badge purple">SpessaSynth Worklet</span>
           </div>
           <div class="sf2-row">
-            <input id="sf2FileInput" type="file" accept=".sf2,.sf3,.dls" style="max-width:250px; font-size:0.78rem;" />
-            <select id="sf2PresetSelect" disabled style="flex:1; min-width:180px;">
+            <input id="sf2FileInput" type="file" accept=".sf2,.sf3,.dls" style="max-width:240px; font-size:0.77rem;" />
+            <input id="sf2PresetFilter" type="text" placeholder="SF2プリセット絞込..." style="max-width:140px;" disabled />
+            <select id="sf2PresetSelect" disabled style="flex:1; min-width:165px;">
               <option value="">SF2/SF3読込後にプリセットを選択</option>
             </select>
           </div>
-          <div class="sf2-row" style="margin-top:8px;">
-            <input id="sf2UrlInput" type="text" placeholder="または .sf2 / .sf3 の直リンクURLを入力 (CORS許可サーバー)" />
-            <button id="sf2UrlBtn" type="button">🌐 URLからSF2読込</button>
+          <div class="sf2-row" style="margin-top:7px;">
+            <input id="sf2UrlInput" type="text" placeholder="または .sf2 / .sf3 の直リンクURLを入力 (CORS許可サーバー)" style="flex:1;" />
+            <button id="sf2UrlBtn" type="button">🌐 URL読込</button>
           </div>
         </div>
 
@@ -443,11 +391,11 @@
         </div>
       </section>
 
-      <!-- 右：外部入力音声 → ピアノ変換 -->
+      <!-- 右：外部入力音声 → 楽器変換 -->
       <section class="card">
         <div class="card-header">
           <div class="card-title">
-            🎙️ 外部入力音 → ピアノ変換
+            🎙️ 外部入力音 → 選択楽器に変換
             <span class="badge green">YINピッチ解析</span>
           </div>
           <div class="tabs">
@@ -537,16 +485,16 @@
         </div>
 
         <div class="hint-banner">
-          💡 外部入力から変換された音も下の<strong>高密度イコライザー＆サチュレーション</strong>を通って濃密なピアノ音で鳴ります（マイク使用時はイヤホン推奨）。
+          💡 鼻歌・口笛・楽器の単音入力をリアルタイムに解析して、現在選択中のサウンドフォント（ピアノ・バイオリン・サックス等）で演奏します（マイク使用時はイヤホン推奨）。
         </div>
       </section>
     </div>
 
-    <!-- 中段：高密度サウンド・マスタリングラック (5-Band EQ + Saturation + Density Comp + M/S Width + Hall IR Reverb) -->
+    <!-- 中段：高密度マスタリングラック -->
     <section class="card eq-card">
       <div class="card-header">
         <div class="card-title">
-          🎛️ 高密度ピアノ・マスタリングラック（イコライザー &amp; 音圧・倍音・空間処理）
+          🎛️ 高密度サウンド・マスタリングラック（5Band EQ &amp; 倍音・音圧・空間処理）
           <span class="badge warm">全音源共通DSP</span>
         </div>
         <div class="btn-row" style="margin-top:0;">
@@ -559,77 +507,64 @@
       </div>
 
       <div class="eq-layout">
-        <!-- 5バンドEQ -->
         <div class="eq-bands">
           <div class="eq-band">
             <span class="eq-freq">80 Hz</span>
             <span class="eq-sub">低音の土台<br>(Sub)</span>
-            <div class="v-slider-wrap">
-              <input id="eqLow" type="range" min="-12" max="12" step="0.5" value="2.5" />
-            </div>
+            <div class="v-slider-wrap"><input id="eqLow" type="range" min="-12" max="12" step="0.5" value="2.5" /></div>
             <span id="eqLowVal" class="eq-db">+2.5 dB</span>
           </div>
           <div class="eq-band">
             <span class="eq-freq">240 Hz</span>
             <span class="eq-sub">胴鳴り・密度<br>(Body)</span>
-            <div class="v-slider-wrap">
-              <input id="eqBody" type="range" min="-12" max="12" step="0.5" value="3.5" />
-            </div>
+            <div class="v-slider-wrap"><input id="eqBody" type="range" min="-12" max="12" step="0.5" value="3.5" /></div>
             <span id="eqBodyVal" class="eq-db">+3.5 dB</span>
           </div>
           <div class="eq-band">
             <span class="eq-freq">550 Hz</span>
             <span class="eq-sub">中域の整理<br>(Box Cut)</span>
-            <div class="v-slider-wrap">
-              <input id="eqMid" type="range" min="-12" max="12" step="0.5" value="-1.5" />
-            </div>
+            <div class="v-slider-wrap"><input id="eqMid" type="range" min="-12" max="12" step="0.5" value="-1.5" /></div>
             <span id="eqMidVal" class="eq-db">-1.5 dB</span>
           </div>
           <div class="eq-band">
             <span class="eq-freq">2.2 kHz</span>
             <span class="eq-sub">打鍵の芯<br>(Presence)</span>
-            <div class="v-slider-wrap">
-              <input id="eqPres" type="range" min="-12" max="12" step="0.5" value="2.5" />
-            </div>
+            <div class="v-slider-wrap"><input id="eqPres" type="range" min="-12" max="12" step="0.5" value="2.5" /></div>
             <span id="eqPresVal" class="eq-db">+2.5 dB</span>
           </div>
           <div class="eq-band">
             <span class="eq-freq">8.5 kHz</span>
             <span class="eq-sub">倍音の煌めき<br>(Air)</span>
-            <div class="v-slider-wrap">
-              <input id="eqAir" type="range" min="-12" max="12" step="0.5" value="1.5" />
-            </div>
+            <div class="v-slider-wrap"><input id="eqAir" type="range" min="-12" max="12" step="0.5" value="1.5" /></div>
             <span id="eqAirVal" class="eq-db">+1.5 dB</span>
           </div>
         </div>
 
-        <!-- 倍音・密度コンプ・ステレオ・リバーブ -->
         <div class="density-rack">
           <div class="field">
-            <label>🔥 倍音サチュレーション (音の太さ) <span id="satVal" class="val">32%</span></label>
+            <label>🔥 倍音サチュレーション <span id="satVal" class="val">32%</span></label>
             <input id="satRange" type="range" min="0" max="100" value="32" />
           </div>
           <div class="field">
-            <label>🧱 密度コンプレッサー (余韻の詰まり) <span id="compVal" class="val">45%</span></label>
+            <label>🧱 密度コンプレッサー <span id="compVal" class="val">45%</span></label>
             <input id="compRange" type="range" min="0" max="100" value="45" />
           </div>
           <div class="field">
-            <label>🌌 M/S ステレオ拡張 (立体感) <span id="widthVal" class="val">128%</span></label>
+            <label>🌌 M/S ステレオ拡張 <span id="widthVal" class="val">128%</span></label>
             <input id="widthRange" type="range" min="0" max="180" value="128" />
           </div>
           <div class="field">
-            <label>🏛️ コンサートホールIR残響 <span id="reverbVal" class="val">30%</span></label>
+            <label>🏛️ ホールIR残響 <span id="reverbVal" class="val">30%</span></label>
             <input id="reverbRange" type="range" min="0" max="100" value="30" />
           </div>
         </div>
 
-        <!-- リアルタイムFFTスペクトラム -->
         <div class="spectrum-box">
           <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted);">
             <span>リアルタイム周波数密度</span>
             <span id="peakLabel">Peak: -- dB</span>
           </div>
-          <canvas id="spectrumCanvas" width="260" height="140"></canvas>
+          <canvas id="spectrumCanvas" width="260" height="136"></canvas>
           <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:var(--muted);">
             <span>60Hz</span><span>250Hz</span><span>1kHz</span><span>4kHz</span><span>16kHz</span>
           </div>
@@ -665,6 +600,16 @@
       SplendidGrandPiano,
       Soundfont,
       ElectricPiano,
+      Mallet,
+      Mellotron,
+      Smolken,
+      Versilian,
+      getSoundfontNames,
+      getElectricPianoNames,
+      getMalletNames,
+      getMellotronNames,
+      getSmolkenNames,
+      getVersilianInstruments,
       CacheStorage,
     } from "https://cdn.jsdelivr.net/npm/smplr/dist/index.mjs";
 
@@ -684,7 +629,6 @@
       y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ";": 16
     };
 
-    // Salamander Grand Piano V3 ルートノート (30音)
     const SALAMANDER_ROOTS = [
       { midi: 21, name: "A0" },
       { midi: 24, name: "C1" }, { midi: 27, name: "D#1" }, { midi: 30, name: "F#1" }, { midi: 33, name: "A1" },
@@ -697,7 +641,6 @@
       { midi: 108, name: "C8" },
     ];
 
-    // EQ / マスタリングプリセット
     const TONE_PRESETS = {
       dense:     { low: 2.5, body: 3.5, mid: -1.5, pres: 2.5, air: 1.5, sat: 32, comp: 45, width: 128, rev: 30 },
       cinematic: { low: 5.5, body: 4.5, mid: -2.0, pres: 1.0, air: -0.5, sat: 42, comp: 58, width: 145, rev: 48 },
@@ -709,19 +652,24 @@
     let audioCtx = null;
     let masterRack = null;
 
-    // 音源エンジン ("smplr" | "salamander" | "spessa")
-    let activeEngineType = null;
+    let activeEngineType = null; // "smplr" | "salamander" | "spessa"
     let activeEngine = null;
     let isLoadingSound = false;
     let isSoundReady = false;
     let loadToken = 0;
 
-    // SpessaSynth 状態キャッシュ
     let spessaLib = null;
     let spessaCore = null;
     let spessaWorkletLoaded = false;
     let spessaSynth = null;
     let spessaPresets = [];
+    let spessaActiveChannel = 0; // 0 = melodic, 9 = drum
+
+    // 動的取得したカタログのキャッシュ
+    let museScoreCatalog = null;
+    let museScoreBaseUrl = "";
+    let versilianCatalog = null;
+    let currentLibraryItems = [];
 
     let pcBaseMidi = 60;
     let sustainOn = false;
@@ -734,7 +682,7 @@
     let sampleStorage;
     try {
       if (window.isSecureContext && "caches" in window) {
-        sampleStorage = CacheStorage("high-density-piano-v2");
+        sampleStorage = CacheStorage("high-density-multi-v3");
       }
     } catch (_) {
       sampleStorage = undefined;
@@ -747,7 +695,10 @@
       statusDot: document.getElementById("statusDot"),
       statusText: document.getElementById("statusText"),
       midiStatus: document.getElementById("midiStatus"),
-      soundSelect: document.getElementById("soundSelect"),
+      librarySelect: document.getElementById("librarySelect"),
+      instFilterInput: document.getElementById("instFilterInput"),
+      instCountLabel: document.getElementById("instCountLabel"),
+      instrumentSelect: document.getElementById("instrumentSelect"),
       volRange: document.getElementById("volRange"),
       volVal: document.getElementById("volVal"),
       velRange: document.getElementById("velRange"),
@@ -761,10 +712,10 @@
       progressFill: document.getElementById("progressFill"),
       sf2DropZone: document.getElementById("sf2DropZone"),
       sf2FileInput: document.getElementById("sf2FileInput"),
+      sf2PresetFilter: document.getElementById("sf2PresetFilter"),
       sf2PresetSelect: document.getElementById("sf2PresetSelect"),
       sf2UrlInput: document.getElementById("sf2UrlInput"),
       sf2UrlBtn: document.getElementById("sf2UrlBtn"),
-      // EQ & マスタリング
       eqLow: document.getElementById("eqLow"),
       eqBody: document.getElementById("eqBody"),
       eqMid: document.getElementById("eqMid"),
@@ -785,14 +736,12 @@
       reverbVal: document.getElementById("reverbVal"),
       spectrumCanvas: document.getElementById("spectrumCanvas"),
       peakLabel: document.getElementById("peakLabel"),
-      // ピアノ
       pianoScroll: document.getElementById("pianoScroll"),
       pianoKeyboard: document.getElementById("pianoKeyboard"),
       octDownBtn: document.getElementById("octDownBtn"),
       octUpBtn: document.getElementById("octUpBtn"),
       pcOctLabel: document.getElementById("pcOctLabel"),
       centerC4Btn: document.getElementById("centerC4Btn"),
-      // 外部入力
       tabMic: document.getElementById("tabMic"),
       tabFile: document.getElementById("tabFile"),
       micPanel: document.getElementById("micPanel"),
@@ -840,15 +789,19 @@
     }
 
     // =========================================================
-    // 高密度マスタリングDSPラック (5-Band EQ + 倍音サチュ + 密度コンプ + M/Sワイド + コンボリューションIR)
+    // 高密度マスタリングDSPラック
     // =========================================================
     class PianoMasteringRack {
       constructor(ctx) {
         this.ctx = ctx;
+
+        // モノラル音源も確実に2chステレオへアップミックスして音量・広がりを均一化
         this.input = ctx.createGain();
         this.input.gain.value = 1.0;
+        this.input.channelCount = 2;
+        this.input.channelCountMode = "explicit";
+        this.input.channelInterpretation = "speakers";
 
-        // 5-Band EQ
         this.low = ctx.createBiquadFilter();
         this.low.type = "lowshelf";
         this.low.frequency.value = 80;
@@ -872,15 +825,14 @@
         this.air.type = "highshelf";
         this.air.frequency.value = 8500;
 
-        // 位相ズレゼロの単体倍音サチュレーター (カーブ自体でDry/Wetブレンド)
         this.saturator = ctx.createWaveShaper();
         this.saturator.oversample = "4x";
 
-        // 密度コンプレッサー + メイクアップゲイン
         this.comp = ctx.createDynamicsCompressor();
         this.compMakeup = ctx.createGain();
+        this.compMakeup.channelCount = 2;
+        this.compMakeup.channelCountMode = "explicit";
 
-        // M/S ステレオワイドナー (Mid = 0.5*(L+R), Side = 0.5*(L-R)*width)
         this.splitter = ctx.createChannelSplitter(2);
         this.merger = ctx.createChannelMerger(2);
 
@@ -909,16 +861,14 @@
         this.sideWidth.connect(this.sideInvert);
         this.sideInvert.connect(this.merger, 0, 1);
 
-        // コンサートホール・コンボリューションリバーブ
         this.reverbDry = ctx.createGain();
         this.reverbWet = ctx.createGain();
         this.convolver = ctx.createConvolver();
         this.convolver.buffer = this.createConcertHallIR(2.3, 2.6);
         this.reverbFilter = ctx.createBiquadFilter();
         this.reverbFilter.type = "lowpass";
-        this.reverbFilter.frequency.value = 4600; // 温かい残響にする
+        this.reverbFilter.frequency.value = 4600;
 
-        // マスター音量 + 保護リミッター + FFTアナライザー
         this.masterGain = ctx.createGain();
         this.limiter = ctx.createDynamicsCompressor();
         this.limiter.threshold.value = -2.0;
@@ -931,7 +881,6 @@
         this.analyser.fftSize = 1024;
         this.analyser.smoothingTimeConstant = 0.82;
 
-        // 直列接続
         this.input
           .connect(this.low)
           .connect(this.body)
@@ -943,7 +892,6 @@
           .connect(this.compMakeup)
           .connect(this.splitter);
 
-        // リバーブセンド & マスター出力
         this.merger.connect(this.reverbDry);
         this.merger.connect(this.convolver);
         this.convolver.connect(this.reverbFilter);
@@ -969,11 +917,9 @@
           let lp = 0;
           for (let i = 0; i < length; i++) {
             const t = i / rate;
-            // 初期反射（最初の60msに疎な反射）+ 拡散テール
             const env = Math.pow(1 - i / length, decay);
             const preDelay = t < 0.014 ? 0 : 1;
             const noise = (Math.random() * 2 - 1) * preDelay;
-            // 軽い1次LPFで高域を自然に丸める
             lp = lp * 0.45 + noise * 0.55;
             data[i] = lp * env * 0.48;
           }
@@ -990,7 +936,6 @@
         for (let i = 0; i < n; i++) {
           const x = (i * 2) / (n - 1) - 1;
           const shaped = Math.tanh(drive * x) / norm;
-          // 微量の2次倍音成分 (x^2) で真空管的な温かみを追加
           const even = 0.06 * mix * (x * x - 0.15 * x);
           curve[i] = (1 - mix) * x + mix * (shaped + even);
         }
@@ -1005,8 +950,7 @@
         this.pres.gain.setTargetAtTime(Number(el.eqPres.value), now, 0.02);
         this.air.gain.setTargetAtTime(Number(el.eqAir.value), now, 0.02);
 
-        const sat = Number(el.satRange.value);
-        this.saturator.curve = this.buildSaturationCurve(sat);
+        this.saturator.curve = this.buildSaturationCurve(Number(el.satRange.value));
 
         const compPct = Number(el.compRange.value) / 100;
         if (compPct <= 0.01) {
@@ -1019,19 +963,16 @@
           this.comp.ratio.setTargetAtTime(1.4 + compPct * 3.2, now, 0.02);
           this.comp.attack.setTargetAtTime(0.016, now, 0.02);
           this.comp.release.setTargetAtTime(0.18, now, 0.02);
-          // 圧縮で下がったピーク分を持ち上げて密度感を作る
           this.compMakeup.gain.setTargetAtTime(1 + compPct * 0.65, now, 0.02);
         }
 
-        const width = Number(el.widthRange.value) / 100;
-        this.sideWidth.gain.setTargetAtTime(width, now, 0.02);
+        this.sideWidth.gain.setTargetAtTime(Number(el.widthRange.value) / 100, now, 0.02);
 
         const rev = Number(el.reverbRange.value) / 100;
         this.reverbDry.gain.setTargetAtTime(1.0 - rev * 0.2, now, 0.02);
         this.reverbWet.gain.setTargetAtTime(rev * 0.85, now, 0.02);
 
-        const masterVol = Number(el.volRange.value) / 100;
-        this.masterGain.gain.setTargetAtTime(masterVol, now, 0.02);
+        this.masterGain.gain.setTargetAtTime(Number(el.volRange.value) / 100, now, 0.02);
       }
 
       startSpectrumLoop() {
@@ -1041,27 +982,22 @@
 
         const render = () => {
           this.analyser.getByteFrequencyData(freqData);
-          const w = canvas.width;
-          const h = canvas.height;
+          const w = canvas.width, h = canvas.height;
           ctx.clearRect(0, 0, w, h);
 
-          // 背景グリッド
           ctx.strokeStyle = "#162033";
           ctx.lineWidth = 1;
           for (let y = h * 0.25; y < h; y += h * 0.25) {
             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
           }
 
-          // 対数スケールで60Hz〜16kHzを描画
           const bars = 48;
           const nyquist = this.ctx.sampleRate / 2;
           let maxVal = 0;
 
           for (let i = 0; i < bars; i++) {
-            const minF = 55;
-            const maxF = 16000;
-            const f1 = minF * Math.pow(maxF / minF, i / bars);
-            const f2 = minF * Math.pow(maxF / minF, (i + 1) / bars);
+            const f1 = 55 * Math.pow(16000 / 55, i / bars);
+            const f2 = 55 * Math.pow(16000 / 55, (i + 1) / bars);
             const b1 = Math.max(0, Math.floor((f1 / nyquist) * freqData.length));
             const b2 = Math.min(freqData.length - 1, Math.max(b1, Math.floor((f2 / nyquist) * freqData.length)));
 
@@ -1103,7 +1039,7 @@
     }
 
     // =========================================================
-    // エンジン①: 重量級 Salamander Grand Piano V3 マルチベロシティサンプラー
+    // エンジン①: Salamander Grand Piano V3 (100%無音防止フォールバック内蔵)
     // =========================================================
     class SalamanderSamplerEngine {
       constructor(ctx, destination, velocities, storage) {
@@ -1112,11 +1048,11 @@
         this.output.gain.value = 1.0;
         this.output.connect(destination);
 
-        this.velocities = velocities; // e.g. [1..16] or [2,5,8,11,15]
+        this.velocities = velocities;
         this.storage = storage;
-        this.buffers = new Map(); // `${vel}_${rootMidi}` -> AudioBuffer
-        this.releaseBuffers = new Map(); // idx -> AudioBuffer
-        this.voices = new Map(); // midi -> { src, gain, velocity }
+        this.loadedEntries = []; // 実際にデコード成功した { vel, midi, buf } を格納
+        this.releaseBuffers = new Map();
+        this.voices = new Map();
         this.aborted = false;
       }
 
@@ -1126,31 +1062,35 @@
         try { this.output.disconnect(); } catch (_) {}
       }
 
-      async fetchAndDecode(url) {
-        let arrayBuf;
+      async fetchBuffer(url) {
         if (this.storage) {
           try {
-            const cached = await caches.open("salamander-mp3-cache-v1");
+            const cached = await caches.open("salamander-mp3-cache-v2");
             const hit = await cached.match(url);
-            if (hit) {
-              arrayBuf = await hit.arrayBuffer();
-            } else {
-              const res = await fetch(url);
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              await cached.put(url, res.clone());
-              arrayBuf = await res.arrayBuffer();
-            }
-          } catch (_) {
+            if (hit) return await this.ctx.decodeAudioData(await hit.arrayBuffer());
             const res = await fetch(url);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            arrayBuf = await res.arrayBuffer();
+            await cached.put(url, res.clone());
+            return await this.ctx.decodeAudioData(await res.arrayBuffer());
+          } catch (_) {
+            // キャッシュ失敗時は直接fetchへフォールバック
           }
-        } else {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          arrayBuf = await res.arrayBuffer();
         }
-        return await this.ctx.decodeAudioData(arrayBuf);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await this.ctx.decodeAudioData(await res.arrayBuffer());
+      }
+
+      async fetchWithFallbackPaths(urls) {
+        let lastErr;
+        for (const u of urls) {
+          try {
+            return await this.fetchBuffer(u);
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        throw lastErr;
       }
 
       async load(onProgress) {
@@ -1158,14 +1098,29 @@
         for (const v of this.velocities) {
           for (const root of SALAMANDER_ROOTS) {
             const fileName = `${encodeURIComponent(root.name)}v${v}.mp3`;
-            const url = `https://cdn.jsdelivr.net/npm/@audio-samples/piano-mp3-velocity${v}/${fileName}`;
-            tasks.push({ type: "vel", key: `${v}_${root.midi}`, url });
+            const pkg = `@audio-samples/piano-mp3-velocity${v}`;
+            tasks.push({
+              type: "vel",
+              vel: v,
+              midi: root.midi,
+              urls: [
+                `https://cdn.jsdelivr.net/npm/${pkg}/${fileName}`,
+                `https://cdn.jsdelivr.net/npm/${pkg}/audio/${fileName}`,
+                `https://unpkg.com/${pkg}/audio/${fileName}`,
+              ],
+            });
           }
         }
-        // リリース音 (キーオフ時のフェルト音 rel1..rel67)
         for (let idx = 1; idx <= 67; idx++) {
-          const url = `https://cdn.jsdelivr.net/npm/@audio-samples/piano-mp3-release/rel${idx}.mp3`;
-          tasks.push({ type: "rel", key: idx, url });
+          const pkg = `@audio-samples/piano-mp3-release`;
+          tasks.push({
+            type: "rel",
+            idx,
+            urls: [
+              `https://cdn.jsdelivr.net/npm/${pkg}/rel${idx}.mp3`,
+              `https://cdn.jsdelivr.net/npm/${pkg}/audio/rel${idx}.mp3`,
+            ],
+          });
         }
 
         const total = tasks.length;
@@ -1177,15 +1132,15 @@
           while (cursor < tasks.length && !this.aborted) {
             const item = tasks[cursor++];
             try {
-              const buf = await this.fetchAndDecode(item.url);
+              const buf = await this.fetchWithFallbackPaths(item.urls);
               if (this.aborted) return;
-              if (item.type === "vel") this.buffers.set(item.key, buf);
-              else this.releaseBuffers.set(item.key, buf);
-            } catch (err) {
-              // リリース音の欠番等があっても停止させない
               if (item.type === "vel") {
-                console.warn("Sample fetch warning:", item.url, err);
+                this.loadedEntries.push({ vel: item.vel, midi: item.midi, buf });
+              } else {
+                this.releaseBuffers.set(item.idx, buf);
               }
+            } catch (_) {
+              // 欠損があってもフォールバック探索で全鍵盤発音を保証
             } finally {
               done++;
               if (!this.aborted) onProgress?.(done, total);
@@ -1194,42 +1149,41 @@
         };
 
         await Promise.all(Array.from({ length: concurrency }, worker));
+        if (this.loadedEntries.length === 0) {
+          throw new Error("Salamanderサンプルを1つも取得できませんでした");
+        }
       }
 
-      findNearestRoot(midi) {
-        let best = SALAMANDER_ROOTS[0];
-        let minDiff = Infinity;
-        for (const r of SALAMANDER_ROOTS) {
-          const diff = Math.abs(midi - r.midi);
-          if (diff < minDiff) {
-            minDiff = diff;
-            best = r;
+      findBestSample(targetMidi, velocity) {
+        const norm = Math.max(0, Math.min(1, velocity / 127));
+        const targetVel = this.velocities[Math.min(this.velocities.length - 1, Math.floor(norm * this.velocities.length))];
+
+        // ロード済みサンプルの中から (音程差 * 3 + ベロシティ層差) が最小のものを選ぶため絶対に欠損しない
+        let best = null;
+        let bestScore = Infinity;
+        for (const entry of this.loadedEntries) {
+          const pitchDist = Math.abs(entry.midi - targetMidi);
+          const velDist = Math.abs(entry.vel - targetVel);
+          const score = pitchDist * 4 + velDist * 0.4;
+          if (score < bestScore) {
+            bestScore = score;
+            best = entry;
           }
         }
         return best;
       }
 
-      pickVelocityLayer(vel) {
-        const norm = Math.max(0, Math.min(1, vel / 127));
-        const idx = Math.min(this.velocities.length - 1, Math.floor(norm * this.velocities.length));
-        return this.velocities[idx];
-      }
-
       noteOn(midi, velocity) {
         if (this.voices.has(midi)) this.noteOff(midi, true);
-
-        const layer = this.pickVelocityLayer(velocity);
-        const root = this.findNearestRoot(midi);
-        const buf = this.buffers.get(`${layer}_${root.midi}`);
-        if (!buf) return;
+        const sample = this.findBestSample(midi, velocity);
+        if (!sample) return;
 
         const now = this.ctx.currentTime;
         const src = this.ctx.createBufferSource();
-        src.buffer = buf;
-        src.playbackRate.value = Math.pow(2, (midi - root.midi) / 12);
+        src.buffer = sample.buf;
+        src.playbackRate.value = Math.pow(2, (midi - sample.midi) / 12);
 
         const gain = this.ctx.createGain();
-        // ベロシティに応じた滑らかなダイナミクスカーブ
         const amp = 0.25 + Math.pow(velocity / 127, 1.35) * 0.95;
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.linearRampToValueAtTime(amp, now + 0.004);
@@ -1259,7 +1213,6 @@
           v.src.stop(now + releaseSec + 0.02);
         } catch (_) {}
 
-        // 離鍵時の本物のフェルトリリース音を薄く付加
         if (!immediate) {
           const relIdx = Math.max(1, Math.min(67, midi - 20));
           const relBuf = this.releaseBuffers.get(relIdx);
@@ -1283,49 +1236,53 @@
     }
 
     // =========================================================
-    // エンジン②: SpessaSynth 重量級 SF2/SF3/DLS 読み込み対応
+    // エンジン②: SpessaSynth (Import Map で bare specifier 完全解決)
     // =========================================================
     async function ensureSpessaWorklet() {
       await ensureAudioContext();
       if (!spessaLib) {
-        spessaLib = await import("https://cdn.jsdelivr.net/npm/spessasynth_lib@4/dist/index.js");
+        spessaLib = await import("spessasynth_lib");
       }
       if (!spessaCore) {
-        spessaCore = await import("https://cdn.jsdelivr.net/npm/spessasynth_core@4/dist/index.js");
+        spessaCore = await import("spessasynth_core");
       }
       if (!spessaWorkletLoaded) {
         const res = await fetch("https://cdn.jsdelivr.net/npm/spessasynth_lib@4/dist/spessasynth_processor.min.js");
         if (!res.ok) throw new Error("SpessaSynth Worklet取得失敗");
         const code = await res.text();
-        const bytes = new TextEncoder().encode(code);
-        let binary = "";
-        const chunk = 0x8000;
-        for (let i = 0; i < bytes.length; i += chunk) {
-          binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        try {
+          const blob = new Blob([code], { type: "text/javascript" });
+          const blobUrl = URL.createObjectURL(blob);
+          await audioCtx.audioWorklet.addModule(blobUrl);
+        } catch (_) {
+          const bytes = new TextEncoder().encode(code);
+          let binary = "";
+          const chunk = 0x8000;
+          for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+          }
+          await audioCtx.audioWorklet.addModule(`data:text/javascript;base64,${btoa(binary)}`);
         }
-        const dataUrl = `data:text/javascript;base64,${btoa(binary)}`;
-        await audioCtx.audioWorklet.addModule(dataUrl);
         spessaWorkletLoaded = true;
       }
     }
 
-    async function loadSpessaFromArrayBuffer(arrayBuffer, displayName) {
+    async function loadSpessaFromArrayBuffer(arrayBuffer, displayName, preferredPreset = null) {
       await ensureAudioContext();
       const myToken = ++loadToken;
       isLoadingSound = true;
       isSoundReady = false;
       disposeCurrentEngine();
 
-      const sizeMB = (arrayBuffer.byteLength / (1024 * 1024)).toFixed(1);
-      setStatus("loading", `重量級SoundFont解析中: ${displayName} (${sizeMB} MB)...`);
-      updateProgress(`AudioWorkletへ転送・展開中 (${sizeMB} MB)...`, 45);
+      const sizeMB = (arrayBuffer.byteLength / (1024 * 1024)).toFixed(2);
+      setStatus("loading", `SoundFont展開中: ${displayName} (${sizeMB} MB)...`);
+      updateProgress(`AudioWorkletへ展開中: ${displayName} (${sizeMB} MB)...`, 70);
 
       try {
         await ensureSpessaWorklet();
         if (myToken !== loadToken) return;
 
-        // プリセット一覧を軽量取得するため Core の SoundBankLoader を使用
-        // ※ 先にバッファをコピーせずにパースし、その後 worklet に渡す
+        // 1) 先に SoundBankLoader でプリセット一覧をパース（ArrayBuffer が transfer される前に実施）
         const { SoundBankLoader } = spessaCore;
         let parsedPresets = [];
         try {
@@ -1336,12 +1293,13 @@
             program: p.program ?? 0,
             bankMSB: p.bankMSB ?? p.bank ?? 0,
             bankLSB: p.bankLSB ?? 0,
-            isDrum: Boolean(p.isGMGSDrum),
+            isDrum: Boolean(p.isGMGSDrum) || (p.bankMSB ?? p.bank ?? 0) === 128,
           }));
         } catch (parseErr) {
-          console.warn("Preset list parse fallback:", parseErr);
+          console.warn("Preset parse warning:", parseErr);
         }
 
+        // 2) WorkletSynthesizer へロード
         const { WorkletSynthesizer } = spessaLib;
         const synth = new WorkletSynthesizer(audioCtx);
         await synth.soundBankManager.addSoundBank(arrayBuffer, "main");
@@ -1353,18 +1311,22 @@
         }
 
         synth.connect(masterRack.input);
-        // SpessaSynth側の内蔵リバーブは控えめにし、外部のIRリバーブと調和させる
-        try {
-          synth.controllerChange(0, 91, 25); // Reverb send
-          synth.controllerChange(0, 7, 127); // Channel volume max
-        } catch (_) {}
+
+        // Ch0 (通常楽器) & Ch9 (ドラム) の音量を最大に初期化
+        for (const ch of [0, 9]) {
+          try {
+            synth.controllerChange(ch, 7, 127);
+            synth.controllerChange(ch, 11, 127);
+            synth.controllerChange(ch, 91, 20);
+          } catch (_) {}
+        }
 
         spessaSynth = synth;
         activeEngineType = "spessa";
         activeEngine = synth;
         spessaPresets = parsedPresets;
 
-        populateSf2Presets(parsedPresets);
+        populateSf2Presets(parsedPresets, preferredPreset);
 
         isSoundReady = true;
         isLoadingSound = false;
@@ -1376,36 +1338,56 @@
         isSoundReady = false;
         console.error(err);
         setStatus("error", `SF2/SF3読込エラー: ${err.message}`);
-        updateProgress("エラー: ファイル形式またはメモリ上限を確認してください", 0);
+        updateProgress(`エラー: ${err.message}`, 0);
       }
     }
 
-    function populateSf2Presets(presets) {
+    function populateSf2Presets(presets, preferredPreset = null) {
+      el.sf2PresetFilter.value = "";
+      el.sf2PresetFilter.disabled = false;
+      renderSf2PresetOptions(presets, "", preferredPreset);
+    }
+
+    function renderSf2PresetOptions(presets, filterText, preferredPreset = null) {
       el.sf2PresetSelect.innerHTML = "";
+      const q = (filterText || "").trim().toLowerCase();
+
       if (!presets || presets.length === 0) {
         const opt = document.createElement("option");
-        opt.value = "0:0:0";
-        opt.textContent = "Program 0 (Default Piano)";
+        opt.value = "0:0:0:0";
+        opt.textContent = "Program 0 (Default Instrument)";
         el.sf2PresetSelect.appendChild(opt);
         el.sf2PresetSelect.disabled = false;
+        spessaActiveChannel = 0;
         return;
       }
 
       const sorted = [...presets]
-        .filter((p) => !p.isDrum)
-        .sort((a, b) => a.bankMSB - b.bankMSB || a.program - b.program);
+        .filter((p) => !q || p.name.toLowerCase().includes(q) || String(p.program).includes(q))
+        .sort((a, b) => Number(a.isDrum) - Number(b.isDrum) || a.bankMSB - b.bankMSB || a.program - b.program);
 
       sorted.forEach((p) => {
         const opt = document.createElement("option");
-        opt.value = `${p.bankMSB}:${p.bankLSB}:${p.program}`;
-        opt.textContent = `[B${p.bankMSB}:P${String(p.program).padStart(3, "0")}] ${p.name}`;
+        const drumFlag = p.isDrum ? 1 : 0;
+        opt.value = `${p.bankMSB}:${p.bankLSB}:${p.program}:${drumFlag}`;
+        opt.textContent = p.isDrum
+          ? `[DRUM P${String(p.program).padStart(3, "0")}] ${p.name}`
+          : `[B${p.bankMSB}:P${String(p.program).padStart(3, "0")}] ${p.name}`;
         el.sf2PresetSelect.appendChild(opt);
       });
 
-      // ピアノ系プリセット (Program 0) を自動選択
-      const pianoOpt = sorted.find((p) => p.program === 0 && p.bankMSB === 0) || sorted[0];
-      if (pianoOpt) {
-        el.sf2PresetSelect.value = `${pianoOpt.bankMSB}:${pianoOpt.bankLSB}:${pianoOpt.program}`;
+      if (sorted.length > 0) {
+        let pick = sorted[0];
+        if (preferredPreset) {
+          const match = sorted.find(
+            (p) => p.program === preferredPreset.program && Boolean(p.isDrum) === Boolean(preferredPreset.isDrum)
+          );
+          if (match) pick = match;
+        } else {
+          const piano = sorted.find((p) => !p.isDrum && p.program === 0 && p.bankMSB === 0);
+          if (piano) pick = piano;
+        }
+        el.sf2PresetSelect.value = `${pick.bankMSB}:${pick.bankLSB}:${pick.program}:${pick.isDrum ? 1 : 0}`;
         applySf2PresetSelection();
       }
       el.sf2PresetSelect.disabled = false;
@@ -1413,11 +1395,17 @@
 
     function applySf2PresetSelection() {
       if (!spessaSynth || !el.sf2PresetSelect.value) return;
-      const [msb, lsb, prog] = el.sf2PresetSelect.value.split(":").map(Number);
+      const [msb, lsb, prog, drumFlag] = el.sf2PresetSelect.value.split(":").map(Number);
+      stopAllNotes();
+      spessaActiveChannel = drumFlag ? 9 : 0;
       try {
-        spessaSynth.controllerChange(0, 0, msb);
-        spessaSynth.controllerChange(0, 32, lsb);
-        spessaSynth.programChange(0, prog);
+        if (!drumFlag) {
+          spessaSynth.controllerChange(0, 0, msb);
+          spessaSynth.controllerChange(0, 32, lsb);
+          spessaSynth.programChange(0, prog);
+        } else {
+          spessaSynth.programChange(9, prog);
+        }
       } catch (e) {
         console.warn(e);
       }
@@ -1428,7 +1416,7 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const contentLen = Number(res.headers.get("Content-Length") || 0);
       if (!res.body || !contentLen) {
-        updateProgress(`${label} ダウンロード中...`, 30);
+        updateProgress(`${label} ダウンロード中...`, 35);
         return await res.arrayBuffer();
       }
       const reader = res.body.getReader();
@@ -1439,9 +1427,9 @@
         if (done) break;
         chunks.push(value);
         received += value.length;
-        const pct = Math.min(85, Math.round((received / contentLen) * 85));
+        const pct = Math.min(68, Math.round((received / contentLen) * 68));
         updateProgress(
-          `${label} ダウンロード中 (${(received / 1048576).toFixed(1)} / ${(contentLen / 1048576).toFixed(1)} MB)`,
+          `${label} ダウンロード (${(received / 1048576).toFixed(1)} / ${(contentLen / 1048576).toFixed(1)} MB)`,
           pct
         );
       }
@@ -1452,6 +1440,132 @@
         pos += c.length;
       }
       return combined.buffer;
+    }
+
+    // =========================================================
+    // カタログ構築（全楽器バンク対応）
+    // =========================================================
+    function formatSmplrName(raw) {
+      return raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
+    async function ensureMuseScoreCatalog() {
+      if (museScoreCatalog) return museScoreCatalog;
+      const bases = [
+        "https://cdn.jsdelivr.net/gh/hikashop-nicolas/scoredit-sounds@main/gm",
+        "https://cdn.jsdelivr.net/gh/hikashop-nicolas/scoredit-sounds@master/gm",
+      ];
+      for (const base of bases) {
+        try {
+          const res = await fetch(`${base}/index.json`);
+          if (!res.ok) continue;
+          const json = await res.json();
+          museScoreBaseUrl = base;
+          // json can be array or object keyed by program / "drums"
+          const items = [];
+          if (Array.isArray(json)) {
+            json.forEach((entry, i) => {
+              items.push({
+                id: `ms_${i}`,
+                label: `${entry.name || entry.file} (${((entry.size || 0) / 1024).toFixed(0)} KB)`,
+                file: entry.file,
+                program: entry.program ?? i,
+                isDrum: Boolean(entry.drums || entry.isDrum || String(entry.program) === "drums"),
+              });
+            });
+          } else {
+            Object.entries(json).forEach(([k, entry]) => {
+              const isDrum = k === "drums" || k === "drum" || Boolean(entry.drums);
+              const progNum = isDrum ? 0 : Number(entry.program ?? k);
+              const sizeKB = entry.size ? ` (${Math.round(entry.size / 1024)} KB)` : "";
+              items.push({
+                id: `ms_${k}`,
+                label: `[${isDrum ? "DRUM" : `GM ${String(progNum).padStart(3, "0")}`}] ${entry.name || k}${sizeKB}`,
+                file: entry.file,
+                program: isNaN(progNum) ? 0 : progNum,
+                isDrum,
+              });
+            });
+          }
+          items.sort((a, b) => Number(a.isDrum) - Number(b.isDrum) || a.program - b.program);
+          museScoreCatalog = items;
+          return museScoreCatalog;
+        } catch (_) {}
+      }
+      return [];
+    }
+
+    async function populateInstrumentSelector() {
+      const lib = el.librarySelect.value;
+      el.instFilterInput.value = "";
+      currentLibraryItems = [];
+
+      if (lib === "piano_hq") {
+        currentLibraryItems = [
+          { value: "salamander_16", label: "🔥 Salamander Grand V3 (16ベロシティ層 + 離鍵音 約85MB)" },
+          { value: "salamander_5",  label: "Salamander Grand V3 (5ベロシティ層 + 離鍵音 約27MB)" },
+          { value: "salamander_3",  label: "Salamander Grand V3 (3ベロシティ層 + 離鍵音 約16MB・高速)" },
+          { value: "splendid",      label: "Splendid Grand Piano (Steinway 4ベロシティ層)" },
+          ...getElectricPianoNames().map((n) => ({ value: `ep:${n}`, label: `Electric Piano: ${n}` })),
+        ];
+      } else if (lib === "musescore_sf3") {
+        el.instrumentSelect.innerHTML = "<option>MuseScore General カタログ取得中...</option>";
+        const list = await ensureMuseScoreCatalog();
+        if (list.length === 0) {
+          currentLibraryItems = [{ value: "sf2_generaluser", label: "GeneralUser-GS.sf2 (フォールバック読込 約32MB)" }];
+        } else {
+          currentLibraryItems = list.map((item) => ({
+            value: `ms:${item.file}:${item.program}:${item.isDrum ? 1 : 0}`,
+            label: item.label,
+          }));
+        }
+      } else if (lib === "versilian") {
+        el.instrumentSelect.innerHTML = "<option>Versilian オーケストラ一覧取得中...</option>";
+        try {
+          if (!versilianCatalog) versilianCatalog = await getVersilianInstruments();
+          currentLibraryItems = versilianCatalog.map((name) => ({
+            value: `vcsl:${name}`,
+            label: name,
+          }));
+        } catch (_) {
+          currentLibraryItems = [{ value: "sf:MusyngKite:violin", label: "Violin (MusyngKite Fallback)" }];
+        }
+      } else if (lib === "vintage") {
+        currentLibraryItems = [
+          ...getMalletNames().map((n) => ({ value: `mallet:${n}`, label: `[Mallet] ${n}` })),
+          ...getSmolkenNames().map((n) => ({ value: `smolken:${n}`, label: `[Contrabass] ${n}` })),
+          ...getMellotronNames().map((n) => ({ value: `mellotron:${n}`, label: `[Mellotron] ${n}` })),
+        ];
+      } else if (lib === "musyngkite" || lib === "fluid") {
+        const kit = lib === "musyngkite" ? "MusyngKite" : "FluidR3_GM";
+        const names = getSoundfontNames();
+        currentLibraryItems = names.map((n, i) => ({
+          value: `sf:${kit}:${n}`,
+          label: `[${String(i).padStart(3, "0")}] ${formatSmplrName(n)}`,
+        }));
+      } else if (lib === "sf2_packs") {
+        currentLibraryItems = [
+          { value: "sf2_generaluser", label: "GeneralUser-GS.sf2 (GM/GS全250+音色 約32MB)" },
+        ];
+      }
+
+      renderFilteredInstruments("");
+    }
+
+    function renderFilteredInstruments(filterText) {
+      const q = (filterText || "").trim().toLowerCase();
+      const filtered = q
+        ? currentLibraryItems.filter((item) => item.label.toLowerCase().includes(q) || item.value.toLowerCase().includes(q))
+        : currentLibraryItems;
+
+      el.instrumentSelect.innerHTML = "";
+      filtered.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.value;
+        opt.textContent = item.label;
+        el.instrumentSelect.appendChild(opt);
+      });
+      el.instCountLabel.textContent = `${filtered.length}件`;
     }
 
     // =========================================================
@@ -1473,11 +1587,12 @@
 
     async function loadSelectedInstrument() {
       await ensureAudioContext();
-      const choice = el.soundSelect.value;
-      const label = el.soundSelect.options[el.soundSelect.selectedIndex].text;
+      const val = el.instrumentSelect.value;
+      if (!val) return;
+      const label = el.instrumentSelect.options[el.instrumentSelect.selectedIndex]?.text || val;
 
-      // 大型SF2オンラインプリセット
-      if (choice === "sf2_generaluser") {
+      // 1) 大型SF2 (GeneralUser-GS)
+      if (val === "sf2_generaluser") {
         const url = "https://cdn.jsdelivr.net/gh/mrbumpy409/GeneralUser-GS@main/GeneralUser-GS.sf2";
         const myToken = ++loadToken;
         isLoadingSound = true;
@@ -1495,38 +1610,59 @@
         return;
       }
 
-      // Salamander Grand Piano V3 (16層 / 5層)
-      if (choice === "salamander_16" || choice === "salamander_5") {
+      // 2) MuseScore General HQ SF3 (楽器単体SF3 -> SpessaSynth)
+      if (val.startsWith("ms:")) {
+        const [, file, progStr, drumStr] = val.split(":");
+        const url = `${museScoreBaseUrl}/${file}`;
+        const myToken = ++loadToken;
+        isLoadingSound = true;
+        isSoundReady = false;
+        setStatus("loading", `MuseScore HQ SF3 取得中: ${label}`);
+        try {
+          const buf = await fetchWithProgress(url, label);
+          if (myToken !== loadToken) return;
+          await loadSpessaFromArrayBuffer(buf, label, {
+            program: Number(progStr),
+            isDrum: drumStr === "1",
+          });
+        } catch (err) {
+          isLoadingSound = false;
+          setStatus("error", "MuseScore SF3 の取得に失敗しました");
+          console.error(err);
+        }
+        return;
+      }
+
+      // 3) Salamander Grand Piano V3 (16層 / 5層 / 3層)
+      if (val.startsWith("salamander_")) {
         const myToken = ++loadToken;
         isLoadingSound = true;
         isSoundReady = false;
         disposeCurrentEngine();
 
-        const layers = choice === "salamander_16"
-          ? [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
-          : [2,5,8,11,15];
+        const layers =
+          val === "salamander_16" ? [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]
+          : val === "salamander_5" ? [2,5,8,11,15]
+          : [3,8,14];
 
-        setStatus("loading", `重量級マルチサンプル取得中: ${label}`);
+        setStatus("loading", `マルチサンプル取得中: ${label}`);
         updateProgress(`サンプル準備中 (全${layers.length * 30 + 67}ファイル)...`, 0);
 
         const eng = new SalamanderSamplerEngine(audioCtx, masterRack.input, layers, sampleStorage);
         try {
           await eng.load((done, total) => {
             if (myToken !== loadToken) return;
-            const pct = (done / total) * 100;
-            updateProgress(`Salamanderサンプル取得・展開 (${done} / ${total})`, pct);
+            updateProgress(`Salamanderサンプル取得 (${done} / ${total})`, (done / total) * 100);
           });
-          if (myToken !== loadToken) {
-            eng.dispose();
-            return;
-          }
+          if (myToken !== loadToken) { eng.dispose(); return; }
           activeEngineType = "salamander";
           activeEngine = eng;
           isSoundReady = true;
           isLoadingSound = false;
           el.sf2PresetSelect.disabled = true;
+          el.sf2PresetFilter.disabled = true;
           setStatus("ready", `準備完了: ${label}`);
-          updateProgress(`準備完了: ${label}`, 100);
+          updateProgress(`準備完了: ${label} (${eng.loadedEntries.length}サンプル読込済)`, 100);
         } catch (err) {
           if (myToken !== loadToken) return;
           isLoadingSound = false;
@@ -1536,7 +1672,7 @@
         return;
       }
 
-      // smplr 音源群
+      // 4) smplr 全楽器 (必ず fallback: "nearest" を指定して88鍵全音の鳴り抜けを防止！)
       const myToken = ++loadToken;
       isLoadingSound = true;
       isSoundReady = false;
@@ -1548,6 +1684,7 @@
       const commonOpts = {
         destination: masterRack.input,
         volume: 100,
+        fallback: "nearest",
         storage: sampleStorage,
         onLoadProgress: ({ loaded, total }) => {
           if (myToken !== loadToken || !total) return;
@@ -1557,21 +1694,21 @@
 
       try {
         let inst;
-        if (choice === "splendid") {
+        if (val === "splendid") {
           inst = SplendidGrandPiano(audioCtx, commonOpts);
-        } else if (choice.startsWith("mk_") || choice.startsWith("fl_")) {
-          const kit = choice.startsWith("fl_") ? "FluidR3_GM" : "MusyngKite";
-          const map = {
-            mk_grand: "acoustic_grand_piano",
-            mk_bright: "bright_acoustic_piano",
-            mk_ep1: "electric_piano_1",
-            mk_organ: "church_organ",
-            mk_strings: "string_ensemble_1",
-            fl_grand: "acoustic_grand_piano",
-          };
-          inst = Soundfont(audioCtx, { ...commonOpts, kit, instrument: map[choice] });
-        } else {
-          inst = ElectricPiano(audioCtx, { ...commonOpts, instrument: "CP80" });
+        } else if (val.startsWith("ep:")) {
+          inst = ElectricPiano(audioCtx, { ...commonOpts, instrument: val.slice(3) });
+        } else if (val.startsWith("sf:")) {
+          const [, kit, instrument] = val.split(":");
+          inst = Soundfont(audioCtx, { ...commonOpts, kit, instrument });
+        } else if (val.startsWith("vcsl:")) {
+          inst = Versilian(audioCtx, { ...commonOpts, instrument: val.slice(5) });
+        } else if (val.startsWith("mallet:")) {
+          inst = Mallet(audioCtx, { ...commonOpts, instrument: val.slice(7) });
+        } else if (val.startsWith("smolken:")) {
+          inst = Smolken(audioCtx, { ...commonOpts, instrument: val.slice(8) });
+        } else if (val.startsWith("mellotron:")) {
+          inst = Mellotron(audioCtx, { ...commonOpts, instrument: val.slice(10) });
         }
 
         await (inst.ready ?? inst.load);
@@ -1585,18 +1722,19 @@
         isSoundReady = true;
         isLoadingSound = false;
         el.sf2PresetSelect.disabled = true;
+        el.sf2PresetFilter.disabled = true;
         updateProgress(`準備完了: ${label}`, 100);
         setStatus("ready", `準備完了: ${label}`);
       } catch (err) {
         if (myToken !== loadToken) return;
         isLoadingSound = false;
-        setStatus("error", "音源の取得に失敗しました");
+        setStatus("error", `音源取得エラー: ${label}`);
         console.error(err);
       }
     }
 
     // =========================================================
-    // 発音・停止（全3エンジン統一インターフェース）
+    // 発音・停止（全3エンジン統一）
     // =========================================================
     async function noteOn(midi, velocity = Number(el.velRange.value), source = "manual") {
       if (midi < 21 || midi > 108) return;
@@ -1618,8 +1756,8 @@
         activeEngine.noteOn(midi, vel);
         manualVoices.set(midi, { type: "salamander" });
       } else if (activeEngineType === "spessa") {
-        activeEngine.noteOn(0, midi, vel);
-        manualVoices.set(midi, { type: "spessa" });
+        activeEngine.noteOn(spessaActiveChannel, midi, vel);
+        manualVoices.set(midi, { type: "spessa", ch: spessaActiveChannel });
       }
 
       const keyEl = keyElements.get(midi);
@@ -1640,7 +1778,7 @@
           } else if (activeEngineType === "salamander") {
             activeEngine?.noteOff(midi);
           } else if (activeEngineType === "spessa") {
-            activeEngine?.noteOff(0, midi);
+            activeEngine?.noteOff(handle.ch ?? spessaActiveChannel, midi);
           }
         } catch (_) {}
         manualVoices.delete(midi);
@@ -1665,7 +1803,7 @@
       el.sustainBtn.classList.toggle("active-toggle", sustainOn);
 
       if (activeEngineType === "spessa" && activeEngine) {
-        try { activeEngine.controllerChange(0, 64, sustainOn ? 127 : 0); } catch (_) {}
+        try { activeEngine.controllerChange(spessaActiveChannel, 64, sustainOn ? 127 : 0); } catch (_) {}
       } else if (activeEngineType === "smplr" && activeEngine) {
         try { activeEngine.setCC?.(64, sustainOn ? 127 : 0); } catch (_) {}
       }
@@ -1841,7 +1979,7 @@
     }
 
     // =========================================================
-    // 外部入力音 → ピアノ変換 (YINピッチ検出)
+    // 外部入力音 → 選択楽器変換 (YINピッチ検出)
     // =========================================================
     class ExternalAudioConverter {
       constructor() {
@@ -2167,15 +2305,10 @@
         await ensureAudioContext();
         const p = TONE_PRESETS[btn.dataset.preset];
         if (!p) return;
-        el.eqLow.value = p.low;
-        el.eqBody.value = p.body;
-        el.eqMid.value = p.mid;
-        el.eqPres.value = p.pres;
-        el.eqAir.value = p.air;
-        el.satRange.value = p.sat;
-        el.compRange.value = p.comp;
-        el.widthRange.value = p.width;
-        el.reverbRange.value = p.rev;
+        el.eqLow.value = p.low; el.eqBody.value = p.body; el.eqMid.value = p.mid;
+        el.eqPres.value = p.pres; el.eqAir.value = p.air;
+        el.satRange.value = p.sat; el.compRange.value = p.comp;
+        el.widthRange.value = p.width; el.reverbRange.value = p.rev;
 
         document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active-toggle"));
         btn.classList.add("active-toggle");
@@ -2184,7 +2317,7 @@
     });
 
     // =========================================================
-    // 試奏デモ (高密度サウンド確認用アルペジオ&和音)
+    // 試奏デモ
     // =========================================================
     async function playDemo() {
       await ensureAudioContext();
@@ -2207,12 +2340,15 @@
     }
 
     // =========================================================
-    // イベントリスナー
+    // イベントリスナー登録
     // =========================================================
-    el.loadBtn.addEventListener("click", loadSelectedInstrument);
-    el.soundSelect.addEventListener("change", () => {
+    el.librarySelect.addEventListener("change", populateInstrumentSelector);
+    el.instFilterInput.addEventListener("input", () => renderFilteredInstruments(el.instFilterInput.value));
+    el.instrumentSelect.addEventListener("change", () => {
       if (audioCtx) loadSelectedInstrument();
     });
+
+    el.loadBtn.addEventListener("click", loadSelectedInstrument);
     el.velRange.addEventListener("input", () => { el.velVal.textContent = el.velRange.value; });
     el.sustainBtn.addEventListener("click", () => toggleSustain());
     el.demoBtn.addEventListener("click", playDemo);
@@ -2226,10 +2362,7 @@
     }
 
     el.sf2FileInput.addEventListener("change", (e) => handleSf2File(e.target.files?.[0]));
-    el.sf2DropZone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      el.sf2DropZone.classList.add("dragover");
-    });
+    el.sf2DropZone.addEventListener("dragover", (e) => { e.preventDefault(); el.sf2DropZone.classList.add("dragover"); });
     el.sf2DropZone.addEventListener("dragleave", () => el.sf2DropZone.classList.remove("dragover"));
     el.sf2DropZone.addEventListener("drop", async (e) => {
       e.preventDefault();
@@ -2238,6 +2371,9 @@
       if (file) await handleSf2File(file);
     });
 
+    el.sf2PresetFilter.addEventListener("input", () => {
+      renderSf2PresetOptions(spessaPresets, el.sf2PresetFilter.value);
+    });
     el.sf2PresetSelect.addEventListener("change", applySf2PresetSelection);
 
     el.sf2UrlBtn.addEventListener("click", async () => {
@@ -2320,6 +2456,7 @@
     el.fileAudio.addEventListener("ended", () => { if (extEngine.mode === "file") extEngine.stopLoop(); });
 
     // 初期化
+    populateInstrumentSelector();
     buildPianoKeyboard();
     refreshAudioDevices();
     initWebMIDI();
