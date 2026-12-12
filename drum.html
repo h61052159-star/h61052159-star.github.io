@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SoundFont Percussion Studio</title>
+  <!-- WebAudioFont Player (SoundFontエンジン) -->
+  <script src="https://cdn.jsdelivr.net/npm/webaudiofont@3.0.4/npm/dist/WebAudioFontPlayer.min.js"
+          onerror="window.__wafLoadFallback=true"></script>
+  <style>
+    :root {
+      --bg: #0d1017;
+      --panel: #161b26;
+      --panel-2: #1e2534;
+      --border: #2c3548;
+      --text: #eef2f9;
+      --muted: #92a0b8;
+      --accent: #f59e0b;
+      --cyan: #38bdf8;
+      --coral: #fb7185;
+      --emerald: #34d399;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 0%, #1a2132 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      letter-spacing: 0.02em;
+    }
+
+    .sf-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, button.pill-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus, button.pill-btn:hover {
+      border-color: var(--accent);
+    }
+
+    button.pill-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--accent);
+      color: #fde68a;
+    }
+
+    /* Mode tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111;
+      border-color: #fbbf24;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.25);
+    }
+
+    /* Telemetry HUD */
+    .hud {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 720px) {
+      .hud { grid-template-columns: 1fr 1fr; }
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .hud-label {
+      color: var(--muted);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hud-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 6px;
+      background: #0b0e14;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--accent), var(--coral));
+      transition: width 0.05s linear;
+    }
+
+    /* Main Stage */
+    .stage {
+      position: relative;
+      background: linear-gradient(180deg, #141925 0%, #0f131c 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      min-height: 450px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overflow: hidden;
+    }
+
+    .view {
+      display: none;
+      width: 100%;
+    }
+    .view.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Common Pad Surface (touch-action: none is crucial!) */
+    .pad-surface {
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: pointer;
+    }
+
+    .drum-circle {
+      position: relative;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      transition: filter 0.08s ease;
+      overflow: hidden;
+    }
+
+    /* Drum head skin */
+    .skin-drum {
+      background: radial-gradient(circle at 50% 45%, #f5f2ea 0%, #e5dec9 58%, #cfc5ab 84%, #8f846c 100%);
+      color: #1f2430;
+      border: 8px solid #525d73;
+      box-shadow:
+        inset 0 0 22px rgba(0, 0, 0, 0.25),
+        0 10px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .skin-snare {
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #ebe7dc 55%, #d6cfbd 85%, #a19986 100%);
+      color: #1c202a;
+      border: 10px solid #cbd5e1;
+      box-shadow:
+        inset 0 0 24px rgba(0, 0, 0, 0.22),
+        0 0 0 3px #475569,
+        0 14px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .skin-djembe {
+      background: radial-gradient(circle at 50% 48%, #e9d5b5 0%, #d4b483 45%, #b58952 80%, #6b4423 100%);
+      color: #2b1808;
+      border: 14px solid #4a2a11;
+      box-shadow:
+        inset 0 0 32px rgba(45, 20, 4, 0.45),
+        0 0 0 3px #855229,
+        0 16px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .skin-latin {
+      background: radial-gradient(circle at 50% 48%, #f1dec0 0%, #dcb988 55%, #b88b53 86%, #7d5327 100%);
+      color: #291607;
+      border: 9px solid #8c5828;
+      box-shadow:
+        inset 0 0 20px rgba(40, 18, 2, 0.35),
+        0 10px 22px rgba(0, 0, 0, 0.55);
+    }
+
+    .skin-cymbal {
+      background:
+        radial-gradient(circle at 50% 50%, #fef08a 0%, #eab308 16%, #ca8a04 20%, #facc15 36%, #a16207 68%, #eab308 86%, #854d0e 100%);
+      color: #271b02;
+      border: 2px solid #fef08a;
+      box-shadow:
+        inset 0 0 18px rgba(0, 0, 0, 0.3),
+        0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .skin-hihat {
+      background:
+        radial-gradient(circle at 50% 50%, #fef9c3 0%, #eab308 18%, #a16207 23%, #fde047 45%, #854d0e 82%, #ca8a04 100%);
+      color: #231803;
+      border: 2px solid #fde047;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .pad-label {
+      font-weight: 800;
+      font-size: 0.85rem;
+      pointer-events: none;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+      line-height: 1.2;
+      z-index: 2;
+    }
+
+    .pad-sub {
+      font-size: 0.68rem;
+      font-weight: 600;
+      opacity: 0.78;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .key-tag {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.78);
+      color: #f8fafc;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    body.hide-keys .key-tag {
+      display: none;
+    }
+
+    /* Zone guide rings */
+    .zone-rings {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+    body.hide-zones .zone-rings {
+      display: none;
+    }
+    .zone-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(20, 20, 20, 0.28);
+      pointer-events: none;
+    }
+
+    /* Ripple effect at exact strike point */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: rippleAnim 0.42s ease-out forwards;
+      z-index: 5;
+    }
+    @keyframes rippleAnim {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.2); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+    }
+
+    /* --- View 1: Drum Kit Grid --- */
+    .drumkit-layout {
+      width: 100%;
+      max-width: 760px;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: auto auto auto;
+      gap: 10px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .dk-crash1 { grid-column: 1 / 4; grid-row: 1; width: min(145px, 24vw); aspect-ratio: 1; }
+    .dk-tom1   { grid-column: 4 / 7; grid-row: 1; width: min(122px, 21vw); aspect-ratio: 1; }
+    .dk-tom2   { grid-column: 7 / 10; grid-row: 1; width: min(132px, 22vw); aspect-ratio: 1; }
+    .dk-ride   { grid-column: 10 / 13; grid-row: 1; width: min(155px, 25vw); aspect-ratio: 1; }
+
+    .dk-hihat  { grid-column: 1 / 4; grid-row: 2; width: min(130px, 23vw); aspect-ratio: 1; }
+    .dk-snare  { grid-column: 4 / 8; grid-row: 2; width: min(155px, 27vw); aspect-ratio: 1; }
+    .dk-tom3   { grid-column: 8 / 11; grid-row: 2; width: min(150px, 26vw); aspect-ratio: 1; }
+    .dk-crash2 { grid-column: 11 / 13; grid-row: 2; width: min(115px, 19vw); aspect-ratio: 1; }
+
+    .dk-bottom {
+      grid-column: 1 / 13;
+      grid-row: 3;
+      width: 100%;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .pedal-pad {
+      flex: 1;
+      max-width: 260px;
+      height: 70px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #2b3447, #1b2230);
+      border: 2px solid #475569;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .pedal-pad.kick {
+      max-width: 340px;
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #3a2a18, #211810);
+    }
+
+    /* --- View 2 & 3: Single Large Drum (Djembe / Snare) --- */
+    .solo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+    .solo-drum {
+      width: min(350px, 80vw);
+      aspect-ratio: 1;
+    }
+    .zone-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .legend-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    /* --- View 4: Toms --- */
+    .toms-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      width: 100%;
+    }
+
+    /* --- View 5: Bongo & Conga --- */
+    .latin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(130px, 195px));
+      gap: 18px;
+      justify-content: center;
+      align-items: center;
+    }
+    @media (min-width: 780px) {
+      .latin-grid {
+        grid-template-columns: repeat(4, minmax(150px, 185px));
+      }
+    }
+    .latin-pad {
+      width: 100%;
+      aspect-ratio: 1;
+    }
+
+    /* --- View 6: World Percussion Palette --- */
+    .palette-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 10px;
+    }
+    .tile-pad {
+      height: 104px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, #21293a, #171d2a);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      overflow: hidden;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    }
+    .tile-pad .pad-label { color: var(--text); text-shadow: none; font-size: 0.85rem; }
+    .tile-pad .pad-sub { color: var(--muted); }
+
+    /* Bottom Settings Bar */
+    .settings-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.8rem;
+    }
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+    .slider-group input[type="range"] {
+      width: 90px;
+      accent-color: var(--accent);
+    }
+
+    /* Audio Unlock / Loading Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 11, 17, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+
+    .overlay-card {
+      max-width: 460px;
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .start-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #111;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .start-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #0b0e14;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.2s ease;
+    }
+    .status-text {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Startup & SoundFont Loader Overlay -->
+  <div class="overlay" id="startOverlay">
+    <div class="overlay-card">
+      <div style="font-size: 2.4rem; margin-bottom: 6px;">🥁🪘</div>
+      <h2 style="margin: 0 0 8px;">SoundFont Percussion Studio</h2>
+      <p style="margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.55;">
+        WebAudioFont（実在する <code>.sf2</code> SoundFont 音源）を読み込みます。<br>
+        感圧タッチ・叩く位置・マルチタッチ・キーボードに対応しています。
+      </p>
+      <div class="progress-bar"><div class="progress-fill" id="loadProgress"></div></div>
+      <div class="status-text" id="loadStatus">起動準備中... ボタンを押すと音源を初期化します</div>
+      <button class="start-btn" id="startBtn">サウンドフォントを読み込んで開始</button>
+    </div>
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Percussion Studio</h1>
+        <span class="sf-badge" id="sfBadge">SF2: 未読込</span>
+      </div>
+      <div class="controls-row">
+        <label style="font-size:0.78rem;color:var(--muted);">音源:
+          <select id="bankSelect">
+            <option value="FluidR3_GM">FluidR3_GM (.sf2)</option>
+            <option value="GeneralUserGS">GeneralUser GS (.sf2)</option>
+            <option value="JCLive">JCLive (.sf2)</option>
+            <option value="Chaos">Chaos (.sf2)</option>
+            <option value="Aspirin">Aspirin (.sf2)</option>
+          </select>
+        </label>
+        <label style="font-size:0.78rem;color:var(--muted);">強弱検出:
+          <select id="dynSelect">
+            <option value="auto">Auto (感圧優先→面積)</option>
+            <option value="pressure">感圧センサー (Pressure)</option>
+            <option value="area">タッチ面積 (Area)</option>
+            <option value="motion">振動/加速度 (Motion)</option>
+            <option value="fixed">固定 (100%)</option>
+          </select>
+        </label>
+        <button class="pill-btn" id="motionPermBtn" title="iOS等で振動センサーを使う場合に許可します" style="display:none;">振動許可</button>
+        <button class="pill-btn active" id="zoneToggleBtn">打点ガイド</button>
+        <button class="pill-btn active" id="keyToggleBtn">キー表示</button>
+      </div>
+    </header>
+
+    <!-- Instrument Mode Tabs -->
+    <nav class="tabs" id="modeTabs">
+      <button class="tab-btn active" data-view="drumkit">🥁 ドラムセット</button>
+      <button class="tab-btn" data-view="djembe">🪘 ジャンベ</button>
+      <button class="tab-btn" data-view="snare">🥁 スネア単体</button>
+      <button class="tab-btn" data-view="toms">🥁 3連タム</button>
+      <button class="tab-btn" data-view="latin">🌴 ボンゴ &amp; コンガ</button>
+      <button class="tab-btn" data-view="palette">✨ 各種パーカッション</button>
+    </nav>
+
+    <!-- Real-time Telemetry -->
+    <div class="hud">
+      <div class="hud-item">
+        <span class="hud-label">発音 / SoundFont音色</span>
+        <span class="hud-val" id="hudInstrument">待機中（叩いてください）</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">叩いた場所 (Position)</span>
+        <span class="hud-val" id="hudPosition">—</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">センサー / 入力種別</span>
+        <span class="hud-val" id="hudSensor">自動待機</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">叩く強さ (Velocity): <span id="hudVelNum">0%</span></span>
+        <div class="meter-track"><div class="meter-fill" id="hudVelBar"></div></div>
+      </div>
+    </div>
+
+    <!-- Main Performance Stage -->
+    <main class="stage" id="stage">
+      <!-- 1. Drum Kit -->
+      <section class="view active" id="view-drumkit">
+        <div class="drumkit-layout">
+          <div class="pad-surface drum-circle skin-cymbal dk-crash1" data-inst="crash1">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:32%;"></div>
+            </div>
+            <span class="pad-label">Crash 1</span>
+            <span class="pad-sub">Bell / Edge</span>
+            <span class="key-tag">Q</span>
+          </div>
+
+          <div class="pad-surface drum-circle skin-drum dk-tom1" data-inst="hitom">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:28%;"></div>
+            </div>
+            <span class="pad-label">High Tom</span>
+            <span class="pad-sub">Center / Edge</span>
+            <span class="key-tag">W</span>
+          </div>
+
+          <div class="pad-surface drum-circle skin-drum dk-tom2" data-inst="midtom">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:28%;"></div>
+            </div>
+            <span class="pad-label">Mid Tom</span>
+            <span class="pad-sub">Center / Edge</span>
+            <span class="key-tag">E</span>
+          </div>
+
+          <div class="pad-surface drum-circle skin-cymbal dk-ride" data-inst="ride">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:36%;"></div>
+              <div class="zone-ring" style="inset:14%;"></div>
+            </div>
+            <span class="pad-label">Ride</span>
+            <span class="pad-sub">Cup=Bell / Edge</span>
+            <span class="key-tag">R / T</span>
+          </div>
+
+          <div class="pad-surface drum-circle skin-hihat dk-hihat" data-inst="hihat">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:26%;"></div>
+              <div class="zone-ring" style="inset:10%;"></div>
+            </div>
+            <span class="pad-label">Hi-Hat</span>
+            <span class="pad-sub">内=Closed / 外=Open</span>
+            <span class="key-tag">A / S</span>
+          </div>
+
+          <div class="pad-surface drum-circle skin-snare dk-snare" data-inst="snare">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:26%;"></div>
+              <div class="zone-ring" style="inset:8%;"></div>
+            </div>
+            <span class="pad-label">Snare</span>
+            <span class="pad-sub">中心 / 端 / リム</span>
+            <span class="key-tag">D / F / G / H</span>
+          </div>
+
+          <div class="pad-surface drum-circle skin-drum dk-tom3" data-inst="floortom">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:28%;"></div>
+            </div>
+            <span class="pad-label">Floor Tom</span>
+            <span class="pad-sub">Center / Edge</span>
+            <span class="key-tag">J / K</span>
+          </div>
+
+          <div class="pad-surface drum-circle skin-cymbal dk-crash2" data-inst="splash">
+            <span class="pad-label">Crash 2</span>
+            <span class="pad-sub">Splash / Crash</span>
+            <span class="key-tag">Y</span>
+          </div>
+
+          <div class="dk-bottom">
+            <div class="pad-surface pedal-pad" data-inst="hhpedal">
+              <span class="pad-label" style="color:var(--text);text-shadow:none;">Hi-Hat Pedal</span>
+              <span class="key-tag">Z</span>
+            </div>
+            <div class="pad-surface pedal-pad kick" data-inst="kick">
+              <span class="pad-label" style="color:#fde68a;text-shadow:none;">Bass Drum (Kick)</span>
+              <span class="key-tag">Space / B</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Djembe -->
+      <section class="view" id="view-djembe">
+        <div class="solo-wrap">
+          <div class="pad-surface drum-circle skin-djembe solo-drum" data-inst="djembe">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:32%; border-color:rgba(60,30,5,0.45);"></div>
+              <div class="zone-ring" style="inset:14%; border-color:rgba(255,230,200,0.45);"></div>
+            </div>
+            <span class="pad-label" style="font-size:1.2rem;">DJEMBE</span>
+            <span class="pad-sub">中心: Bass / 中間: Tone / 縁: Slap</span>
+            <span class="key-tag">Z(Bass) · X(Tone) · C(Slap)</span>
+          </div>
+          <div class="zone-legend">
+            <span class="legend-chip">🔵 中心 (r &lt; 36%): Bass 低音</span>
+            <span class="legend-chip">🟡 中間 (36–72%): Tone 中音</span>
+            <span class="legend-chip">🔴 外縁 (r &gt; 72%): Slap 高音</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Snare Solo -->
+      <section class="view" id="view-snare">
+        <div class="solo-wrap">
+          <div class="pad-surface drum-circle skin-snare solo-drum" data-inst="snareSolo">
+            <div class="zone-rings">
+              <div class="zone-ring" style="inset:28%;"></div>
+              <div class="zone-ring" style="inset:10%;"></div>
+              <div class="zone-ring" style="inset:3%; border-color:rgba(244,63,94,0.5);"></div>
+            </div>
+            <span class="pad-label" style="font-size:1.2rem;">SNARE DRUM</span>
+            <span class="pad-sub">中心=Fat / 端=Bright / 上リム=Rimshot / 下リム=Stick</span>
+            <span class="key-tag">D/F(Center) · G(Rimshot) · H(SideStick)</span>
+          </div>
+          <div class="controls-row">
+            <button class="pill-btn active" id="snappyBtn">スナッピー (響き線): ON</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Toms -->
+      <section class="view" id="view-toms">
+        <div class="toms-grid">
+          <div class="pad-surface drum-circle skin-drum" style="width:min(170px,40vw);aspect-ratio:1;" data-inst="hitom">
+            <div class="zone-rings"><div class="zone-ring" style="inset:28%;"></div></div>
+            <span class="pad-label">High Tom</span>
+            <span class="pad-sub">中心=低め / 縁=高め</span>
+            <span class="key-tag">U / 1</span>
+          </div>
+          <div class="pad-surface drum-circle skin-drum" style="width:min(195px,44vw);aspect-ratio:1;" data-inst="midtom">
+            <div class="zone-rings"><div class="zone-ring" style="inset:28%;"></div></div>
+            <span class="pad-label">Mid Tom</span>
+            <span class="pad-sub">中心=低め / 縁=高め</span>
+            <span class="key-tag">I / 2</span>
+          </div>
+          <div class="pad-surface drum-circle skin-drum" style="width:min(225px,50vw);aspect-ratio:1;" data-inst="floortom">
+            <div class="zone-rings"><div class="zone-ring" style="inset:28%;"></div></div>
+            <span class="pad-label">Floor Tom</span>
+            <span class="pad-sub">中心=重低音 / 縁=高め</span>
+            <span class="key-tag">O / 3</span>
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="pill-btn" id="melodicTomToggle">音源タイプ: キットタム (SF2 Drum) ↔ メロディックタム (GM 117)</button>
+        </div>
+      </section>
+
+      <!-- 5. Bongo & Conga -->
+      <section class="view" id="view-latin">
+        <div class="latin-grid">
+          <div class="pad-surface drum-circle skin-latin latin-pad" data-inst="hibongo">
+            <div class="zone-rings"><div class="zone-ring" style="inset:24%;"></div></div>
+            <span class="pad-label">High Bongo</span>
+            <span class="pad-sub">Macho (中心/縁)</span>
+            <span class="key-tag">U</span>
+          </div>
+          <div class="pad-surface drum-circle skin-latin latin-pad" data-inst="lobongo">
+            <div class="zone-rings"><div class="zone-ring" style="inset:24%;"></div></div>
+            <span class="pad-label">Low Bongo</span>
+            <span class="pad-sub">Hembra (中心/縁)</span>
+            <span class="key-tag">I</span>
+          </div>
+          <div class="pad-surface drum-circle skin-latin latin-pad" data-inst="hiconga">
+            <div class="zone-rings"><div class="zone-ring" style="inset:24%;"></div></div>
+            <span class="pad-label">High Conga</span>
+            <span class="pad-sub">内=Open / 外=Mute</span>
+            <span class="key-tag">J / L(Mute)</span>
+          </div>
+          <div class="pad-surface drum-circle skin-latin latin-pad" data-inst="loconga">
+            <div class="zone-rings"><div class="zone-ring" style="inset:24%;"></div></div>
+            <span class="pad-label">Low Conga</span>
+            <span class="pad-sub">Tumba (内=Deep / 外=Slap)</span>
+            <span class="key-tag">K</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. World Percussion Palette -->
+      <section class="view" id="view-palette">
+        <div class="palette-grid" id="paletteGrid"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Mixer & Metronome -->
+    <div class="settings-bar">
+      <div class="controls-row">
+        <div class="slider-group">
+          <span>音量</span>
+          <input type="range" id="masterVol" min="0" max="150" value="100" />
+        </div>
+        <div class="slider-group">
+          <span>リバーブ</span>
+          <input type="range" id="reverbMix" min="0" max="100" value="25" />
+        </div>
+        <div class="slider-group">
+          <span>感圧カーブ</span>
+          <input type="range" id="sensCurve" min="50" max="250" value="125" title="低いほど軽いタッチでも大きく鳴り、高いほど強弱差が出ます" />
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="slider-group">
+          <span>BPM</span>
+          <input type="number" id="bpmInput" value="110" min="40" max="240"
+                 style="width:58px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:4px 6px;" />
+        </div>
+        <button class="pill-btn" id="metroBtn">メトロノーム: OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 1. State & Audio Routing
+    // =========================================================================
+    const state = {
+      audioCtx: null,
+      player: null,
+      masterGain: null,
+      compressor: null,
+      dryGain: null,
+      wetGain: null,
+      convolver: null,
+      currentBank: 'FluidR3_GM',
+      dynMode: 'auto', // auto | pressure | area | motion | fixed
+      hardwarePressureSeen: false,
+      snappyOn: true,
+      useMelodicTom: false,
+      loadedPresets: new Map(),   // variable -> preset object
+      loadingPromises: new Map(), // variable -> Promise
+      drumCatalog: new Map(),     // midiPitch -> Array<{ bank, url, variable, title, midi }>
+      instCatalog: new Map(),     // program -> Array<{ bank, url, variable, title }>
+      activeChoke: new Map(),     // group -> Array<{ gainNode, stopTime }>
+      lastTouch: { force: 0, radius: 0, time: 0 },
+      motionPeak: 0,
+      motionListening: false,
+      metroTimer: null,
+      metroStep: 0,
+      currentView: 'drumkit'
+    };
+
+    const REQUIRED_DRUM_NOTES = [
+      35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+      51, 53, 54, 55, 56, 57, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+      70, 73, 74, 75, 76, 77, 80, 81
+    ];
+    const REQUIRED_MELODIC_PROGRAMS = [47, 113, 114, 115, 116, 117];
+
+    const PALETTE_ITEMS = [
+      { id: 'taiko', label: '和太鼓 (Taiko)', sub: 'GM 116 / Pitch変化', key: '1', type: 'melodic', prog: 116, baseMidi: 43 },
+      { id: 'timbale_hi', label: 'Timbale High', sub: 'GM Drum 65', key: '2', type: 'drum', midi: 65 },
+      { id: 'timbale_lo', label: 'Timbale Low', sub: 'GM Drum 66', key: '3', type: 'drum', midi: 66 },
+      { id: 'cowbell', label: 'Cowbell', sub: 'GM Drum 56', key: '4', type: 'drum', midi: 56 },
+      { id: 'tambourine', label: 'Tambourine', sub: 'GM Drum 54', key: '5', type: 'drum', midi: 54 },
+      { id: 'clap', label: 'Hand Clap', sub: 'GM Drum 39', key: '6', type: 'drum', midi: 39 },
+      { id: 'agogo_hi', label: 'Agogo High', sub: 'GM Drum 67', key: '7', type: 'drum', midi: 67 },
+      { id: 'agogo_lo', label: 'Agogo Low', sub: 'GM Drum 68', key: '8', type: 'drum', midi: 68 },
+      { id: 'claves', label: 'Claves', sub: 'GM Drum 75', key: '9', type: 'drum', midi: 75 },
+      { id: 'wood_hi', label: 'Woodblock Hi', sub: 'GM Drum 76', key: '0', type: 'drum', midi: 76 },
+      { id: 'wood_lo', label: 'Woodblock Lo', sub: 'GM Drum 77', key: 'Q', type: 'drum', midi: 77 },
+      { id: 'cabasa', label: 'Cabasa', sub: 'GM Drum 69', key: 'W', type: 'drum', midi: 69 },
+      { id: 'maracas', label: 'Maracas', sub: 'GM Drum 70', key: 'E', type: 'drum', midi: 70 },
+      { id: 'guiro', label: 'Guiro', sub: 'Short / Long (73/74)', key: 'R', type: 'guiro' },
+      { id: 'steeldrum', label: 'Steel Drum', sub: 'GM 114 / 位置で音階', key: 'T', type: 'melodic', prog: 114, baseMidi: 64 },
+      { id: 'triangle', label: 'Triangle', sub: '内=Mute / 外=Open', key: 'Y', type: 'triangle' },
+      { id: 'timpani', label: 'Timpani', sub: 'GM 47 / 位置で音程', key: 'U', type: 'melodic', prog: 47, baseMidi: 45 },
+      { id: 'splash_p', label: 'Splash Cymbal', sub: 'GM Drum 55', key: 'I', type: 'drum', midi: 55 }
+    ];
+
+    // =========================================================================
+    // 2. Build Palette Grid & Helper Utilities
+    // =========================================================================
+    const paletteGrid = document.getElementById('paletteGrid');
+    PALETTE_ITEMS.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'pad-surface tile-pad';
+      div.dataset.inst = 'palette:' + item.id;
+      div.innerHTML = `
+        <span class="pad-label">${item.label}</span>
+        <span class="pad-sub">${item.sub}</span>
+        <span class="key-tag">${item.key}</span>
+      `;
+      paletteGrid.appendChild(div);
+    });
+
+    function normalizeHttps(url) {
+      if (!url) return '';
+      if (url.startsWith('http://')) return 'https://' + url.slice(7);
+      if (!url.startsWith('http')) return 'https://surikov.github.io/webaudiofontdata/sound/' + url.replace(/^\/+/, '');
+      return url;
+    }
+
+    function detectBankName(str) {
+      const banks = ['FluidR3_GM', 'GeneralUserGS', 'JCLive', 'Chaos', 'Aspirin', 'SBLive', 'SoundBlasterOld'];
+      for (const b of banks) {
+        if (str.includes(b)) return b;
+      }
+      return 'Other';
+    }
+
+    function ensurePlayerScript() {
+      return new Promise((resolve, reject) => {
+        if (typeof window.WebAudioFontPlayer !== 'undefined') return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://surikov.github.io/webaudiofont/npm/dist/WebAudioFontPlayer.js';
+        s.onload = () => {
+          if (typeof window.WebAudioFontPlayer !== 'undefined') resolve();
+          else reject(new Error('WebAudioFontPlayer の定義が見つかりません'));
+        };
+        s.onerror = () => reject(new Error('WebAudioFontPlayer.js の読み込みに失敗しました（ネット接続を確認してください）'));
+        document.head.appendChild(s);
+      });
+    }
+
+    function indexSoundFontCatalog() {
+      const loader = state.player.loader;
+      // 1. Drums
+      const dKeys = loader.drumKeys();
+      for (let i = 0; i < dKeys.length; i++) {
+        const info = loader.drumInfo(i);
+        if (!info || !info.url || !info.variable) continue;
+        let midi = parseInt(dKeys[i], 10);
+        if (isNaN(midi)) {
+          const m = info.variable.match(/_drum_(\d+)_/);
+          if (m) midi = parseInt(m[1], 10);
+        }
+        if (isNaN(midi)) continue;
+        const entry = {
+          index: i,
+          midi,
+          url: normalizeHttps(info.url),
+          variable: info.variable,
+          title: info.title || info.variable,
+          bank: detectBankName(info.variable + ' ' + (info.title || ''))
+        };
+        if (!state.drumCatalog.has(midi)) state.drumCatalog.set(midi, []);
+        state.drumCatalog.get(midi).push(entry);
+      }
+
+      // 2. Melodic Percussion
+      const iKeys = loader.instrumentKeys();
+      for (let i = 0; i < iKeys.length; i++) {
+        const info = loader.instrumentInfo(i);
+        if (!info || !info.url || !info.variable) continue;
+        const m = info.variable.match(/_tone_(\d{3})/);
+        const prog = m ? parseInt(m[1], 10) : parseInt(iKeys[i].substring(0, 3), 10);
+        if (isNaN(prog)) continue;
+        if (!REQUIRED_MELODIC_PROGRAMS.includes(prog)) continue;
+        const entry = {
+          index: i,
+          prog,
+          url: normalizeHttps(info.url),
+          variable: info.variable,
+          title: info.title || info.variable,
+          bank: detectBankName(info.variable + ' ' + (info.title || ''))
+        };
+        if (!state.instCatalog.has(prog)) state.instCatalog.set(prog, []);
+        state.instCatalog.get(prog).push(entry);
+      }
+    }
+
+    function pickEntry(list, preferredBank) {
+      if (!list || list.length === 0) return null;
+      const exact = list.find(e => e.bank === preferredBank);
+      if (exact) return exact;
+      // Fallback preference order
+      const order = ['FluidR3_GM', 'GeneralUserGS', 'JCLive', 'Chaos', 'Aspirin'];
+      for (const b of order) {
+        const found = list.find(e => e.bank === b);
+        if (found) return found;
+      }
+      return list[0];
+    }
+
+    // =========================================================================
+    // 3. SoundFont Loading & Decoding (Guaranteed AudioBuffer readiness)
+    // =========================================================================
+    function decodeBase64Audio(arrayBuffer) {
+      return new Promise((resolve, reject) => {
+        try {
+          const p = state.audioCtx.decodeAudioData(arrayBuffer, resolve, reject);
+          if (p && typeof p.then === 'function') p.then(resolve, reject);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function decodePresetZones(preset) {
+      if (!preset || !Array.isArray(preset.zones)) return;
+      // Use WebAudioFont's own adjustPreset if available (handles sample PCM synchronously)
+      if (typeof state.player.adjustPreset === 'function') {
+        try { state.player.adjustPreset(state.audioCtx, preset); } catch (_) {}
+      }
+      const tasks = preset.zones.map(async (zone) => {
+        if (zone.buffer) return;
+        if (zone.sample) {
+          const decoded = atob(zone.sample);
+          const buf = state.audioCtx.createBuffer(1, Math.floor(decoded.length / 2), zone.sampleRate || 22050);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) {
+            const b1 = decoded.charCodeAt(i * 2) & 0xff;
+            const b2 = decoded.charCodeAt(i * 2 + 1) & 0xff;
+            let n = (b2 << 8) | b1;
+            if (n >= 32768) n -= 65536;
+            data[i] = n / 32768.0;
+          }
+          zone.buffer = buf;
+        } else if (zone.file) {
+          const decoded = atob(zone.file);
+          const ab = new ArrayBuffer(decoded.length);
+          const u8 = new Uint8Array(ab);
+          for (let i = 0; i < decoded.length; i++) u8[i] = decoded.charCodeAt(i);
+          zone.buffer = await decodeBase64Audio(ab);
+        }
+      });
+      await Promise.all(tasks);
+    }
+
+    function loadPresetEntry(entry) {
+      if (!entry) return Promise.resolve(null);
+      if (state.loadedPresets.has(entry.variable)) {
+        return Promise.resolve(state.loadedPresets.get(entry.variable));
+      }
+      if (state.loadingPromises.has(entry.variable)) {
+        return state.loadingPromises.get(entry.variable);
+      }
+      const prom = new Promise((resolve) => {
+        const done = async () => {
+          const preset = window[entry.variable];
+          if (preset) {
+            try { await decodePresetZones(preset); } catch (e) { console.warn(e); }
+            state.loadedPresets.set(entry.variable, preset);
+            resolve({ preset, entry });
+          } else {
+            resolve(null);
+          }
+        };
+        if (window[entry.variable]) {
+          done();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = entry.url;
+        s.async = true;
+        s.onload = done;
+        s.onerror = () => resolve(null);
+        document.head.appendChild(s);
+      });
+      state.loadingPromises.set(entry.variable, prom);
+      return prom;
+    }
+
+    async function preloadBank(bankName, onProgress) {
+      const entries = [];
+      for (const midi of REQUIRED_DRUM_NOTES) {
+        const e = pickEntry(state.drumCatalog.get(midi), bankName);
+        if (e) entries.push(e);
+      }
+      for (const prog of REQUIRED_MELODIC_PROGRAMS) {
+        const e = pickEntry(state.instCatalog.get(prog), bankName);
+        if (e) entries.push(e);
+      }
+      let done = 0;
+      const total = entries.length || 1;
+      await Promise.all(entries.map(async (entry) => {
+        await loadPresetEntry(entry);
+        done++;
+        if (onProgress) onProgress(done, total);
+      }));
+      document.getElementById('sfBadge').textContent = `SF2: ${bankName}`;
+    }
+
+    // =========================================================================
+    // 4. Audio Engine Initialization & Reverb
+    // =========================================================================
+    function createImpulseResponse(ctx, duration = 1.1, decay = 2.8) {
+      const length = Math.floor(ctx.sampleRate * duration);
+      const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          const t = i / length;
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay);
+        }
+      }
+      return impulse;
+    }
+
+    async function initAudioEngine() {
+      await ensurePlayerScript();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!state.audioCtx) {
+        state.audioCtx = new AudioCtx({ latencyHint: 'interactive' });
+      }
+      if (state.audioCtx.state === 'suspended') {
+        await state.audioCtx.resume();
+      }
+
+      // iOS unlock silent buffer
+      const silent = state.audioCtx.createBuffer(1, 1, 22050);
+      const sSrc = state.audioCtx.createBufferSource();
+      sSrc.buffer = silent;
+      sSrc.connect(state.audioCtx.destination);
+      sSrc.start(0);
+
+      if (!state.player) {
+        state.player = new WebAudioFontPlayer();
+        indexSoundFontCatalog();
+
+        state.compressor = state.audioCtx.createDynamicsCompressor();
+        state.compressor.threshold.value = -10;
+        state.compressor.knee.value = 12;
+        state.compressor.ratio.value = 4;
+        state.compressor.attack.value = 0.002;
+        state.compressor.release.value = 0.15;
+
+        state.masterGain = state.audioCtx.createGain();
+        state.masterGain.gain.value = 1.0;
+
+        state.dryGain = state.audioCtx.createGain();
+        state.dryGain.gain.value = 0.92;
+
+        state.wetGain = state.audioCtx.createGain();
+        state.wetGain.gain.value = 0.25;
+
+        state.convolver = state.audioCtx.createConvolver();
+        state.convolver.buffer = createImpulseResponse(state.audioCtx);
+
+        state.dryGain.connect(state.compressor);
+        state.convolver.connect(state.wetGain);
+        state.wetGain.connect(state.compressor);
+        state.compressor.connect(state.masterGain);
+        state.masterGain.connect(state.audioCtx.destination);
+      }
+    }
+
+    // =========================================================================
+    // 5. SoundFont Voice Player (with Velocity, Pitch Shift, EQ, Choke)
+    // =========================================================================
+    function getDrumPreset(midi) {
+      const list = state.drumCatalog.get(midi);
+      const entry = pickEntry(list, state.currentBank);
+      if (!entry) return null;
+      const preset = state.loadedPresets.get(entry.variable) || window[entry.variable];
+      if (!preset) {
+        // Lazy load if not yet ready
+        loadPresetEntry(entry);
+        return null;
+      }
+      return { preset, entry };
+    }
+
+    function getMelodicPreset(prog) {
+      const list = state.instCatalog.get(prog);
+      const entry = pickEntry(list, state.currentBank);
+      if (!entry) return null;
+      const preset = state.loadedPresets.get(entry.variable) || window[entry.variable];
+      if (!preset) {
+        loadPresetEntry(entry);
+        return null;
+      }
+      return { preset, entry };
+    }
+
+    function triggerChoke(group) {
+      if (!group || !state.activeChoke.has(group)) return;
+      const now = state.audioCtx.currentTime;
+      const voices = state.activeChoke.get(group);
+      voices.forEach(v => {
+        try {
+          v.gainNode.gain.cancelScheduledValues(now);
+          v.gainNode.gain.setValueAtTime(v.gainNode.gain.value, now);
+          v.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+          v.src.stop(now + 0.035);
+        } catch (_) {}
+      });
+      state.activeChoke.set(group, []);
+    }
+
+    function playSFVoice({
+      isMelodic = false,
+      midiOrProg,
+      melodicNote = 48,
+      semitones = 0,
+      velocity = 0.85,
+      filterCutoff = 18000,
+      filterType = 'lowpass',
+      q = 0.7,
+      lowShelfDb = 0,
+      highShelfDb = 0,
+      pitchDropCents = 0,
+      maxDuration = 2.4,
+      pan = 0,
+      chokeGroup = null,
+      chokeTarget = null
+    }) {
+      const ctx = state.audioCtx;
+      if (!ctx) return null;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      if (chokeTarget) triggerChoke(chokeTarget);
+
+      const resolved = isMelodic ? getMelodicPreset(midiOrProg) : getDrumPreset(midiOrProg);
+      if (!resolved) return null;
+      const { preset, entry } = resolved;
+
+      const lookupPitch = isMelodic ? melodicNote : midiOrProg;
+      let zone = preset.zones.find(z => z.keyRangeLow <= lookupPitch && z.keyRangeHigh >= lookupPitch);
+      if (!zone) zone = preset.zones[0];
+      if (!zone) return null;
+
+      const now = ctx.currentTime;
+      // Nonlinear velocity-to-gain curve
+      const masterGainVal = Math.max(0.04, Math.pow(Math.min(1.2, velocity), 1.45));
+
+      // Velocity-coupled brightness (soft hits are warmer, hard hits open up)
+      const velBrightness = 0.28 + 0.72 * Math.min(1, velocity);
+      const effectiveCutoff = Math.min(20000, Math.max(400, filterCutoff * velBrightness));
+
+      if (!zone.buffer) {
+        // Fallback to WebAudioFont queueWaveTable if buffer isn't decoded yet
+        const fallbackPitch = zone.keyRangeLow ?? lookupPitch;
+        state.player.queueWaveTable(ctx, state.dryGain, preset, now, fallbackPitch, maxDuration, masterGainVal);
+        return entry;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = zone.buffer;
+
+      // Compute exact SoundFont base pitch + our position/tuning shift
+      const baseMidi = isMelodic ? melodicNote : (zone.keyRangeLow ?? midiOrProg);
+      const targetMidi = baseMidi + semitones;
+      let baseRate = 1.0;
+      if (typeof zone.originalPitch === 'number') {
+        const baseDetune = zone.originalPitch - 100 * (zone.coarseTune || 0) - (zone.fineTune || 0);
+        baseRate = Math.pow(2, (100 * targetMidi - baseDetune) / 1200);
+      } else {
+        baseRate = Math.pow(2, semitones / 12);
+      }
+      src.playbackRate.setValueAtTime(baseRate, now);
+
+      // Physical membrane impact pitch drop on hard strikes
+      if (pitchDropCents > 0 && velocity > 0.5) {
+        const dropAmount = pitchDropCents * (velocity - 0.35);
+        src.detune.setValueAtTime(dropAmount, now);
+        src.detune.exponentialRampToValueAtTime(0.01, now + 0.032);
+      }
+
+      // Tone shaping chain
+      let head = src;
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(effectiveCutoff, now);
+      filter.Q.setValueAtTime(q, now);
+      head.connect(filter);
+      head = filter;
+
+      if (Math.abs(lowShelfDb) > 0.5) {
+        const ls = ctx.createBiquadFilter();
+        ls.type = 'lowshelf';
+        ls.frequency.value = 180;
+        ls.gain.value = lowShelfDb;
+        head.connect(ls);
+        head = ls;
+      }
+
+      if (Math.abs(highShelfDb) > 0.5) {
+        const hs = ctx.createBiquadFilter();
+        hs.type = 'highshelf';
+        hs.frequency.value = 3200;
+        hs.gain.value = highShelfDb;
+        head.connect(hs);
+        head = hs;
+      }
+
+      const gainNode = ctx.createGain();
+      gainNode.gain.setValueAtTime(masterGainVal, now);
+
+      const isLoop = zone.loopStart > 1 && zone.loopStart < zone.loopEnd;
+      let stopAt = now + Math.min(maxDuration, zone.buffer.duration / baseRate);
+      if (isLoop) {
+        src.loop = true;
+        src.loopStart = zone.loopStart / (zone.sampleRate || 22050);
+        src.loopEnd = zone.loopEnd / (zone.sampleRate || 22050);
+        stopAt = now + maxDuration;
+      }
+
+      // Smooth tail release so no clicks occur
+      const fadeStart = Math.max(now + 0.02, stopAt - Math.min(0.18, maxDuration * 0.25));
+      gainNode.gain.setValueAtTime(masterGainVal, fadeStart);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+
+      head.connect(gainNode);
+
+      if (Math.abs(pan) > 0.02 && typeof ctx.createStereoPanner === 'function') {
+        const panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+        gainNode.connect(panner);
+        panner.connect(state.dryGain);
+        panner.connect(state.convolver);
+      } else {
+        gainNode.connect(state.dryGain);
+        gainNode.connect(state.convolver);
+      }
+
+      src.start(now);
+      src.stop(stopAt + 0.01);
+
+      if (chokeGroup) {
+        if (!state.activeChoke.has(chokeGroup)) state.activeChoke.set(chokeGroup, []);
+        const list = state.activeChoke.get(chokeGroup);
+        const rec = { src, gainNode };
+        list.push(rec);
+        src.onended = () => {
+          const idx = list.indexOf(rec);
+          if (idx >= 0) list.splice(idx, 1);
+        };
+      }
+
+      return entry;
+    }
+
+    // =========================================================================
+    // 6. Instrument Dispatch (Strike Location -> SoundFont Synthesis)
+    // =========================================================================
+    function strikeInstrument(instKey, r, angle, velocity) {
+      // r: 0.0 (Center) -> 1.0 (Edge/Rim)
+      // angle: -PI .. PI (negative = upper half, positive = lower half)
+      let posLabel = 'Center';
+      let playedEntry = null;
+      let labelName = instKey;
+      const panFromX = Math.cos(angle) * r * 0.25;
+
+      if (instKey === 'kick') {
+        const semi = (r - 0.5) * 1.2;
+        const cutoff = r < 0.45 ? 16000 : 8500;
+        playedEntry = playSFVoice({
+          midiOrProg: 36, semitones: semi, velocity,
+          filterCutoff: cutoff, lowShelfDb: r < 0.45 ? 3 : 5,
+          pitchDropCents: 65, maxDuration: 1.5
+        });
+        labelName = 'Bass Drum (36)';
+        posLabel = r < 0.45 ? 'Beater Core' : 'Head Outer';
+      }
+      else if (instKey === 'snare' || instKey === 'snareSolo') {
+        const isSnappy = instKey === 'snare' ? true : state.snappyOn;
+        if (r >= 0.80) {
+          // Rim area! Upper half = Rimshot, Lower half = Side Stick
+          if (angle <= 0.25) {
+            playedEntry = playSFVoice({
+              midiOrProg: isSnappy ? 38 : 45, semitones: 1.5, velocity: Math.min(1.15, velocity * 1.12),
+              filterCutoff: 19000, highShelfDb: 6, pitchDropCents: 55, pan: -0.15
+            });
+            playSFVoice({
+              midiOrProg: 37, semitones: 2.0, velocity: velocity * 0.88,
+              filterCutoff: 19000, highShelfDb: 5, pan: -0.15
+            });
+            labelName = 'Snare Rimshot (38+37)';
+            posLabel = 'Rimshot (上縁)';
+          } else {
+            playedEntry = playSFVoice({
+              midiOrProg: 37, semitones: 0, velocity,
+              filterCutoff: 17000, highShelfDb: 3, pan: -0.15
+            });
+            labelName = 'Side Stick (37)';
+            posLabel = 'Side Stick (下縁)';
+          }
+        } else if (r >= 0.48) {
+          if (isSnappy) {
+            playedEntry = playSFVoice({
+              midiOrProg: 38, semitones: 1.2 + (r - 0.48) * 2.5, velocity,
+              filterCutoff: 17500, highShelfDb: 3.5, pitchDropCents: 35, maxDuration: 1.2, pan: -0.15
+            });
+            labelName = 'Snare Off-Center (38)';
+            posLabel = r > 0.68 ? 'Edge (明るい)' : 'Off-Center';
+          } else {
+            playedEntry = playSFVoice({
+              midiOrProg: 47, semitones: 2.5 + r * 2, velocity,
+              filterCutoff: 11000, highShelfDb: 2, maxDuration: 0.9, pan: -0.15
+            });
+            labelName = 'Snare (Snares OFF)';
+            posLabel = 'Off-Center';
+          }
+        } else {
+          if (isSnappy) {
+            playedEntry = playSFVoice({
+              midiOrProg: 38, semitones: -0.5, velocity,
+              filterCutoff: 13500, lowShelfDb: 3, pitchDropCents: 45, maxDuration: 1.2, pan: -0.15
+            });
+            labelName = 'Snare Center (38)';
+            posLabel = 'Center (芯)';
+          } else {
+            playedEntry = playSFVoice({
+              midiOrProg: 47, semitones: 1.0, velocity,
+              filterCutoff: 8500, lowShelfDb: 3, maxDuration: 1.0, pan: -0.15
+            });
+            labelName = 'Snare (Snares OFF)';
+            posLabel = 'Center';
+          }
+        }
+      }
+      else if (instKey === 'hihat') {
+        if (r >= 0.72) {
+          playedEntry = playSFVoice({
+            midiOrProg: 46, semitones: (r - 0.72) * 1.5, velocity,
+            filterCutoff: 19000, highShelfDb: 3, maxDuration: 2.0, pan: -0.45, chokeGroup: 'hihat'
+          });
+          labelName = 'Open Hi-Hat (46)';
+          posLabel = 'Edge (Open)';
+        } else if (r >= 0.42) {
+          playedEntry = playSFVoice({
+            midiOrProg: 46, semitones: 0.4, velocity: velocity * 0.92,
+            filterCutoff: 15000, maxDuration: 0.34, pan: -0.45, chokeGroup: 'hihat'
+          });
+          labelName = 'Half-Open Hi-Hat (46)';
+          posLabel = 'Bow (Half-Open)';
+        } else {
+          playedEntry = playSFVoice({
+            midiOrProg: 42, semitones: -0.3 + r, velocity,
+            filterCutoff: 16500, maxDuration: 0.6, pan: -0.45, chokeTarget: 'hihat'
+          });
+          labelName = 'Closed Hi-Hat (42)';
+          posLabel = 'Inner (Closed)';
+        }
+      }
+      else if (instKey === 'hhpedal') {
+        playedEntry = playSFVoice({
+          midiOrProg: 44, semitones: 0, velocity,
+          filterCutoff: 15000, maxDuration: 0.5, pan: -0.45, chokeTarget: 'hihat'
+        });
+        labelName = 'Pedal Hi-Hat (44)';
+        posLabel = 'Foot Chick';
+      }
+      else if (instKey === 'crash1' || instKey === 'splash') {
+        const isSplash = instKey === 'splash' && r < 0.65;
+        if (r < 0.32 && instKey === 'crash1') {
+          playedEntry = playSFVoice({
+            midiOrProg: 53, semitones: 2, velocity, filterCutoff: 18500, maxDuration: 2.2, pan: -0.5
+          });
+          labelName = 'Crash Bell (53)';
+          posLabel = 'Bell';
+        } else {
+          playedEntry = playSFVoice({
+            midiOrProg: isSplash ? 55 : (instKey === 'crash1' ? 49 : 57),
+            semitones: (r - 0.5) * 1.5, velocity, filterCutoff: 19500,
+            highShelfDb: r > 0.7 ? 3.5 : 0, maxDuration: 2.8, pan: instKey === 'crash1' ? -0.5 : 0.55
+          });
+          labelName = isSplash ? 'Splash (55)' : 'Crash Cymbal';
+          posLabel = r > 0.7 ? 'Edge Wash' : 'Bow';
+        }
+      }
+      else if (instKey === 'ride') {
+        if (r < 0.32) {
+          playedEntry = playSFVoice({
+            midiOrProg: 53, semitones: 0, velocity, filterCutoff: 19000, highShelfDb: 3, maxDuration: 2.5, pan: 0.45
+          });
+          labelName = 'Ride Bell (53)';
+          posLabel = 'Cup / Bell';
+        } else if (r > 0.78) {
+          playedEntry = playSFVoice({
+            midiOrProg: 57, semitones: -1.5, velocity: velocity * 0.9, filterCutoff: 17000, maxDuration: 2.6, pan: 0.45
+          });
+          labelName = 'Ride Crash Edge (57)';
+          posLabel = 'Edge Crash';
+        } else {
+          playedEntry = playSFVoice({
+            midiOrProg: 51, semitones: (r - 0.5) * 1.2, velocity, filterCutoff: 17500, maxDuration: 2.6, pan: 0.45
+          });
+          labelName = 'Ride Bow (51)';
+          posLabel = 'Bow';
+        }
+      }
+      else if (instKey === 'hitom' || instKey === 'midtom' || instKey === 'floortom') {
+        const tomMap = {
+          hitom:    { midi: 50, mel: 57, name: 'High Tom', pan: -0.2 },
+          midtom:   { midi: 47, mel: 52, name: 'Mid Tom', pan: 0.12 },
+          floortom: { midi: 41, mel: 45, name: 'Floor Tom', pan: 0.42 }
+        };
+        const cfg = tomMap[instKey];
+        const semi = r * 2.6 - 0.4; // Center = deeper, Edge = brighter/higher
+        const isEdge = r >= 0.65;
+        playedEntry = playSFVoice({
+          isMelodic: state.useMelodicTom,
+          midiOrProg: state.useMelodicTom ? 117 : cfg.midi,
+          melodicNote: cfg.mel,
+          semitones: semi,
+          velocity,
+          filterCutoff: isEdge ? 14500 : 7500,
+          lowShelfDb: isEdge ? -1 : 4.5,
+          highShelfDb: isEdge ? 4.5 : 0,
+          pitchDropCents: 75,
+          maxDuration: instKey === 'floortom' ? 2.0 : 1.5,
+          pan: cfg.pan + panFromX * 0.3
+        });
+        labelName = `${cfg.name} (${state.useMelodicTom ? 'GM 117' : cfg.midi})`;
+        posLabel = r < 0.38 ? 'Center (太い低音)' : (isEdge ? 'Edge (高音倍音)' : 'Mid Head');
+      }
+      else if (instKey === 'djembe') {
+        // Real Djembe 3-zone physics using SoundFont samples (Taiko 116 + Conga 64/63/62 + Bongo 60)
+        if (r < 0.36) {
+          // BASS (ドゥン)
+          playedEntry = playSFVoice({
+            isMelodic: true, midiOrProg: 116, melodicNote: 38,
+            semitones: -1.5, velocity: Math.min(1.1, velocity * 1.05),
+            filterCutoff: 1400, lowShelfDb: 7, pitchDropCents: 90,
+            maxDuration: 1.35, pan: panFromX
+          });
+          playSFVoice({
+            midiOrProg: 64, semitones: -4.5, velocity: velocity * 0.72,
+            filterCutoff: 1900, lowShelfDb: 5, pitchDropCents: 60,
+            maxDuration: 1.1, pan: panFromX
+          });
+          labelName = 'Djembe BASS (Taiko+LowConga)';
+          posLabel = 'Center = BASS';
+        } else if (r < 0.72) {
+          // TONE (トン)
+          const tSemi = (r - 0.36) * 3.0;
+          playedEntry = playSFVoice({
+            midiOrProg: 63, semitones: -1.2 + tSemi, velocity,
+            filterCutoff: 6500, lowShelfDb: 1.5, highShelfDb: 2, pitchDropCents: 55,
+            maxDuration: 0.9, pan: panFromX
+          });
+          playSFVoice({
+            isMelodic: true, midiOrProg: 116, melodicNote: 50,
+            semitones: 0.5, velocity: velocity * 0.38,
+            filterCutoff: 3200, maxDuration: 0.45, pan: panFromX
+          });
+          labelName = 'Djembe TONE (Conga+Wood)';
+          posLabel = 'Middle = TONE';
+        } else {
+          // SLAP (パッ)
+          playedEntry = playSFVoice({
+            midiOrProg: 62, semitones: 2.8 + (r - 0.72) * 3.0, velocity: Math.min(1.15, velocity * 1.08),
+            filterCutoff: 17500, lowShelfDb: -5, highShelfDb: 7, pitchDropCents: 35,
+            maxDuration: 0.55, pan: panFromX
+          });
+          playSFVoice({
+            midiOrProg: 60, semitones: 3.5, velocity: velocity * 0.65,
+            filterCutoff: 16500, highShelfDb: 6, maxDuration: 0.35, pan: panFromX
+          });
+          labelName = 'Djembe SLAP (MuteConga+HiBongo)';
+          posLabel = 'Edge = SLAP';
+        }
+      }
+      else if (instKey === 'hibongo' || instKey === 'lobongo') {
+        const isHi = instKey === 'hibongo';
+        const isEdge = r >= 0.62;
+        playedEntry = playSFVoice({
+          midiOrProg: isHi ? 60 : 61,
+          semitones: isEdge ? 2.5 : (r - 0.3) * 1.5,
+          velocity,
+          filterCutoff: isEdge ? 17000 : 7500,
+          lowShelfDb: isEdge ? -3 : 3,
+          highShelfDb: isEdge ? 5 : 0,
+          pitchDropCents: 45,
+          maxDuration: isEdge ? 0.35 : 0.9,
+          pan: (isHi ? -0.25 : 0.05) + panFromX * 0.3
+        });
+        labelName = isHi ? 'High Bongo (60)' : 'Low Bongo (61)';
+        posLabel = isEdge ? 'Rim / Slap' : 'Open Tone';
+      }
+      else if (instKey === 'hiconga') {
+        if (r >= 0.66) {
+          playedEntry = playSFVoice({
+            midiOrProg: 62, semitones: (r - 0.66) * 4, velocity,
+            filterCutoff: 16000, highShelfDb: 4, pitchDropCents: 35, maxDuration: 0.5,
+            pan: 0.15 + panFromX * 0.3, chokeTarget: 'conga_hi'
+          });
+          labelName = 'High Conga Mute/Slap (62)';
+          posLabel = 'Outer = Mute/Slap';
+        } else {
+          playedEntry = playSFVoice({
+            midiOrProg: 63, semitones: r * 1.6, velocity,
+            filterCutoff: 9500, lowShelfDb: 2.5, pitchDropCents: 55, maxDuration: 1.2,
+            pan: 0.15 + panFromX * 0.3, chokeGroup: 'conga_hi'
+          });
+          labelName = 'Open High Conga (63)';
+          posLabel = 'Inner = Open';
+        }
+      }
+      else if (instKey === 'loconga') {
+        const isEdge = r >= 0.68;
+        playedEntry = playSFVoice({
+          midiOrProg: isEdge ? 62 : 64,
+          semitones: isEdge ? -2.2 : r * 1.4,
+          velocity,
+          filterCutoff: isEdge ? 14500 : 6200,
+          lowShelfDb: isEdge ? -1 : 5,
+          highShelfDb: isEdge ? 4.5 : 0,
+          pitchDropCents: 65,
+          maxDuration: isEdge ? 0.55 : 1.4,
+          pan: 0.38 + panFromX * 0.3,
+          chokeGroup: isEdge ? null : 'conga_lo',
+          chokeTarget: isEdge ? 'conga_lo' : null
+        });
+        labelName = isEdge ? 'Low Conga Slap' : 'Low Conga Open (64)';
+        posLabel = isEdge ? 'Outer = Slap' : 'Inner = Deep';
+      }
+      else if (instKey.startsWith('palette:')) {
+        const pid = instKey.slice(8);
+        const item = PALETTE_ITEMS.find(x => x.id === pid);
+        if (item) {
+          if (item.type === 'drum') {
+            const semi = (r - 0.45) * 3.0;
+            playedEntry = playSFVoice({
+              midiOrProg: item.midi, semitones: semi, velocity,
+              filterCutoff: 7000 + r * 12000,
+              lowShelfDb: r < 0.35 ? 3 : 0,
+              highShelfDb: r > 0.7 ? 4 : 0,
+              maxDuration: 1.8, pan: panFromX
+            });
+            labelName = `${item.label} (${item.midi})`;
+            posLabel = r < 0.4 ? 'Center (低め)' : 'Outer (高め)';
+          } else if (item.type === 'melodic') {
+            // Map horizontal/radial angle to pentatonic-like pitches
+            const steps = [0, 2, 4, 7, 9, 12];
+            const idx = Math.min(steps.length - 1, Math.floor(((Math.cos(angle) + 1) / 2) * steps.length));
+            const noteOffset = item.id === 'steeldrum' ? steps[idx] : Math.round((r - 0.3) * 5);
+            playedEntry = playSFVoice({
+              isMelodic: true, midiOrProg: item.prog, melodicNote: item.baseMidi + noteOffset,
+              velocity, filterCutoff: 5000 + r * 14000,
+              lowShelfDb: item.id === 'taiko' && r < 0.4 ? 6 : 0,
+              pitchDropCents: item.id === 'taiko' ? 60 : 0,
+              maxDuration: 2.2, pan: panFromX
+            });
+            labelName = `${item.label} (Note ${item.baseMidi + noteOffset})`;
+            posLabel = `Offset ${noteOffset >= 0 ? '+' : ''}${noteOffset} st`;
+          } else if (item.type === 'guiro') {
+            const isLong = r >= 0.52;
+            playedEntry = playSFVoice({
+              midiOrProg: isLong ? 74 : 73, semitones: 0, velocity,
+              filterCutoff: 17000, maxDuration: 1.2, pan: panFromX
+            });
+            labelName = isLong ? 'Long Guiro (74)' : 'Short Guiro (73)';
+            posLabel = isLong ? 'Outer = Long' : 'Inner = Short';
+          } else if (item.type === 'triangle') {
+            const isMute = r < 0.45;
+            playedEntry = playSFVoice({
+              midiOrProg: isMute ? 80 : 81, semitones: 0, velocity,
+              filterCutoff: 19500, maxDuration: isMute ? 0.4 : 2.5,
+              chokeGroup: isMute ? null : 'tri', chokeTarget: isMute ? 'tri' : null
+            });
+            labelName = isMute ? 'Mute Triangle (80)' : 'Open Triangle (81)';
+            posLabel = isMute ? 'Center = Mute' : 'Outer = Open';
+          }
+        }
+      }
+
+      return { labelName, posLabel, playedEntry };
+    }
+
+    // =========================================================================
+    // 7. Pressure / Touch Area / Motion Sensor Dynamics Engine
+    // =========================================================================
+    // Capture Touch.force & Touch.radius as helper for browsers where PointerEvent.pressure is static
+    window.addEventListener('touchstart', (ev) => {
+      if (ev.changedTouches && ev.changedTouches[0]) {
+        const t = ev.changedTouches[0];
+        state.lastTouch = {
+          force: typeof t.force === 'number' ? t.force : 0,
+          radius: (typeof t.radiusX === 'number' && typeof t.radiusY === 'number')
+            ? Math.max(t.radiusX, t.radiusY) : 0,
+          time: performance.now()
+        };
+      }
+    }, { passive: true, capture: true });
+
+    function enableMotionSensor() {
+      if (state.motionListening) return;
+      const attach = () => {
+        window.addEventListener('devicemotion', (e) => {
+          const acc = e.acceleration || e.accelerationIncludingGravity;
+          if (!acc) return;
+          // Simple high-pass impulse detection
+          const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+          const norm = e.acceleration ? Math.min(1, mag / 18) : Math.min(1, Math.abs(mag - 9.81) / 16);
+          if (norm > state.motionPeak) state.motionPeak = norm;
+          else state.motionPeak = state.motionPeak * 0.85 + norm * 0.15;
+        });
+        state.motionListening = true;
+      };
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        const permBtn = document.getElementById('motionPermBtn');
+        permBtn.style.display = 'inline-block';
+        permBtn.onclick = async () => {
+          try {
+            const res = await DeviceMotionEvent.requestPermission();
+            if (res === 'granted') {
+              attach();
+              permBtn.textContent = '振動センサー: 有効';
+              permBtn.classList.add('active');
+            }
+          } catch (err) { console.warn(err); }
+        };
+      } else if (typeof DeviceMotionEvent !== 'undefined') {
+        attach();
+      }
+    }
+    enableMotionSensor();
+
+    function computeVelocity(e) {
+      const mode = state.dynMode;
+      const curveExp = parseInt(document.getElementById('sensCurve').value, 10) / 100; // default 1.25
+      let raw = 0.85;
+      let sensorText = 'Standard';
+
+      const pointerP = typeof e.pressure === 'number' ? e.pressure : 0.5;
+      const recentTouch = (performance.now() - state.lastTouch.time) < 60 ? state.lastTouch : null;
+      const touchForce = (recentTouch && recentTouch.force > 0) ? recentTouch.force : 0;
+
+      // Detect true continuous hardware pressure (neither 0 nor exactly 0.5 nor 1.0 unless varied)
+      const isContinuousPressure = (pointerP > 0 && pointerP !== 0.5 && pointerP < 1.0)
+        || (touchForce > 0 && touchForce !== 0.5 && touchForce < 1.0)
+        || e.pointerType === 'pen';
+
+      if (isContinuousPressure) state.hardwarePressureSeen = true;
+
+      if (mode === 'fixed') {
+        raw = 0.95;
+        sensorText = 'Fixed (100%)';
+      } else if (mode === 'pressure' || (mode === 'auto' && (state.hardwarePressureSeen || isContinuousPressure))) {
+        const p = (pointerP > 0 && pointerP !== 0.5) ? pointerP : (touchForce > 0 ? touchForce : pointerP);
+        raw = Math.max(0.08, Math.min(1.0, p));
+        sensorText = `Hardware Pressure (${p.toFixed(2)})`;
+      } else if (mode === 'motion') {
+        const m = Math.max(0.18, Math.min(1.0, state.motionPeak * 1.25 + 0.18));
+        raw = m;
+        sensorText = `Motion Sensor (${m.toFixed(2)})`;
+      } else if (mode === 'area' || (mode === 'auto' && e.pointerType === 'touch')) {
+        // Touch area fallback: harder tap squashes fingertip -> larger contact width/height
+        const w = e.width || (recentTouch ? recentTouch.radius * 2 : 24);
+        const h = e.height || (recentTouch ? recentTouch.radius * 2 : 24);
+        const size = Math.sqrt(w * h);
+        if (size > 2) {
+          // Typical finger contact size: 12px (light tap) .. 58px (hard press)
+          raw = Math.max(0.18, Math.min(1.0, (size - 10) / 42));
+          sensorText = `Touch Area (${Math.round(size)}px)`;
+        } else {
+          raw = 0.85;
+          sensorText = 'Touch (Standard)';
+        }
+      } else {
+        // Mouse click: slight subtle center-to-edge or organic variance
+        raw = 0.88;
+        sensorText = e.pointerType === 'mouse' ? 'Mouse Click' : 'Pointer';
+      }
+
+      const curved = Math.max(0.1, Math.min(1.1, Math.pow(raw, curveExp)));
+      return { velocity: curved, sensorText };
+    }
+
+    // =========================================================================
+    // 8. Visual Strike Feedback (Ripple + Impact Bounce + HUD)
+    // =========================================================================
+    function showStrikeEffects(el, localX, localY, r, velocity, info) {
+      // 1. Pad squeeze bounce
+      const scale = 1 - Math.min(0.08, velocity * 0.065);
+      el.animate([
+        { transform: `scale(${scale})`, filter: 'brightness(1.18)' },
+        { transform: 'scale(1)', filter: 'brightness(1)' }
+      ], { duration: 130, easing: 'ease-out' });
+
+      // 2. Ripple at exact strike coordinate
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      const size = Math.max(36, Math.min(110, 40 + velocity * 75));
+      ripple.style.width = size + 'px';
+      ripple.style.height = size + 'px';
+      ripple.style.left = localX + 'px';
+      ripple.style.top = localY + 'px';
+      const color = r < 0.38 ? 'rgba(56, 189, 248, 0.85)' :
+                    r < 0.72 ? 'rgba(245, 158, 11, 0.85)' :
+                               'rgba(251, 113, 133, 0.9)';
+      ripple.style.background = `radial-gradient(circle, ${color} 0%, transparent 70%)`;
+      el.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove());
+
+      // 3. Telemetry HUD
+      if (info) {
+        const sfTag = info.playedEntry ? ` [${info.playedEntry.bank}]` : ' (読込中...)';
+        document.getElementById('hudInstrument').textContent = info.labelName + sfTag;
+        document.getElementById('hudPosition').textContent = `${info.posLabel} (r=${Math.round(r * 100)}%)`;
+      }
+      const pct = Math.round(Math.min(100, velocity * 100));
+      document.getElementById('hudVelNum').textContent = pct + '%';
+      document.getElementById('hudVelBar').style.width = pct + '%';
+    }
+
+    function bindPadEvents() {
+      const pads = document.querySelectorAll('.pad-surface');
+      pads.forEach(pad => {
+        pad.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (!state.audioCtx) return;
+          const rect = pad.getBoundingClientRect();
+          const localX = e.clientX - rect.left;
+          const localY = e.clientY - rect.top;
+          const cx = rect.width / 2;
+          const cy = rect.height / 2;
+          const radius = Math.min(rect.width, rect.height) / 2;
+          const dx = localX - cx;
+          const dy = localY - cy;
+          const r = Math.min(1.0, Math.hypot(dx, dy) / Math.max(1, radius));
+          const angle = Math.atan2(dy, dx);
+
+          const { velocity, sensorText } = computeVelocity(e);
+          document.getElementById('hudSensor').textContent = sensorText;
+
+          const info = strikeInstrument(pad.dataset.inst, r, angle, velocity);
+          showStrikeEffects(pad, localX, localY, r, velocity, info);
+        });
+
+        pad.addEventListener('contextmenu', (e) => e.preventDefault());
+      });
+    }
+    bindPadEvents();
+
+    // =========================================================================
+    // 9. Keyboard Mapping (per View, Multi-key, Shift=Accent, Alt=Ghost)
+    // =========================================================================
+    const KEY_MAPS = {
+      drumkit: {
+        KeyQ: { inst: 'crash1', r: 0.75, a: 0 },
+        KeyW: { inst: 'hitom', r: 0.25, a: 0 },
+        KeyE: { inst: 'midtom', r: 0.25, a: 0 },
+        KeyR: { inst: 'ride', r: 0.55, a: 0 },
+        KeyT: { inst: 'ride', r: 0.15, a: 0 }, // Ride Bell
+        KeyY: { inst: 'splash', r: 0.75, a: 0 },
+        KeyA: { inst: 'hihat', r: 0.2, a: 0 }, // Closed
+        KeyS: { inst: 'hihat', r: 0.85, a: 0 }, // Open
+        KeyZ: { inst: 'hhpedal', r: 0.3, a: 0 },
+        KeyD: { inst: 'snare', r: 0.15, a: 0 },
+        KeyF: { inst: 'snare', r: 0.58, a: 0 },
+        KeyG: { inst: 'snare', r: 0.90, a: -1.5 }, // Rimshot
+        KeyH: { inst: 'snare', r: 0.90, a: 1.5 },  // Side stick
+        KeyJ: { inst: 'floortom', r: 0.2, a: 0 },
+        KeyK: { inst: 'floortom', r: 0.75, a: 0 },
+        Space: { inst: 'kick', r: 0.3, a: 0 },
+        KeyB: { inst: 'kick', r: 0.3, a: 0 },
+        KeyV: { inst: 'kick', r: 0.3, a: 0 }
+      },
+      djembe: {
+        KeyZ: { inst: 'djembe', r: 0.15, a: 0 },
+        KeyF: { inst: 'djembe', r: 0.15, a: 0 },
+        KeyX: { inst: 'djembe', r: 0.52, a: 0.2 },
+        KeyJ: { inst: 'djembe', r: 0.52, a: -0.2 },
+        KeyC: { inst: 'djembe', r: 0.86, a: 0.3 },
+        KeyK: { inst: 'djembe', r: 0.86, a: -0.3 }
+      },
+      snare: {
+        KeyD: { inst: 'snareSolo', r: 0.15, a: 0 },
+        KeyF: { inst: 'snareSolo', r: 0.58, a: 0 },
+        KeyG: { inst: 'snareSolo', r: 0.90, a: -1.5 },
+        KeyH: { inst: 'snareSolo', r: 0.90, a: 1.5 }
+      },
+      toms: {
+        KeyU: { inst: 'hitom', r: 0.25, a: 0 },
+        Digit1: { inst: 'hitom', r: 0.25, a: 0 },
+        KeyI: { inst: 'midtom', r: 0.25, a: 0 },
+        Digit2: { inst: 'midtom', r: 0.25, a: 0 },
+        KeyO: { inst: 'floortom', r: 0.25, a: 0 },
+        Digit3: { inst: 'floortom', r: 0.25, a: 0 }
+      },
+      latin: {
+        KeyU: { inst: 'hibongo', r: 0.25, a: 0 },
+        KeyI: { inst: 'lobongo', r: 0.25, a: 0 },
+        KeyJ: { inst: 'hiconga', r: 0.25, a: 0 },
+        KeyL: { inst: 'hiconga', r: 0.82, a: 0 },
+        KeyK: { inst: 'loconga', r: 0.25, a: 0 }
+      },
+      palette: {
+        Digit1: { inst: 'palette:taiko', r: 0.25, a: 0 },
+        Digit2: { inst: 'palette:timbale_hi', r: 0.35, a: 0 },
+        Digit3: { inst: 'palette:timbale_lo', r: 0.35, a: 0 },
+        Digit4: { inst: 'palette:cowbell', r: 0.35, a: 0 },
+        Digit5: { inst: 'palette:tambourine', r: 0.4, a: 0 },
+        Digit6: { inst: 'palette:clap', r: 0.4, a: 0 },
+        Digit7: { inst: 'palette:agogo_hi', r: 0.4, a: 0 },
+        Digit8: { inst: 'palette:agogo_lo', r: 0.4, a: 0 },
+        Digit9: { inst: 'palette:claves', r: 0.4, a: 0 },
+        Digit0: { inst: 'palette:wood_hi', r: 0.4, a: 0 },
+        KeyQ: { inst: 'palette:wood_lo', r: 0.4, a: 0 },
+        KeyW: { inst: 'palette:cabasa', r: 0.4, a: 0 },
+        KeyE: { inst: 'palette:maracas', r: 0.4, a: 0 },
+        KeyR: { inst: 'palette:guiro', r: 0.7, a: 0 },
+        KeyT: { inst: 'palette:steeldrum', r: 0.4, a: 0 },
+        KeyY: { inst: 'palette:triangle', r: 0.75, a: 0 },
+        KeyU: { inst: 'palette:timpani', r: 0.3, a: 0 },
+        KeyI: { inst: 'palette:splash_p', r: 0.5, a: 0 }
+      }
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (!state.audioCtx) return;
+
+      const map = KEY_MAPS[state.currentView];
+      if (!map || !map[e.code]) return;
+      if (e.code === 'Space') e.preventDefault();
+
+      const spec = map[e.code];
+      let vel = 0.78 + (Math.random() * 0.1 - 0.05);
+      if (e.shiftKey) vel = 1.05;
+      else if (e.altKey) vel = 0.34;
+
+      const info = strikeInstrument(spec.inst, spec.r, spec.a, vel);
+      document.getElementById('hudSensor').textContent =
+        `Keyboard (${e.code}${e.shiftKey ? '+Shift' : e.altKey ? '+Alt' : ''})`;
+
+      // Find matching DOM pad for visual ripple
+      const pad = document.querySelector(`#view-${state.currentView} [data-inst="${spec.inst}"]`);
+      if (pad) {
+        const rect = pad.getBoundingClientRect();
+        const radius = Math.min(rect.width, rect.height) / 2;
+        const lx = rect.width / 2 + Math.cos(spec.a) * spec.r * radius;
+        const ly = rect.height / 2 + Math.sin(spec.a) * spec.r * radius;
+        showStrikeEffects(pad, lx, ly, spec.r, vel, info);
+      }
+    });
+
+    // =========================================================================
+    // 10. UI Controls, Tabs, Bank Switcher & Metronome
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        state.currentView = btn.dataset.view;
+        document.getElementById('view-' + state.currentView).classList.add('active');
+      });
+    });
+
+    document.getElementById('bankSelect').addEventListener('change', async (e) => {
+      state.currentBank = e.target.value;
+      document.getElementById('sfBadge').textContent = `SF2: ${state.currentBank} 読込中...`;
+      await preloadBank(state.currentBank);
+    });
+
+    document.getElementById('dynSelect').addEventListener('change', (e) => {
+      state.dynMode = e.target.value;
+    });
+
+    document.getElementById('zoneToggleBtn').addEventListener('click', (e) => {
+      e.target.classList.toggle('active');
+      document.body.classList.toggle('hide-zones', !e.target.classList.contains('active'));
+    });
+
+    document.getElementById('keyToggleBtn').addEventListener('click', (e) => {
+      e.target.classList.toggle('active');
+      document.body.classList.toggle('hide-keys', !e.target.classList.contains('active'));
+    });
+
+    document.getElementById('snappyBtn').addEventListener('click', (e) => {
+      state.snappyOn = !state.snappyOn;
+      e.target.classList.toggle('active', state.snappyOn);
+      e.target.textContent = `スナッピー (響き線): ${state.snappyOn ? 'ON' : 'OFF'}`;
+    });
+
+    document.getElementById('melodicTomToggle').addEventListener('click', (e) => {
+      state.useMelodicTom = !state.useMelodicTom;
+      e.target.classList.toggle('active', state.useMelodicTom);
+      e.target.textContent = state.useMelodicTom
+        ? '音源タイプ: メロディックタム (GM 117) ★'
+        : '音源タイプ: キットタム (SF2 Drum) ↔ メロディックタム (GM 117)';
+    });
+
+    document.getElementById('masterVol').addEventListener('input', (e) => {
+      if (state.masterGain) state.masterGain.gain.value = parseInt(e.target.value, 10) / 100;
+    });
+
+    document.getElementById('reverbMix').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10) / 100;
+      if (state.wetGain) state.wetGain.gain.value = val * 0.75;
+      if (state.dryGain) state.dryGain.gain.value = 1.0 - val * 0.22;
+    });
+
+    // Metronome using SoundFont Woodblocks (76 / 77)
+    const metroBtn = document.getElementById('metroBtn');
+    function stepMetronome() {
+      if (!state.metroTimer) return;
+      const isAccent = (state.metroStep % 4) === 0;
+      playSFVoice({
+        midiOrProg: isAccent ? 76 : 77,
+        velocity: isAccent ? 0.8 : 0.48,
+        filterCutoff: 14000,
+        maxDuration: 0.25
+      });
+      state.metroStep++;
+    }
+
+    metroBtn.addEventListener('click', () => {
+      if (state.metroTimer) {
+        clearInterval(state.metroTimer);
+        state.metroTimer = null;
+        metroBtn.classList.remove('active');
+        metroBtn.textContent = 'メトロノーム: OFF';
+      } else {
+        const bpm = Math.max(40, Math.min(240, parseInt(document.getElementById('bpmInput').value, 10) || 110));
+        state.metroStep = 0;
+        stepMetronome();
+        state.metroTimer = setInterval(stepMetronome, (60 / bpm) * 1000);
+        metroBtn.classList.add('active');
+        metroBtn.textContent = 'メトロノーム: ON';
+      }
+    });
+
+    document.getElementById('bpmInput').addEventListener('change', () => {
+      if (state.metroTimer) {
+        metroBtn.click();
+        metroBtn.click();
+      }
+    });
+
+    // =========================================================================
+    // 11. Startup Button Flow
+    // =========================================================================
+    const startBtn = document.getElementById('startBtn');
+    const loadStatus = document.getElementById('loadStatus');
+    const loadProgress = document.getElementById('loadProgress');
+
+    startBtn.addEventListener('click', async () => {
+      startBtn.disabled = true;
+      loadStatus.textContent = 'オーディオエンジン & SoundFontカタログを初期化中...';
+      try {
+        await initAudioEngine();
+        await preloadBank(state.currentBank, (done, total) => {
+          const pct = Math.round((done / total) * 100);
+          loadProgress.style.width = pct + '%';
+          loadStatus.textContent = `SoundFont 読込中... (${done} / ${total}) ${pct}%`;
+        });
+        document.getElementById('startOverlay').classList.add('hidden');
+      } catch (err) {
+        console.error(err);
+        loadStatus.textContent = 'エラー: ' + err.message;
+        startBtn.disabled = false;
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
