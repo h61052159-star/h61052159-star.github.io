@@ -108,6 +108,13 @@
       color: #fde68a;
     }
 
+    button.pill-btn.tune-btn {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+      font-weight: 700;
+    }
+
     /* Mode tabs */
     .tabs {
       display: flex;
@@ -141,7 +148,7 @@
     /* Telemetry HUD */
     .hud {
       display: grid;
-      grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+      grid-template-columns: 1.3fr 1fr 1.1fr 1.2fr;
       gap: 6px 10px;
       background: var(--panel);
       border: 1px solid var(--border);
@@ -191,7 +198,7 @@
       transition: width 0.05s linear;
     }
 
-    /* Main Stage - Maximized area */
+    /* Main Stage */
     .stage {
       position: relative;
       background: linear-gradient(180deg, #141925 0%, #0f131c 100%);
@@ -376,7 +383,7 @@
       pointer-events: none;
     }
 
-    /* Ripple effect at exact strike point */
+    /* Ripple effect */
     .ripple {
       position: absolute;
       border-radius: 50%;
@@ -462,7 +469,7 @@
       background: linear-gradient(180deg, #3a2a18, #211810);
     }
 
-    /* --- View 2 & 3: Single Large Drum (Djembe / Snare) --- */
+    /* --- View 2 & 3: Single Large Drum --- */
     .solo-wrap {
       display: flex;
       flex-direction: column;
@@ -554,7 +561,7 @@
       }
     }
 
-    /* --- View 7: World Percussion Palette (Large Circles!) --- */
+    /* --- View 7: World Percussion Palette --- */
     .palette-grid {
       width: 100%;
       display: grid;
@@ -593,7 +600,7 @@
       accent-color: var(--accent);
     }
 
-    /* Audio Unlock / Loading Overlay */
+    /* Overlays & Tuning Modal */
     .overlay {
       position: fixed;
       inset: 0;
@@ -603,19 +610,21 @@
       align-items: center;
       justify-content: center;
       z-index: 100;
-      padding: 20px;
+      padding: 16px;
+      overflow-y: auto;
     }
     .overlay.hidden { display: none; }
 
     .overlay-card {
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 24px;
+      padding: 22px;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      margin: auto;
     }
 
     .start-btn {
@@ -659,6 +668,73 @@
     .status-text.error {
       color: #fda4af;
     }
+
+    /* Tuning Modal Specifics */
+    .tune-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .tune-pad {
+      border-radius: 14px;
+      padding: 14px 10px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 2px dashed var(--border);
+      background: var(--panel-2);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+    .tune-pad.min-pad { border-color: rgba(52, 211, 153, 0.55); }
+    .tune-pad.max-pad { border-color: rgba(251, 113, 133, 0.55); }
+    .tune-pad.test-pad {
+      grid-column: 1 / 3;
+      min-height: 76px;
+      border-style: solid;
+      border-color: rgba(245, 158, 11, 0.65);
+      background: linear-gradient(180deg, #27221b, #1a1816);
+    }
+    .tune-val {
+      font-size: 0.95rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+    }
+    .tune-samples {
+      font-size: 0.68rem;
+      color: var(--muted);
+      min-height: 1em;
+    }
+    .live-accel-box {
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 10px;
+      text-align: left;
+      font-size: 0.76rem;
+    }
+    .accel-bar-wrap {
+      position: relative;
+      height: 10px;
+      background: #1a2130;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .accel-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--coral));
+      transition: width 0.04s linear;
+    }
   </style>
 </head>
 <body>
@@ -669,11 +745,65 @@
       <h2 style="margin: 0 0 8px;">SoundFont Percussion Studio</h2>
       <p style="margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.55;">
         WebAudioFont（実在する <code>.sf2</code> SoundFont 音源）を読み込みます。<br>
-        大型パッド・感圧タッチ・叩く位置・マルチタッチ・キーボード対応。
+        初期強弱は <strong>加速度センサー</strong> に設定されています（後でチューニング可能）。
       </p>
       <div class="progress-bar"><div class="progress-fill" id="loadProgress"></div></div>
-      <div class="status-text" id="loadStatus">起動準備中... ボタンを押すと音源を初期化します</div>
+      <div class="status-text" id="loadStatus">起動準備中... ボタンを押すと音源＆センサーを初期化します</div>
       <button class="start-btn" id="startBtn">サウンドフォントを読み込んで開始</button>
+    </div>
+  </div>
+
+  <!-- Acceleration Calibration Modal -->
+  <div class="overlay hidden" id="tuningModal">
+    <div class="overlay-card" style="text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 style="margin:0;font-size:1.08rem;">🎛️ 加速度センサー・チューニング</h3>
+        <button class="pill-btn" id="closeTuningBtn">閉じる</button>
+      </div>
+      <p style="margin:6px 0 0;font-size:0.78rem;color:var(--muted);line-height:1.45;">
+        下の2つの枠をそれぞれ <strong>1〜3回ずつ</strong> 叩くと、最小〜最大の衝撃レンジを自動で割り出します。
+      </p>
+
+      <div class="live-accel-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>現在の振動検出: <strong id="tuneLiveVal">0.00</strong> m/s²</span>
+          <span id="tuneSensorState" style="color:var(--emerald);font-weight:700;">待機中</span>
+        </div>
+        <div class="accel-bar-wrap"><div class="accel-bar-fill" id="tuneLiveBar"></div></div>
+        <div style="margin-top:6px;display:flex;justify-content:space-between;color:var(--muted);font-size:0.72rem;">
+          <span>現在の設定レンジ: Min <strong id="tuneCurMin" style="color:var(--emerald);">0.35</strong></span>
+          <span>〜 Max <strong id="tuneCurMax" style="color:var(--coral);">6.50</strong> m/s²</span>
+        </div>
+      </div>
+
+      <div class="tune-grid">
+        <div class="pad-surface tune-pad min-pad" id="tuneMinPad">
+          <span style="font-weight:800;color:var(--emerald);font-size:0.9rem;">① 最小タップ</span>
+          <span style="font-size:0.72rem;color:var(--muted);text-align:center;">いちばん弱く叩く</span>
+          <span class="tune-val" id="tuneMinDisplay">未測定</span>
+          <span class="tune-samples" id="tuneMinSamples">タップで計測</span>
+        </div>
+
+        <div class="pad-surface tune-pad max-pad" id="tuneMaxPad">
+          <span style="font-weight:800;color:var(--coral);font-size:0.9rem;">② 最大タップ</span>
+          <span style="font-size:0.72rem;color:var(--muted);text-align:center;">いちばん強く叩く</span>
+          <span class="tune-val" id="tuneMaxDisplay">未測定</span>
+          <span class="tune-samples" id="tuneMaxSamples">タップで計測</span>
+        </div>
+
+        <div class="pad-surface tune-pad test-pad" id="tuneTestPad">
+          <span style="font-weight:800;color:#fde68a;font-size:0.92rem;">③ 試し叩きテスト（スネア発音）</span>
+          <span class="tune-val" id="tuneTestResult" style="font-size:0.8rem;">ここを強弱をつけて叩いて確認できます</span>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:space-between;align-items:center;">
+        <div style="display:flex;gap:6px;">
+          <button class="pill-btn" id="tuneResetBtn">測定リセット</button>
+          <button class="pill-btn" id="tunePermRetryBtn" style="display:none;">振動許可をリクエスト</button>
+        </div>
+        <button class="pill-btn active" id="tuneDoneBtn" style="padding:7px 16px;font-weight:700;">完了して演奏へ</button>
+      </div>
     </div>
   </div>
 
@@ -695,20 +825,21 @@
         </label>
         <label style="font-size:0.75rem;color:var(--muted);">強弱:
           <select id="dynSelect">
+            <option value="motion" selected>振動/加速度 (Motion)</option>
             <option value="auto">Auto (感圧優先→面積)</option>
             <option value="pressure">感圧センサー (Pressure)</option>
             <option value="area">タッチ面積 (Area)</option>
-            <option value="motion">振動/加速度 (Motion)</option>
             <option value="fixed">固定 (100%)</option>
           </select>
         </label>
+        <button class="pill-btn tune-btn" id="openTuningBtn">🎛️ 加速度チューニング</button>
         <button class="pill-btn" id="motionPermBtn" title="iOS等で振動センサーを使う場合に許可します" style="display:none;">振動許可</button>
         <button class="pill-btn active" id="zoneToggleBtn">打点ガイド</button>
         <button class="pill-btn active" id="keyToggleBtn">キー表示</button>
       </div>
     </header>
 
-    <!-- Instrument Mode Tabs (Bongo & Conga cleanly separated!) -->
+    <!-- Instrument Mode Tabs -->
     <nav class="tabs" id="modeTabs">
       <button class="tab-btn active" data-view="drumkit">🥁 ドラムセット</button>
       <button class="tab-btn" data-view="djembe">🪘 ジャンベ</button>
@@ -731,7 +862,7 @@
       </div>
       <div class="hud-item">
         <span class="hud-label">センサー / 入力種別</span>
-        <span class="hud-val" id="hudSensor">自動待機</span>
+        <span class="hud-val" id="hudSensor">加速度待機中</span>
       </div>
       <div class="hud-item">
         <span class="hud-label">叩く強さ (Velocity): <span id="hudVelNum">0%</span></span>
@@ -935,7 +1066,7 @@
         </div>
       </section>
 
-      <!-- 7. World Percussion Palette (Large Circular Pads) -->
+      <!-- 7. World Percussion Palette -->
       <section class="view" id="view-palette">
         <div class="palette-grid" id="paletteGrid"></div>
       </section>
@@ -953,8 +1084,8 @@
           <input type="range" id="reverbMix" min="0" max="100" value="25" />
         </div>
         <div class="slider-group">
-          <span>感圧カーブ</span>
-          <input type="range" id="sensCurve" min="50" max="250" value="125" title="低いほど軽いタッチでも大きく鳴り、高いほど強弱差が出ます" />
+          <span>強弱カーブ</span>
+          <input type="range" id="sensCurve" min="50" max="250" value="110" title="低いほど軽い叩きでも大きく鳴り、高いほど強弱差が出ます" />
         </div>
       </div>
 
@@ -980,8 +1111,31 @@
     }
 
     // =========================================================================
-    // 1. State & Audio Routing
+    // 1. State & Saved Calibration
     // =========================================================================
+    const CAL_STORAGE_KEY = 'sf_percussion_motion_cal_v1';
+
+    function loadSavedCalibration() {
+      try {
+        const raw = localStorage.getItem(CAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.min === 'number' && typeof parsed.max === 'number' && parsed.max > parsed.min) {
+            return { min: parsed.min, max: parsed.max };
+          }
+        }
+      } catch (_) {}
+      return { min: 0.35, max: 6.50 };
+    }
+
+    function saveCalibration(minVal, maxVal) {
+      try {
+        localStorage.setItem(CAL_STORAGE_KEY, JSON.stringify({ min: minVal, max: maxVal }));
+      } catch (_) {}
+    }
+
+    const initialCal = loadSavedCalibration();
+
     const state = {
       audioCtx: null,
       player: null,
@@ -991,7 +1145,7 @@
       wetGain: null,
       convolver: null,
       currentBank: 'FluidR3_GM',
-      dynMode: 'auto',
+      dynMode: 'motion', // Default = Motion Sensor!
       hardwarePressureSeen: false,
       snappyOn: true,
       useMelodicTom: false,
@@ -1001,8 +1155,17 @@
       instCatalog: new Map(),
       activeChoke: new Map(),
       lastTouch: { force: 0, radius: 0, time: 0 },
-      motionPeak: 0,
+      // Motion sensor state
       motionListening: false,
+      motionSampleCount: 0,
+      motionBaseline: { x: 0, y: 0, z: 0, ready: false },
+      motionPrevLinear: { x: 0, y: 0, z: 0, ready: false },
+      motionBuffer: [], // [{ t, val }]
+      currentLiveAccel: 0,
+      calMin: initialCal.min,
+      calMax: initialCal.max,
+      tuneMinSamples: [],
+      tuneMaxSamples: [],
       metroTimer: null,
       metroStep: 0,
       currentView: 'drumkit'
@@ -1114,7 +1277,7 @@
         }
       }
       throw new Error(
-        'WebAudioFontPlayer.js を読み込めません。ネット接続や、ファイルアプリの簡易プレビュー（Safari/Chrome等のブラウザで開いてください）を確認してください。' +
+        'WebAudioFontPlayer.js を読み込めません。ネット接続や、Safari/Chrome等のブラウザ環境を確認してください。' +
         (lastErr ? ' [' + lastErr.message + ']' : '')
       );
     }
@@ -1189,7 +1352,7 @@
     }
 
     // =========================================================================
-    // 3. SoundFont Loading & Decoding (Concurrent limit + Fallback)
+    // 3. SoundFont Loading & Decoding
     // =========================================================================
     function decodeBase64Audio(arrayBuffer) {
       return new Promise((resolve, reject) => {
@@ -1328,7 +1491,7 @@
     }
 
     // =========================================================================
-    // 4. Audio Engine Initialization & Reverb
+    // 4. Audio Engine Initialization
     // =========================================================================
     function createImpulseResponse(ctx, duration = 1.1, decay = 2.8) {
       const length = Math.floor(ctx.sampleRate * duration);
@@ -1343,8 +1506,7 @@
       return impulse;
     }
 
-    async function initAudioEngine() {
-      await ensurePlayerScript();
+    function createAudioContextSync() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) {
         throw new Error('このブラウザ環境は Web Audio API に対応していません。Safari / Chrome 等で開いてください。');
@@ -1352,6 +1514,14 @@
       if (!state.audioCtx) {
         state.audioCtx = new AudioCtx({ latencyHint: 'interactive' });
       }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+    }
+
+    async function initAudioEngine() {
+      createAudioContextSync();
+      await ensurePlayerScript();
       if (state.audioCtx.state === 'suspended') {
         await state.audioCtx.resume();
       }
@@ -1882,7 +2052,7 @@
     }
 
     // =========================================================================
-    // 7. Pressure / Touch Area / Motion Sensor Dynamics Engine
+    // 7. High-Precision Acceleration Sensor + Calibration Engine
     // =========================================================================
     window.addEventListener('touchstart', (ev) => {
       if (ev.changedTouches && ev.changedTouches[0]) {
@@ -1896,39 +2066,117 @@
       }
     }, { passive: true, capture: true });
 
-    function enableMotionSensor() {
-      if (state.motionListening) return;
-      const attach = () => {
-        window.addEventListener('devicemotion', (e) => {
-          const acc = e.acceleration || e.accelerationIncludingGravity;
-          if (!acc) return;
-          const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
-          const norm = e.acceleration ? Math.min(1, mag / 18) : Math.min(1, Math.abs(mag - 9.81) / 16);
-          if (norm > state.motionPeak) state.motionPeak = norm;
-          else state.motionPeak = state.motionPeak * 0.85 + norm * 0.15;
-        });
-        state.motionListening = true;
-      };
-      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-        const permBtn = document.getElementById('motionPermBtn');
-        permBtn.style.display = 'inline-block';
-        permBtn.onclick = async () => {
-          try {
-            const res = await DeviceMotionEvent.requestPermission();
-            if (res === 'granted') {
-              attach();
-              permBtn.textContent = '振動センサー: 有効';
-              permBtn.classList.add('active');
-            }
-          } catch (err) { console.warn(err); }
-        };
-      } else if (typeof DeviceMotionEvent !== 'undefined') {
-        attach();
+    function onDeviceMotion(e) {
+      const lin = e.acceleration;
+      const hasLinear = lin && typeof lin.x === 'number' && lin.x !== null;
+      let val = 0;
+
+      if (hasLinear) {
+        const mag = Math.hypot(lin.x || 0, lin.y || 0, lin.z || 0);
+        let jerk = 0;
+        if (state.motionPrevLinear.ready) {
+          jerk = Math.hypot(
+            (lin.x || 0) - state.motionPrevLinear.x,
+            (lin.y || 0) - state.motionPrevLinear.y,
+            (lin.z || 0) - state.motionPrevLinear.z
+          );
+        }
+        state.motionPrevLinear = { x: lin.x || 0, y: lin.y || 0, z: lin.z || 0, ready: true };
+        val = Math.max(mag, jerk * 0.75);
+      } else {
+        const acc = e.accelerationIncludingGravity;
+        if (!acc || typeof acc.x !== 'number' || acc.x === null) return;
+        const x = acc.x || 0, y = acc.y || 0, z = acc.z || 0;
+        if (!state.motionBaseline.ready) {
+          state.motionBaseline = { x, y, z, ready: true };
+          val = 0;
+        } else {
+          const dx = x - state.motionBaseline.x;
+          const dy = y - state.motionBaseline.y;
+          const dz = z - state.motionBaseline.z;
+          val = Math.hypot(dx, dy, dz);
+          // Adaptive high-pass: track resting gravity fast, freeze tracking during impact spike!
+          const alpha = val > 0.9 ? 0.02 : 0.20;
+          state.motionBaseline.x += dx * alpha;
+          state.motionBaseline.y += dy * alpha;
+          state.motionBaseline.z += dz * alpha;
+        }
+      }
+
+      const now = performance.now();
+      state.motionSampleCount++;
+      state.currentLiveAccel = val;
+      state.motionBuffer.push({ t: now, val });
+      const cutoff = now - 300;
+      while (state.motionBuffer.length > 0 && state.motionBuffer[0].t < cutoff) {
+        state.motionBuffer.shift();
+      }
+
+      const modal = document.getElementById('tuningModal');
+      if (modal && !modal.classList.contains('hidden')) {
+        document.getElementById('tuneLiveVal').textContent = val.toFixed(2);
+        const pct = Math.min(100, (val / Math.max(8, state.calMax * 1.25)) * 100);
+        document.getElementById('tuneLiveBar').style.width = pct + '%';
+        document.getElementById('tuneSensorState').textContent = '受信中 (OK)';
+        document.getElementById('tuneSensorState').style.color = 'var(--emerald)';
       }
     }
-    enableMotionSensor();
 
-    function computeVelocity(e) {
+    function attachMotionListener() {
+      if (state.motionListening) return;
+      window.addEventListener('devicemotion', onDeviceMotion);
+      state.motionListening = true;
+    }
+
+    function requestMotionPermissionSync() {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        document.getElementById('motionPermBtn').style.display = 'inline-block';
+        document.getElementById('tunePermRetryBtn').style.display = 'inline-block';
+        return DeviceMotionEvent.requestPermission().then((res) => {
+          if (res === 'granted') {
+            attachMotionListener();
+            const btn = document.getElementById('motionPermBtn');
+            btn.textContent = '振動センサー: 有効';
+            btn.classList.add('active');
+            return true;
+          }
+          return false;
+        }).catch(() => false);
+      } else if (typeof DeviceMotionEvent !== 'undefined') {
+        attachMotionListener();
+        return Promise.resolve(true);
+      }
+      return Promise.resolve(false);
+    }
+
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
+      attachMotionListener();
+    } else if (typeof DeviceMotionEvent !== 'undefined') {
+      document.getElementById('motionPermBtn').style.display = 'inline-block';
+      document.getElementById('tunePermRetryBtn').style.display = 'inline-block';
+      document.getElementById('motionPermBtn').addEventListener('click', requestMotionPermissionSync);
+      document.getElementById('tunePermRetryBtn').addEventListener('click', requestMotionPermissionSync);
+    }
+
+    function getPeakAccelInWindow(startT, endT) {
+      let maxV = 0;
+      for (let i = state.motionBuffer.length - 1; i >= 0; i--) {
+        const s = state.motionBuffer[i];
+        if (s.t < startT) break;
+        if (s.t <= endT && s.val > maxV) maxV = s.val;
+      }
+      return maxV;
+    }
+
+    function accelToVelocity(peakAccel) {
+      const curveExp = parseInt(document.getElementById('sensCurve').value, 10) / 100;
+      const span = Math.max(0.15, state.calMax - state.calMin);
+      const norm = Math.max(0, Math.min(1, (peakAccel - state.calMin) / span));
+      const curved = Math.pow(norm, curveExp);
+      return Math.max(0.14, Math.min(1.08, 0.14 + 0.90 * curved));
+    }
+
+    function computeNonMotionVelocity(e) {
       const mode = state.dynMode;
       const curveExp = parseInt(document.getElementById('sensCurve').value, 10) / 100;
       let raw = 0.85;
@@ -1951,10 +2199,6 @@
         const p = (pointerP > 0 && pointerP !== 0.5) ? pointerP : (touchForce > 0 ? touchForce : pointerP);
         raw = Math.max(0.08, Math.min(1.0, p));
         sensorText = `Hardware Pressure (${p.toFixed(2)})`;
-      } else if (mode === 'motion') {
-        const m = Math.max(0.18, Math.min(1.0, state.motionPeak * 1.25 + 0.18));
-        raw = m;
-        sensorText = `Motion Sensor (${m.toFixed(2)})`;
       } else if (mode === 'area' || (mode === 'auto' && e.pointerType === 'touch')) {
         const w = e.width || (recentTouch ? recentTouch.radius * 2 : 24);
         const h = e.height || (recentTouch ? recentTouch.radius * 2 : 24);
@@ -1976,7 +2220,7 @@
     }
 
     // =========================================================================
-    // 8. Visual Strike Feedback
+    // 8. Visual Strike Feedback & Smart Motion Latch
     // =========================================================================
     function showStrikeEffects(el, localX, localY, r, velocity, info) {
       const scale = 1 - Math.min(0.08, velocity * 0.065);
@@ -2011,12 +2255,19 @@
       document.getElementById('hudVelBar').style.width = pct + '%';
     }
 
+    function executePadStrike(pad, instKey, localX, localY, r, angle, velocity, sensorText) {
+      document.getElementById('hudSensor').textContent = sensorText;
+      const info = strikeInstrument(instKey, r, angle, velocity);
+      showStrikeEffects(pad, localX, localY, r, velocity, info);
+    }
+
     function bindPadEvents() {
-      const pads = document.querySelectorAll('.pad-surface');
+      const pads = document.querySelectorAll('.pad-surface[data-inst]');
       pads.forEach(pad => {
         pad.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           if (!state.audioCtx) return;
+
           const rect = pad.getBoundingClientRect();
           const localX = e.clientX - rect.left;
           const localY = e.clientY - rect.top;
@@ -2027,12 +2278,30 @@
           const dy = localY - cy;
           const r = Math.min(1.0, Math.hypot(dx, dy) / Math.max(1, radius));
           const angle = Math.atan2(dy, dx);
+          const instKey = pad.dataset.inst;
 
-          const { velocity, sensorText } = computeVelocity(e);
-          document.getElementById('hudSensor').textContent = sensorText;
-
-          const info = strikeInstrument(pad.dataset.inst, r, angle, velocity);
-          showStrikeEffects(pad, localX, localY, r, velocity, info);
+          if (state.dynMode === 'motion') {
+            if (state.motionSampleCount === 0) {
+              const fbVel = e.pointerType === 'mouse' ? 0.85 : 0.72;
+              executePadStrike(pad, instKey, localX, localY, r, angle, fbVel, 'Motion (未検出→標準)');
+              return;
+            }
+            const t0 = performance.now();
+            const prePeak = getPeakAccelInWindow(t0 - 80, t0);
+            if (prePeak >= state.calMin * 0.85) {
+              const vel = accelToVelocity(prePeak);
+              executePadStrike(pad, instKey, localX, localY, r, angle, vel, `Motion (${prePeak.toFixed(2)} m/s²)`);
+            } else {
+              setTimeout(() => {
+                const postPeak = getPeakAccelInWindow(t0 - 80, performance.now());
+                const vel = accelToVelocity(postPeak);
+                executePadStrike(pad, instKey, localX, localY, r, angle, vel, `Motion (${postPeak.toFixed(2)} m/s²)`);
+              }, 16);
+            }
+          } else {
+            const { velocity, sensorText } = computeNonMotionVelocity(e);
+            executePadStrike(pad, instKey, localX, localY, r, angle, velocity, sensorText);
+          }
         });
 
         pad.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2041,7 +2310,139 @@
     bindPadEvents();
 
     // =========================================================================
-    // 9. Keyboard Mapping
+    // 9. Acceleration Tuning Modal Logic (Min Tap & Max Tap Auto Calibration)
+    // =========================================================================
+    const tuningModal = document.getElementById('tuningModal');
+
+    function updateTuningLabels() {
+      document.getElementById('tuneCurMin').textContent = state.calMin.toFixed(2);
+      document.getElementById('tuneCurMax').textContent = state.calMax.toFixed(2);
+      if (state.tuneMinSamples.length > 0) {
+        const avgMin = state.tuneMinSamples.reduce((a, b) => a + b, 0) / state.tuneMinSamples.length;
+        document.getElementById('tuneMinDisplay').textContent = avgMin.toFixed(2) + ' m/s²';
+        document.getElementById('tuneMinSamples').textContent =
+          '計測: ' + state.tuneMinSamples.map(v => v.toFixed(2)).join(', ');
+      } else {
+        document.getElementById('tuneMinDisplay').textContent = state.calMin.toFixed(2) + ' (現在値)';
+        document.getElementById('tuneMinSamples').textContent = 'タップで計測';
+      }
+      if (state.tuneMaxSamples.length > 0) {
+        const avgMax = state.tuneMaxSamples.reduce((a, b) => a + b, 0) / state.tuneMaxSamples.length;
+        document.getElementById('tuneMaxDisplay').textContent = avgMax.toFixed(2) + ' m/s²';
+        document.getElementById('tuneMaxSamples').textContent =
+          '計測: ' + state.tuneMaxSamples.map(v => v.toFixed(2)).join(', ');
+      } else {
+        document.getElementById('tuneMaxDisplay').textContent = state.calMax.toFixed(2) + ' (現在値)';
+        document.getElementById('tuneMaxSamples').textContent = 'タップで計測';
+      }
+    }
+
+    function recalibrateFromSamples() {
+      if (state.tuneMinSamples.length > 0) {
+        const avgMin = state.tuneMinSamples.reduce((a, b) => a + b, 0) / state.tuneMinSamples.length;
+        state.calMin = Math.max(0.03, avgMin * 0.95);
+      }
+      if (state.tuneMaxSamples.length > 0) {
+        const avgMax = state.tuneMaxSamples.reduce((a, b) => a + b, 0) / state.tuneMaxSamples.length;
+        state.calMax = Math.max(state.calMin + 0.20, avgMax * 0.96);
+      }
+      if (state.calMax <= state.calMin + 0.15) {
+        state.calMax = state.calMin + 0.25;
+      }
+      saveCalibration(state.calMin, state.calMax);
+      updateTuningLabels();
+    }
+
+    function captureCalibrationTap(kind, padEl) {
+      if (state.motionSampleCount === 0) {
+        document.getElementById('tuneSensorState').textContent = 'センサー未受信 (スマホ実機/振動許可が必要)';
+        document.getElementById('tuneSensorState').style.color = 'var(--coral)';
+        return;
+      }
+      const t0 = performance.now();
+      if (typeof padEl.animate === 'function') {
+        padEl.animate([{ transform: 'scale(0.96)' }, { transform: 'scale(1)' }], { duration: 150 });
+      }
+      const dispId = kind === 'min' ? 'tuneMinDisplay' : 'tuneMaxDisplay';
+      document.getElementById(dispId).textContent = '計測中...';
+
+      setTimeout(() => {
+        const peak = getPeakAccelInWindow(t0 - 80, performance.now());
+        if (kind === 'min') {
+          state.tuneMinSamples.push(peak);
+          if (state.tuneMinSamples.length > 4) state.tuneMinSamples.shift();
+          playSFVoice({ midiOrProg: 38, velocity: 0.22, filterCutoff: 6000, maxDuration: 0.5 });
+        } else {
+          state.tuneMaxSamples.push(peak);
+          if (state.tuneMaxSamples.length > 4) state.tuneMaxSamples.shift();
+          playSFVoice({ midiOrProg: 38, velocity: 0.95, filterCutoff: 18000, maxDuration: 0.8 });
+        }
+        recalibrateFromSamples();
+      }, 105);
+    }
+
+    document.getElementById('openTuningBtn').addEventListener('click', () => {
+      updateTuningLabels();
+      if (state.motionSampleCount === 0) {
+        document.getElementById('tuneSensorState').textContent = '未検出 / 叩いて確認または許可';
+        document.getElementById('tuneSensorState').style.color = 'var(--accent)';
+      }
+      tuningModal.classList.remove('hidden');
+    });
+
+    document.getElementById('closeTuningBtn').addEventListener('click', () => {
+      tuningModal.classList.add('hidden');
+    });
+
+    document.getElementById('tuneDoneBtn').addEventListener('click', () => {
+      state.dynMode = 'motion';
+      document.getElementById('dynSelect').value = 'motion';
+      tuningModal.classList.add('hidden');
+    });
+
+    document.getElementById('tuneResetBtn').addEventListener('click', () => {
+      state.tuneMinSamples = [];
+      state.tuneMaxSamples = [];
+      state.calMin = 0.35;
+      state.calMax = 6.50;
+      saveCalibration(state.calMin, state.calMax);
+      updateTuningLabels();
+    });
+
+    document.getElementById('tuneMinPad').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      captureCalibrationTap('min', e.currentTarget);
+    });
+
+    document.getElementById('tuneMaxPad').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      captureCalibrationTap('max', e.currentTarget);
+    });
+
+    document.getElementById('tuneTestPad').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const pad = e.currentTarget;
+      const t0 = performance.now();
+      const fireTest = () => {
+        const peak = state.motionSampleCount > 0 ? getPeakAccelInWindow(t0 - 80, performance.now()) : 2.5;
+        const vel = state.motionSampleCount > 0 ? accelToVelocity(peak) : 0.8;
+        playSFVoice({ midiOrProg: 38, velocity: vel, filterCutoff: 17000, pitchDropCents: 45, maxDuration: 1.0 });
+        const pct = Math.round(Math.min(100, vel * 100));
+        document.getElementById('tuneTestResult').textContent =
+          `検出: ${peak.toFixed(2)} m/s² → 割り出し強さ: ${pct}%`;
+        if (typeof pad.animate === 'function') {
+          pad.animate([{ transform: 'scale(0.97)' }, { transform: 'scale(1)' }], { duration: 120 });
+        }
+      };
+      if (state.motionSampleCount > 0 && getPeakAccelInWindow(t0 - 80, t0) < state.calMin * 0.85) {
+        setTimeout(fireTest, 16);
+      } else {
+        fireTest();
+      }
+    });
+
+    // =========================================================================
+    // 10. Keyboard Mapping
     // =========================================================================
     const KEY_MAPS = {
       drumkit: {
@@ -2153,7 +2554,7 @@
     });
 
     // =========================================================================
-    // 10. UI Controls, Tabs, Bank Switcher & Metronome
+    // 11. UI Controls, Tabs, Bank Switcher & Metronome
     // =========================================================================
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2177,6 +2578,9 @@
 
     document.getElementById('dynSelect').addEventListener('change', (e) => {
       state.dynMode = e.target.value;
+      if (state.dynMode === 'motion') {
+        requestMotionPermissionSync();
+      }
     });
 
     document.getElementById('zoneToggleBtn').addEventListener('click', (e) => {
@@ -2250,7 +2654,7 @@
     });
 
     // =========================================================================
-    // 11. Startup Button Flow & Error Diagnostics
+    // 12. Startup Button Flow (Preserving iOS gesture context!)
     // =========================================================================
     const startBtn = document.getElementById('startBtn');
     const loadStatus = document.getElementById('loadStatus');
@@ -2259,8 +2663,22 @@
     startBtn.addEventListener('click', async () => {
       startBtn.disabled = true;
       loadStatus.classList.remove('error');
-      loadStatus.textContent = 'オーディオエンジン & SoundFontカタログを初期化中...';
+      loadStatus.textContent = 'オーディオ & 振動センサーを初期化中...';
+
+      // Call BEFORE any await to preserve iOS Safari user-gesture permission!
+      const motionPermProm = requestMotionPermissionSync();
       try {
+        createAudioContextSync();
+      } catch (err) {
+        loadStatus.classList.add('error');
+        loadStatus.textContent = 'エラー (' + (err.name || 'Error') + '): ' + err.message;
+        startBtn.textContent = '再試行する';
+        startBtn.disabled = false;
+        return;
+      }
+
+      try {
+        await motionPermProm;
         await initAudioEngine();
         await preloadBank(state.currentBank, (done, total) => {
           const pct = Math.round((done / total) * 100);
