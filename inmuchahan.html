@@ -1,0 +1,1842 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>精密造形 3D/VR チャーハンシミュレーター</title>
+<style>
+  :root {
+    --bg: #12100e;
+    --panel: rgba(26, 23, 20, 0.96);
+    --border: #3a322b;
+    --accent: #e87a24;
+    --text: #f3ece4;
+    --muted: #a69b8f;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    height: 100%; width: 100%; overflow: hidden; overscroll-behavior: none;
+  }
+  body { display: flex; flex-direction: column; }
+  header {
+    background: #1a1714; border-bottom: 1px solid var(--border);
+    padding: 6px 12px; display: flex; align-items: center;
+    justify-content: space-between; gap: 8px; z-index: 10; flex-shrink: 0;
+  }
+  header h1 { margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .badge {
+    background: linear-gradient(135deg, #ff922b, #e8590c);
+    color: #fff; font-size: 0.65rem; font-weight: bold; padding: 2px 6px; border-radius: 4px;
+  }
+  .badge.vr { background: linear-gradient(135deg, #339af0, #5f3dc4); }
+  .header-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .layout { display: grid; grid-template-columns: 290px 1fr 250px; flex: 1; overflow: hidden; position: relative; }
+  .sidebar {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; z-index: 5;
+  }
+  .sidebar.right { border-right: none; border-left: 1px solid var(--border); }
+  .section { background: #151311; border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
+  .section-title { font-size: 0.74rem; color: var(--muted); margin: 0 0 7px 0; font-weight: bold; display: flex; justify-content: space-between; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #2b2621; color: var(--text); border: 1px solid #443c34;
+    border-radius: 6px; padding: 7px 8px; font-size: 0.76rem; cursor: pointer;
+    transition: transform 0.1s, background 0.12s; touch-action: manipulation;
+  }
+  button:hover { background: #3b332c; }
+  button:active { transform: scale(0.95); }
+  button.active { background: var(--accent); color: #111; border-color: #ffb36b; font-weight: bold; }
+  button.primary { background: linear-gradient(135deg, #f76707, #d9480f); color: #fff; border: none; font-weight: bold; }
+  button.vr-btn { background: linear-gradient(135deg, #228be6, #6741d9); color: #fff; border: none; font-weight: bold; }
+  button.danger { background: #592020; border-color: #823232; }
+
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0d0c0b; }
+  #glContainer { width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  .hud-top {
+    position: absolute; top: 8px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; pointer-events: none; font-size: 0.72rem; gap: 6px;
+  }
+  .pill {
+    background: rgba(14, 12, 10, 0.78); border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(5px); padding: 5px 9px; border-radius: 7px; display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .action-bar {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; background: rgba(18, 15, 13, 0.88);
+    padding: 7px 10px; border-radius: 12px; border: 1px solid var(--border);
+    backdrop-filter: blur(6px); white-space: nowrap; max-width: 96%; overflow-x: auto;
+  }
+  .action-bar button { padding: 8px 11px; font-size: 0.78rem; }
+
+  .slider-row { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); height: 22px; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 3px; }
+  .bar-bg { height: 6px; background: #0c0b09; border-radius: 4px; overflow: hidden; margin-bottom: 7px; border: 1px solid #2e2924; }
+  .bar-fill { height: 100%; width: 0%; transition: width 0.18s; }
+  .help-text { font-size: 0.72rem; color: var(--muted); line-height: 1.45; }
+
+  #platePanel {
+    display: none; position: absolute; top: 48px; right: 10px; width: 265px;
+    max-height: calc(100% - 60px); overflow-y: auto;
+    background: rgba(24, 21, 18, 0.94); border: 1px solid #524538;
+    border-radius: 12px; padding: 12px; backdrop-filter: blur(8px); z-index: 15;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+  }
+  #platePanel.show { display: block; }
+  .score-box { text-align: center; background: #12100e; padding: 8px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px; }
+  .score-num { font-size: 1.9rem; font-weight: bold; color: #ffb03b; line-height: 1.1; }
+
+  .mobile-tabs {
+    display: none; background: #181512; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; flex-shrink: 0;
+  }
+  .mobile-tabs button { padding: 8px 4px; font-size: 0.74rem; }
+  .mobile-only { display: none; }
+  #cdnError { display: none; position: absolute; inset: 0; background: #1a1714; color: #fff; padding: 40px; text-align: center; z-index: 99; }
+
+  @media (max-width: 900px) {
+    header h1 { font-size: 0.84rem; }
+    .badge { display: none; }
+    .header-controls button { padding: 5px 7px; font-size: 0.7rem; }
+    .layout { display: flex; flex-direction: column; height: 100%; }
+    .viewport { height: 48vh; min-height: 240px; flex-shrink: 0; order: 1; }
+    .mobile-tabs { display: grid; order: 2; }
+    .mobile-only { display: inline-flex; }
+    .desktop-only { display: none !important; }
+    .sidebar, .sidebar.right {
+      order: 3; flex: 1; border: none; padding: 8px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: none;
+    }
+    .sidebar.mobile-show { display: flex; }
+    .section { display: none; }
+    .section.mobile-active { display: block; }
+    button { padding: 10px 8px; font-size: 0.8rem; }
+    .action-bar { bottom: 6px; padding: 5px 7px; gap: 5px; }
+    .action-bar button { padding: 7px 9px; font-size: 0.74rem; }
+    #platePanel { top: 42px; right: 6px; left: 6px; width: auto; max-height: calc(100% - 50px); }
+  }
+</style>
+</head>
+<body>
+
+<div id="cdnError">
+  <h2>⚠️ 3Dライブラリ (Three.js) の読み込みに失敗しました</h2>
+  <p>インターネット接続を確認してページを再読み込みしてください。</p>
+</div>
+
+<header>
+  <h1>🍳 精密造形 3Dチャーハン <span class="badge">CAD形重視モデル</span> <span class="badge vr">VR対応</span></h1>
+  <div class="header-controls">
+    <button id="btnVR" class="vr-btn" onclick="enterVR()">🥽 VR</button>
+    <button id="btnAudio" onclick="toggleAudio()">🔇 音</button>
+    <button onclick="resetCamera()">🎥 視点</button>
+    <button onclick="quickPrep()">⚡ 定番</button>
+    <button class="danger" onclick="resetSim()">🔄 洗う</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar mobile-show" id="leftSidebar">
+    <div class="section mobile-active" data-tab="tools">
+      <div class="section-title">🔥 コンロ火力 <span id="heatLabel">強火</span></div>
+      <div class="slider-row">
+        <span>消火</span>
+        <input type="range" id="heatSlider" min="0" max="100" value="75">
+        <span>強火</span>
+      </div>
+    </div>
+
+    <div class="section mobile-active" data-tab="tools">
+      <div class="section-title">🍳 鍋の種類（構造と形が激変）</div>
+      <div class="grid-2" id="panBtns">
+        <button class="active" onclick="selectPan('beijing', this)">鉄・北京鍋</button>
+        <button onclick="selectPan('canton', this)">鉄・広東鍋</button>
+        <button onclick="selectPan('teflon', this)">テフロン平鍋</button>
+        <button onclick="selectPan('skillet', this)">鉄スキレット</button>
+      </div>
+      <div class="section-title" style="margin-top:8px;">🥄 かき混ぜ器具</div>
+      <div class="grid-2" id="toolBtns">
+        <button class="active" onclick="selectTool('ladle', this)">中華お玉</button>
+        <button onclick="selectTool('spatula', this)">木べら</button>
+        <button onclick="selectTool('turner', this)">穴あきターナー</button>
+        <button onclick="selectTool('chopsticks', this)">八角菜箸</button>
+      </div>
+    </div>
+
+    <div class="section" data-tab="food">
+      <div class="section-title">🍚 主食・基本（精密形状粒子）</div>
+      <div class="grid-2">
+        <button onclick="addRice(220, false)">🍚 白ご飯(1人前)</button>
+        <button onclick="addRice(100, true)">❄️ 冷やご飯</button>
+        <button onclick="addEgg()">🥚 溶き卵(1個)</button>
+        <button onclick="addNegi(55)">🥬 中空刻みネギ</button>
+      </div>
+    </div>
+
+    <div class="section" data-tab="food">
+      <div class="section-title">🍤 アレンジ具材</div>
+      <div class="grid-2">
+        <button onclick="addChashu(26)">🍖 焼豚角切り</button>
+        <button onclick="addShrimp(10)">🍤 尾付きエビ</button>
+        <button onclick="addVeg('lettuce', 28)">🥗 縮れレタス</button>
+        <button onclick="addVeg('kimchi', 32)">🌶️ キムチ</button>
+        <button onclick="addVeg('corn', 40)">🌽 コーン</button>
+        <button onclick="addVeg('garlic', 26)">🧄 ニンニク</button>
+      </div>
+    </div>
+
+    <div class="section" data-tab="seasoning">
+      <div class="section-title">🧂 油・調味料</div>
+      <div class="grid-2">
+        <button onclick="addOil(38, 'salad')">🫗 サラダ油</button>
+        <button onclick="addOil(34, 'lard')">🧈 ラード</button>
+        <button onclick="addOil(28, 'sesame')">🌰 ごま油</button>
+        <button onclick="addSeasoning('salt')">🧂 塩・胡椒</button>
+        <button onclick="addSeasoning('soy')">🥢 鍋肌醤油</button>
+        <button onclick="addSeasoning('umami')">✨ うま味調味料</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="viewport">
+    <div class="hud-top">
+      <div class="pill">
+        <span>粒: <strong id="hudCount">0</strong></span>
+        <span>鍋: <strong id="hudPanTemp">25℃</strong></span>
+        <span>米: <strong id="hudFoodTemp">25℃</strong></span>
+      </div>
+      <div class="pill">
+        <span>こぼれ: <strong id="hudSpilled">0</strong></span>
+      </div>
+    </div>
+
+    <div id="glContainer"></div>
+
+    <div id="platePanel">
+      <div class="score-box">
+        <div style="font-size:0.7rem; color:var(--muted);">町中華マイスター評価</div>
+        <div class="score-num" id="finalScore">0点</div>
+        <div id="finalRank" style="font-size:0.84rem; font-weight:bold;">-</div>
+      </div>
+      <div class="section-title">🍽️ 3D食器（高台・縁・フタ付き）</div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button class="active" onclick="selectDish('octagonal', this)">🐉 八角皿</button>
+        <button onclick="selectDish('white', this)">⚪ 白丸皿</button>
+        <button onclick="selectDish('black', this)">⬛ 黒角皿</button>
+        <button onclick="selectDish('pack', this)">🥡 折箱パック</button>
+        <button onclick="selectDish('wood', this)">🥣 木製ボウル</button>
+        <button onclick="toggleSoup(this)">🍲 スープ</button>
+      </div>
+      <p id="chefComment" class="help-text" style="background:#12100e; padding:7px; border-radius:6px; border:1px solid var(--border); margin:0 0 8px 0;"></p>
+      <div class="help-text" style="margin-bottom:8px; color:#ffd43b;">
+        💡 タップで一口食べられます！右ドラッグ（2本指）で細部の形を拡大鑑賞！
+      </div>
+      <div class="grid-2">
+        <button onclick="backToCooking()">🍳 鍋に戻す</button>
+        <button class="primary" onclick="backToCooking(); resetSim();">🔄 もう一皿</button>
+      </div>
+    </div>
+
+    <div class="action-bar" id="cookActions">
+      <button id="btnTouchMode" class="mobile-only active" onclick="toggleTouchMode()">🥄 混ぜ中</button>
+      <button onclick="tossPan(1)">🔥 煽る <span class="desktop-only">[Space]</span></button>
+      <button class="desktop-only" onclick="nudgePan(-1, 0)">⬅️ [A]</button>
+      <button class="desktop-only" onclick="nudgePan(1, 0)">➡️ [D]</button>
+      <button class="primary" onclick="enterPlateMode()">🍽️ 盛り付け</button>
+    </div>
+  </main>
+
+  <div class="mobile-tabs">
+    <button class="active" onclick="switchMobileTab('tools', this)">🔥 火力/鍋</button>
+    <button onclick="switchMobileTab('food', this)">🍚 食材</button>
+    <button onclick="switchMobileTab('seasoning', this)">🧂 調味料</button>
+    <button onclick="switchMobileTab('stats', this)">📊 状態</button>
+  </div>
+
+  <aside class="sidebar right" id="rightSidebar">
+    <div class="section" data-tab="stats">
+      <div class="section-title">📊 3D物理ステータス</div>
+      <div class="stat-row"><span>パラパラ度</span><span id="valParapara">0%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barParapara" style="background:#f59f00;"></div></div>
+      <div class="stat-row"><span>黄金卵コーティング</span><span id="valEgg">0%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barEgg" style="background:#ffd43b;"></div></div>
+      <div class="stat-row"><span>香ばしさ(メイラード)</span><span id="valCook">0%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barCook" style="background:#e8590c;"></div></div>
+      <div class="stat-row"><span>焦げ率</span><span id="valBurn">0%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barBurn" style="background:#e03131;"></div></div>
+      <div class="stat-row"><span>味付けバランス</span><span id="valTaste">無味</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barTaste" style="background:#51cf66;"></div></div>
+    </div>
+
+    <div class="section" data-tab="stats">
+      <div class="section-title">📐 造形ディテール鑑賞ガイド</div>
+      <div class="help-text">
+        右ドラッグ＆ホイール拡大で各モデルの形を見てみてください：<br>
+        ・<strong>北京鍋</strong>：縁のロールエッジ、L字金具＆リベット2本、樽型木柄＋掛けフック<br>
+        ・<strong>スキレット</strong>：左右のV字注ぎ口、涙滴穴の鋳鉄柄＆補助耳<br>
+        ・<strong>コンロ</strong>：6本爪五徳、火口リング、ガス混合管、コック＆給水蛇口<br>
+        ・<strong>具材</strong>：体節＆尾扇付きエビ、中空の輪切りネギ、非対称な米粒
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.145.0/build/three.min.js"></script>
+<script>
+if (typeof THREE === 'undefined') {
+  document.getElementById('cdnError').style.display = 'block';
+  throw new Error('Three.js failed to load');
+}
+
+// ==========================================
+// 0. UI & 音響
+// ==========================================
+let touchMode = 'stir';
+function switchMobileTab(tabName, btn) {
+  document.querySelectorAll('.mobile-tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const left = document.getElementById('leftSidebar'), right = document.getElementById('rightSidebar');
+  if (tabName === 'stats') { left.classList.remove('mobile-show'); right.classList.add('mobile-show'); }
+  else { right.classList.remove('mobile-show'); left.classList.add('mobile-show'); }
+  document.querySelectorAll('.section[data-tab]').forEach(sec => sec.classList.toggle('mobile-active', sec.dataset.tab === tabName));
+}
+function toggleTouchMode() {
+  touchMode = touchMode === 'stir' ? 'orbit' : 'stir';
+  const btn = document.getElementById('btnTouchMode');
+  btn.textContent = touchMode === 'stir' ? '🥄 混ぜ中' : '🎥 視点中';
+  btn.classList.toggle('active', touchMode === 'stir');
+}
+
+const Sound = {
+  ctx: null, enabled: false, sizzleGain: null, sizzleFilter: null, burnerGain: null, lastClang: 0,
+  init() {
+    if (this.ctx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      const sSrc = this.ctx.createBufferSource(); sSrc.buffer = buf; sSrc.loop = true;
+      this.sizzleFilter = this.ctx.createBiquadFilter(); this.sizzleFilter.type = 'bandpass'; this.sizzleFilter.frequency.value = 3600; this.sizzleFilter.Q.value = 1.1;
+      this.sizzleGain = this.ctx.createGain(); this.sizzleGain.gain.value = 0;
+      sSrc.connect(this.sizzleFilter); this.sizzleFilter.connect(this.sizzleGain); this.sizzleGain.connect(this.ctx.destination); sSrc.start();
+      const bSrc = this.ctx.createBufferSource(); bSrc.buffer = buf; bSrc.loop = true;
+      const bFilt = this.ctx.createBiquadFilter(); bFilt.type = 'lowpass'; bFilt.frequency.value = 240;
+      this.burnerGain = this.ctx.createGain(); this.burnerGain.gain.value = 0;
+      bSrc.connect(bFilt); bFilt.connect(this.burnerGain); this.burnerGain.connect(this.ctx.destination); bSrc.start();
+    } catch(e) {}
+  },
+  update(heatNorm, sizzle) {
+    if (!this.enabled || !this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const t = this.ctx.currentTime;
+    this.burnerGain.gain.setTargetAtTime(heatNorm * 0.14, t, 0.08);
+    this.sizzleGain.gain.setTargetAtTime(Math.min(0.26, sizzle * 0.22), t, 0.05);
+    this.sizzleFilter.frequency.setTargetAtTime(2800 + sizzle * 2500, t, 0.1);
+  },
+  clang(str = 0.5) {
+    if (!this.enabled || !this.ctx) return;
+    const now = performance.now(); if (now - this.lastClang < 95) return; this.lastClang = now;
+    const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(880 + Math.random() * 240, t); osc.frequency.exponentialRampToValueAtTime(420, t + 0.09);
+    g.gain.setValueAtTime(Math.min(0.15, str * 0.12), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.11);
+  },
+  toss() {
+    if (!this.enabled || !this.ctx) return;
+    const t = this.ctx.currentTime, buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.16, this.ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(850, t); f.frequency.exponentialRampToValueAtTime(2100, t + 0.14);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
+    src.connect(f); f.connect(g); g.connect(this.ctx.destination); src.start(t);
+  }
+};
+function toggleAudio() {
+  Sound.init(); Sound.enabled = !Sound.enabled;
+  const btn = document.getElementById('btnAudio');
+  if (Sound.enabled) { if (Sound.ctx && Sound.ctx.state === 'suspended') Sound.ctx.resume(); btn.textContent = '🔊 音ON'; btn.classList.add('active'); }
+  else { if (Sound.burnerGain) Sound.burnerGain.gain.value = 0; if (Sound.sizzleGain) Sound.sizzleGain.gain.value = 0; btn.textContent = '🔇 音'; btn.classList.remove('active'); }
+}
+
+// ==========================================
+// 1. 補助テクスチャ & 精密CAD 3Dモデル造形 (GeoBuilder)
+// ==========================================
+const TexGen = {
+  makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; },
+  createKitchenEnvMap(renderer) {
+    const [c, ctx] = this.makeCanvas(512, 256);
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#fff2dc'); g.addColorStop(0.35, '#594a3c'); g.addColorStop(0.55, '#2b241e'); g.addColorStop(1, '#120f0c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(80, 24, 140, 22); ctx.fillRect(300, 24, 140, 22);
+    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.encoding = THREE.sRGBEncoding;
+    const pmrem = new THREE.PMREMGenerator(renderer), envTex = pmrem.fromEquirectangular(tex).texture;
+    tex.dispose(); pmrem.dispose(); return envTex;
+  },
+  createChinaDishTex() {
+    const [c, ctx] = this.makeCanvas(512, 512);
+    ctx.fillStyle = '#f6f3eb'; ctx.fillRect(0, 0, 512, 512);
+    const cx = 256, cy = 256;
+    ctx.strokeStyle = '#c92a2a'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(cx, cy, 222, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      ctx.save(); ctx.translate(cx + Math.cos(a) * 200, cy + Math.sin(a) * 200); ctx.rotate(a);
+      ctx.strokeRect(-9, -9, 18, 18); ctx.strokeRect(-4, -4, 8, 8); ctx.restore();
+    }
+    ctx.strokeStyle = '#d99b26'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 178, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 78, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(201, 42, 42, 0.72)'; ctx.font = 'bold 64px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('福', cx, cy + 4);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
+  },
+  createSteamTex() {
+    const [c, ctx] = this.makeCanvas(128, 128);
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    g.addColorStop(0, 'rgba(255,255,255,0.68)'); g.addColorStop(0.45, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  }
+};
+
+// ★形重視のプロシージャルジオメトリ工房★
+const GeoBuilder = {
+  // 1. 非対称で有機的な本物の米粒（腹が平ら、背が丸く、胚芽のくぼみ）
+  createRiceGrain() {
+    const geo = new THREE.SphereGeometry(0.155, 14, 10);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const nz = z / 0.155; // -1..1
+      // 長細い米プロポーション
+      x *= 0.68;
+      y *= 0.64;
+      z *= 1.44;
+      // 腹側(y < 0)をやや平らに、背側(y > 0)をふっくら
+      if (y < 0) y *= 0.72;
+      // 背側にわずかな丸みカーブ
+      y += (1 - nz * nz) * 0.022;
+      // 先端側(z > 0.14, y < 0)に胚芽の小さなえぐれ
+      if (nz > 0.45 && y < 0.02) {
+        y += 0.025 * (nz - 0.45);
+        x *= 0.88;
+      }
+      pos.setXYZ(i, x, y, z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  },
+
+  // 2. 節（セグメント）と開いた尾扇がある本物のむきエビ（カスタムロフト）
+  createShrimp() {
+    const segsU = 18, segsV = 10;
+    const verts = [], indices = [], uvs = [];
+    for (let i = 0; i <= segsU; i++) {
+      const u = i / segsU; // 0:頭側(太い) -> 1:尾側(細い)
+      // C字に丸まった背骨カーブ
+      const ang = -0.3 + u * Math.PI * 1.32;
+      const spineR = 0.23 - u * 0.04;
+      const cx = Math.cos(ang) * spineR;
+      const cz = Math.sin(ang) * spineR;
+      const tx = -Math.sin(ang), tz = Math.cos(ang); // 接線
+
+      // 太さプロファイル：頭太く、尾に向かって先細り＋5つの体節くびれ
+      const taper = (1 - u * 0.72) * Math.sin(Math.min(1, u * 4.5) * Math.PI * 0.5);
+      const segRidge = 1.0 + 0.16 * Math.sin(u * 5.0 * Math.PI * 2);
+      const rad = Math.max(0.015, 0.13 * taper * segRidge);
+
+      for (let j = 0; j <= segsV; j++) {
+        const v = (j / segsV) * Math.PI * 2;
+        const rLocal = rad * (1 + 0.12 * Math.cos(v)); // 少し縦長楕円断面
+        const nx = Math.cos(ang) * Math.cos(v) * rLocal;
+        const ny = Math.sin(v) * rLocal * 0.88;
+        const nz = Math.sin(ang) * Math.cos(v) * rLocal;
+        verts.push(cx + nx, ny, cz + nz);
+        uvs.push(u, j / segsV);
+      }
+    }
+    for (let i = 0; i < segsU; i++) {
+      for (let j = 0; j < segsV; j++) {
+        const a = i * (segsV + 1) + j, b = a + segsV + 1;
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    const bodyGeo = new THREE.BufferGeometry();
+    bodyGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    bodyGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    bodyGeo.setIndex(indices);
+    bodyGeo.computeVertexNormals();
+
+    // 開いた2枚の尾びれ（尾扇）を追加結合
+    const tailShape = new THREE.Shape();
+    tailShape.moveTo(0, 0);
+    tailShape.quadraticCurveTo(0.12, 0.08, 0.17, 0.02);
+    tailShape.quadraticCurveTo(0.11, -0.05, 0, 0);
+    tailShape.moveTo(0, 0);
+    tailShape.quadraticCurveTo(0.12, -0.08, 0.17, -0.02);
+    tailShape.quadraticCurveTo(0.11, 0.05, 0, 0);
+    const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.02, bevelEnabled: false });
+    // 尾の先端(u=1)へ配置
+    const endAng = -0.3 + Math.PI * 1.32;
+    const endR = 0.19;
+    tailGeo.rotateX(Math.PI / 2);
+    tailGeo.rotateY(-endAng - Math.PI * 0.45);
+    tailGeo.translate(Math.cos(endAng) * endR, 0, Math.sin(endAng) * endR);
+
+    return this.mergeGeos([bodyGeo, tailGeo]);
+  },
+
+  // 3. 中空の輪切りネギ（向こう側が透けるチューブリング）
+  createNegiRing() {
+    const outerR = 0.16, innerR = 0.095;
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, outerR, 0, Math.PI * 2, false);
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 2, curveSegments: 14 });
+    geo.rotateX(Math.PI / 2);
+    geo.translate(0, 0.045, 0);
+    return geo;
+  },
+
+  // 4. 不規則な角切りチャーシュー（面取り＆肉片の歪み）
+  createChashuChunk() {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.14, -0.11);
+    shape.lineTo(0.13, -0.13);
+    shape.lineTo(0.16, 0.10);
+    shape.lineTo(-0.11, 0.14);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 2 });
+    geo.center();
+    return geo;
+  },
+
+  // 5. 波打つちぎりレタス（フリル葉形状）
+  createLettuceLeaf() {
+    const geo = new THREE.PlaneGeometry(0.46, 0.42, 6, 6);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+      const wave = Math.sin(x * 18) * Math.cos(z * 16) * 0.045 + r * r * 0.65;
+      pos.setY(i, wave);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  },
+
+  // 6. 鋳鉄スキレット（厚み＋左右2ヶ所のV字注ぎ口ロフトメッシュ！）
+  createSkilletBody(radius, depth, flatR) {
+    const radialSegs = 14;
+    const angSegs = 64;
+    const wallThick = 0.16;
+    const verts = [], indices = [];
+
+    const profileAt = (t, ang, isOuter) => {
+      // t: 0(中心) -> 1(上端リム)
+      const baseR = t * radius;
+      // 角度が0(右)とPI(左)付近で、上端付近だけ注ぎ口(Spout)として張り出し＆凹む！
+      const dRight = Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang)));
+      const dLeft = Math.abs(Math.atan2(Math.sin(ang - Math.PI), Math.cos(ang - Math.PI)));
+      const minD = Math.min(dRight, dLeft);
+      const spoutAngFactor = Math.max(0, 1 - minD / 0.28); // 0..1
+      const spoutHeightFactor = Math.max(0, (t - 0.65) / 0.35);
+      const spout = spoutAngFactor * spoutAngFactor * spoutHeightFactor;
+
+      let r = baseR + spout * 0.44;
+      let y;
+      if (baseR <= flatR) {
+        y = 0;
+      } else {
+        const u = (baseR - flatR) / (radius - flatR);
+        y = depth * Math.pow(u, 1.35);
+      }
+      y -= spout * 0.18;
+
+      if (isOuter) {
+        // 外側は肉厚分だけ外＆下にオフセット（底面は少し厚く）
+        const slope = baseR <= flatR ? 0 : 1.5;
+        const offR = t > 0.05 ? wallThick * (0.65 + 0.35 * (1 - t)) : 0;
+        const offY = baseR <= flatR ? -wallThick * 1.15 : -wallThick * 0.65;
+        r += offR;
+        y += offY;
+      }
+      return [r * Math.cos(ang), y, r * Math.sin(ang)];
+    };
+
+    // 内面リング (0..radialSegs) + 外面リムから中心へ (radialSegs+1 .. 2*radialSegs+1)
+    const totalRings = (radialSegs + 1) * 2;
+    for (let ring = 0; ring < totalRings; ring++) {
+      const isOuter = ring > radialSegs;
+      const t = isOuter ? 1 - (ring - (radialSegs + 1)) / radialSegs : ring / radialSegs;
+      for (let seg = 0; seg <= angSegs; seg++) {
+        const ang = (seg / angSegs) * Math.PI * 2;
+        const [vx, vy, vz] = profileAt(t, ang, isOuter);
+        verts.push(vx, vy, vz);
+      }
+    }
+    for (let ring = 0; ring < totalRings - 1; ring++) {
+      for (let seg = 0; seg < angSegs; seg++) {
+        const a = ring * (angSegs + 1) + seg;
+        const b = a + (angSegs + 1);
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  },
+
+  // 7. 複数のBufferGeometryを安全に結合するヘルパー
+  mergeGeos(geos) {
+    let totalVerts = 0, totalIdx = 0;
+    const normalized = geos.map(g => {
+      const ng = g.index ? g.toNonIndexed() : g;
+      if (!ng.attributes.normal) ng.computeVertexNormals();
+      totalVerts += ng.attributes.position.count;
+      return ng;
+    });
+    const posArr = new Float32Array(totalVerts * 3);
+    const normArr = new Float32Array(totalVerts * 3);
+    let offset = 0;
+    for (const ng of normalized) {
+      posArr.set(ng.attributes.position.array, offset * 3);
+      normArr.set(ng.attributes.normal.array, offset * 3);
+      offset += ng.attributes.position.count;
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+    return merged;
+  }
+};
+
+// ==========================================
+// 2. Three.js シーン & WebXR設定
+// ==========================================
+const container = document.getElementById('glContainer');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x16120f);
+scene.fog = new THREE.FogExp2(0x16120f, 0.011);
+
+const isMobile = window.innerWidth <= 900;
+const camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.03, 120);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.xr.enabled = true;
+container.appendChild(renderer.domElement);
+
+scene.environment = TexGen.createKitchenEnvMap(renderer);
+
+const VR_SCALE = 0.036;
+const worldRoot = new THREE.Group();
+scene.add(worldRoot);
+
+const camOrbit = { theta: 0.0, phi: 0.72, radius: isMobile ? 15.0 : 13.5, target: new THREE.Vector3(0, 1.0, 0) };
+function updateCameraTransform() {
+  if (renderer.xr.isPresenting) return;
+  const sinPhi = Math.sin(camOrbit.phi);
+  camera.position.set(
+    camOrbit.target.x + camOrbit.radius * sinPhi * Math.sin(camOrbit.theta),
+    camOrbit.target.y + camOrbit.radius * Math.cos(camOrbit.phi),
+    camOrbit.target.z + camOrbit.radius * sinPhi * Math.cos(camOrbit.theta)
+  );
+  camera.lookAt(camOrbit.target);
+}
+function resetCamera() {
+  const mob = window.innerWidth <= 900;
+  camOrbit.theta = 0.0; camOrbit.phi = isPlateMode ? 0.85 : 0.72;
+  camOrbit.radius = isPlateMode ? (mob ? 13.0 : 11.5) : (mob ? 15.0 : 13.5);
+  camOrbit.target.set(0, isPlateMode ? 0.6 : 1.0, 0);
+  updateCameraTransform();
+}
+updateCameraTransform();
+window.addEventListener('resize', () => {
+  if (!container.clientWidth || !container.clientHeight) return;
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+});
+
+const hemiLight = new THREE.HemisphereLight(0xfff5e6, 0x2a2018, 0.78);
+scene.add(hemiLight);
+const mainLight = new THREE.DirectionalLight(0xfff4e0, 1.3);
+mainLight.position.set(6, 14, 8);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
+mainLight.shadow.camera.near = 0.1; mainLight.shadow.camera.far = 35;
+mainLight.shadow.camera.left = -9; mainLight.shadow.camera.right = 9; mainLight.shadow.camera.top = 9; mainLight.shadow.camera.bottom = -9;
+mainLight.target = worldRoot;
+worldRoot.add(mainLight);
+const fireLight = new THREE.PointLight(0xff6b1a, 1.6, 14);
+fireLight.position.set(0, -0.9, 0);
+worldRoot.add(fireLight);
+
+// ==========================================
+// 3. 精密造形：業務用中華コンロ
+// ==========================================
+const kitchenGroup = new THREE.Group();
+worldRoot.add(kitchenGroup);
+
+const stainlessMat = new THREE.MeshStandardMaterial({ color: 0x8b929a, metalness: 0.86, roughness: 0.28 });
+const castIronMat = new THREE.MeshStandardMaterial({ color: 0x222427, metalness: 0.55, roughness: 0.78 });
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a84f, metalness: 0.88, roughness: 0.25 });
+
+// コンロ天板（中央に丸穴あき・汁受けパン形状をLathe＋フレームで構築）
+const stoveFrame = new THREE.Mesh(new THREE.BoxGeometry(22, 1.2, 16), stainlessMat);
+stoveFrame.position.set(0, -2.5, 0); stoveFrame.receiveShadow = true;
+kitchenGroup.add(stoveFrame);
+
+// 汁受け皿（ステンレス製の丸いすり鉢）
+const dripPts = [new THREE.Vector2(1.1, -1.85), new THREE.Vector2(2.6, -1.82), new THREE.Vector2(3.6, -1.25), new THREE.Vector2(4.0, -1.25), new THREE.Vector2(4.0, -1.9)];
+const dripPan = new THREE.Mesh(new THREE.LatheGeometry(dripPts, 36), stainlessMat);
+kitchenGroup.add(dripPan);
+
+// 中華釜枠（円錐台リング）
+const kamaPts = [new THREE.Vector2(2.9, -1.25), new THREE.Vector2(3.15, -0.45), new THREE.Vector2(3.25, -0.45), new THREE.Vector2(3.35, -1.25)];
+const kamaRing = new THREE.Mesh(new THREE.LatheGeometry(kamaPts, 36), castIronMat);
+kitchenGroup.add(kamaRing);
+
+// 6本爪の立体鋳鉄五徳（先が鍋底カーブに沿うフック型）
+const clawShape = new THREE.Shape();
+clawShape.moveTo(1.6, -1.25);
+clawShape.lineTo(3.1, -1.25);
+clawShape.lineTo(3.1, -0.42);
+clawShape.lineTo(2.75, -0.35);
+clawShape.quadraticCurveTo(2.2, -0.42, 1.75, -0.58);
+clawShape.lineTo(1.65, -0.75);
+clawShape.quadraticCurveTo(2.05, -0.68, 2.35, -0.82);
+clawShape.closePath();
+const clawGeo = new THREE.ExtrudeGeometry(clawShape, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02 });
+clawGeo.translate(0, 0, -0.12);
+for (let i = 0; i < 6; i++) {
+  const claw = new THREE.Mesh(clawGeo, castIronMat);
+  claw.rotation.y = (i * Math.PI) / 3;
+  claw.castShadow = true;
+  kitchenGroup.add(claw);
+}
+
+// 業務用イモノバーナーヘッド（外輪＋内輪＋ガスノズル突起＋混合管）
+const burnerHead = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.65, 0.35, 24), castIronMat);
+burnerHead.position.y = -1.62;
+kitchenGroup.add(burnerHead);
+const burnerCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.42, 16), castIronMat);
+burnerCenter.position.y = -1.55;
+kitchenGroup.add(burnerCenter);
+// バーナーの火口突起群
+for (let i = 0; i < 16; i++) {
+  const a = (i / 16) * Math.PI * 2;
+  const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.16, 6), castIronMat);
+  noz.position.set(Math.cos(a) * 1.32, -1.42, Math.sin(a) * 1.32);
+  kitchenGroup.add(noz);
+}
+// 手前に伸びるベンチュリー混合管
+const mixPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 5.2, 12), castIronMat);
+mixPipe.rotation.x = Math.PI / 2; mixPipe.position.set(0, -1.65, 3.6);
+kitchenGroup.add(mixPipe);
+
+// 手前前面のガスコック＆点火ハンドル（真鍮製バルブ＋操作レバー）
+const valveBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.7), brassMat);
+valveBody.position.set(3.2, -2.35, 8.2);
+kitchenGroup.add(valveBody);
+const valveDial = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.25, 16), castIronMat);
+valveDial.rotation.x = Math.PI / 2; valveDial.position.set(3.2, -2.35, 8.65);
+kitchenGroup.add(valveDial);
+const valveLever = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 8), stainlessMat);
+valveLever.position.set(3.2, -2.35, 8.8);
+valveLever.rotation.z = -0.6;
+kitchenGroup.add(valveLever);
+
+// 奥のバックガード＆給水スイング蛇口（中華レンジ特有の丸パイプ蛇口）
+const backGuard = new THREE.Mesh(new THREE.BoxGeometry(22, 4.8, 0.6), stainlessMat);
+backGuard.position.set(0, 0.4, -7.7);
+kitchenGroup.add(backGuard);
+const faucetCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-4.5, 1.6, -7.4),
+  new THREE.Vector3(-4.5, 2.5, -7.0),
+  new THREE.Vector3(-4.5, 2.8, -5.6),
+  new THREE.Vector3(-4.5, 2.2, -5.0)
+]);
+const faucetPipe = new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 16, 0.14, 10, false), stainlessMat);
+kitchenGroup.add(faucetPipe);
+const faucetKnob = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 6, 12), brassMat);
+faucetKnob.position.set(-4.1, 1.6, -7.3);
+kitchenGroup.add(faucetKnob);
+
+// ガス炎
+const flameGroup = new THREE.Group();
+flameGroup.position.set(0, -1.35, 0);
+kitchenGroup.add(flameGroup);
+const flameMeshes = [];
+const flameMatBlue = new THREE.MeshBasicMaterial({ color: 0x339af0, transparent: true, opacity: 0.84 });
+const flameMatTip = new THREE.MeshBasicMaterial({ color: 0xff922b, transparent: true, opacity: 0.58 });
+for (let i = 0; i < 16; i++) {
+  const ang = (i / 16) * Math.PI * 2;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 7), i % 3 === 0 ? flameMatTip : flameMatBlue);
+  cone.position.set(Math.cos(ang) * 1.32, 0.35, Math.sin(ang) * 1.32);
+  cone.userData = { phase: i * 0.7 };
+  flameGroup.add(cone); flameMeshes.push(cone);
+}
+
+// ==========================================
+// 4. 4種のこだわり造形鍋 (物理断面も精密化)
+// ==========================================
+const PAN_DEFS = {
+  beijing: { name: '鉄・北京鍋', radius: 4.6, depth: 2.35, curveR: 5.65, flatR: 0, filletR: 0, maxTemp: 285, heatRate: 1.0, stick: 1.0, toss: 1.05, color: 0x26292d, metal: 0.75, rough: 0.36 },
+  canton:  { name: '鉄・広東鍋', radius: 5.2, depth: 2.20, curveR: 7.25, flatR: 0, filletR: 0, maxTemp: 270, heatRate: 0.95, stick: 0.95, toss: 0.90, color: 0x222529, metal: 0.75, rough: 0.38 },
+  teflon:  { name: 'テフロン平鍋', radius: 4.3, depth: 1.45, curveR: 0, flatR: 2.8, filletR: 0.75, maxTemp: 215, heatRate: 0.72, stick: 0.25, toss: 0.82, color: 0x1a1b1e, metal: 0.32, rough: 0.28 },
+  skillet: { name: '鉄スキレット', radius: 3.8, depth: 1.35, curveR: 0, flatR: 2.9, filletR: 0.35, maxTemp: 295, heatRate: 1.15, stick: 1.05, toss: 0.55, color: 0x18191b, metal: 0.45, rough: 0.74 }
+};
+
+function panProfileY(panKey, r) {
+  const d = PAN_DEFS[panKey];
+  if (d.flatR > 0) {
+    if (r <= d.flatR) return 0;
+    return d.depth * Math.pow((r - d.flatR) / (d.radius - d.flatR), 1.35);
+  }
+  const clampedR = Math.min(r, d.curveR - 0.01);
+  return d.curveR - Math.sqrt(d.curveR * d.curveR - clampedR * clampedR);
+}
+
+function panProfileSlope(panKey, r) {
+  const d = PAN_DEFS[panKey];
+  if (d.flatR > 0) {
+    if (r <= d.flatR) return 0;
+    const maxDr = d.radius - d.flatR;
+    return d.depth * 1.35 * Math.pow((r - d.flatR) / maxDr, 0.35) / maxDr;
+  }
+  const clampedR = Math.min(r, d.curveR - 0.05);
+  return clampedR / Math.sqrt(d.curveR * d.curveR - clampedR * clampedR);
+}
+
+const panGroup = new THREE.Group();
+worldRoot.add(panGroup);
+let panMat = null;
+
+function rebuildPanMesh(panKey) {
+  while (panGroup.children.length > 0) panGroup.remove(panGroup.children[0]);
+  const d = PAN_DEFS[panKey];
+  panMat = new THREE.MeshStandardMaterial({
+    color: d.color, metalness: d.metal, roughness: d.rough, emissive: 0x000000, side: THREE.DoubleSide
+  });
+
+  if (panKey === 'skillet') {
+    // ★スキレット専用：左右注ぎ口付きロフトメッシュ
+    const bodyGeo = GeoBuilder.createSkilletBody(d.radius, d.depth, d.flatR);
+    const body = new THREE.Mesh(bodyGeo, panMat);
+    body.castShadow = true; body.receiveShadow = true;
+    panGroup.add(body);
+
+    // ★鋳鉄一体型ハンドル（涙滴型の掛け穴＋剛性くぼみ）
+    const endY = panProfileY(panKey, d.radius);
+    const hShape = new THREE.Shape();
+    hShape.moveTo(-0.42, 0);
+    hShape.lineTo(-0.32, 3.1);
+    hShape.absarc(0, 3.1, 0.44, Math.PI, 0, true);
+    hShape.lineTo(0.42, 0);
+    hShape.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 3.05, 0.19, 0, Math.PI * 2, true);
+    hShape.holes.push(hole);
+    const hGeo = new THREE.ExtrudeGeometry(hShape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03 });
+    hGeo.rotateX(Math.PI / 2 - 0.14);
+    const handle = new THREE.Mesh(hGeo, panMat);
+    handle.position.set(0, endY - 0.05, d.radius - 0.1);
+    handle.castShadow = true;
+    panGroup.add(handle);
+
+    // ★奥側（-Z）のアシストハンドル（穴あき耳タブ）
+    const tabShape = new THREE.Shape();
+    tabShape.moveTo(-0.85, 0);
+    tabShape.quadraticCurveTo(-0.7, 0.85, 0, 0.9);
+    tabShape.quadraticCurveTo(0.7, 0.85, 0.85, 0);
+    tabShape.closePath();
+    const tabHole = new THREE.Path();
+    tabHole.absellipse(0, 0.42, 0.35, 0.16, 0, Math.PI * 2, true);
+    tabShape.holes.push(tabHole);
+    const tabGeo = new THREE.ExtrudeGeometry(tabShape, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02 });
+    tabGeo.rotateX(-Math.PI / 2);
+    const assistTab = new THREE.Mesh(tabGeo, panMat);
+    assistTab.position.set(0, endY - 0.06, -(d.radius - 0.1));
+    panGroup.add(assistTab);
+    return;
+  }
+
+  // 北京鍋・広東鍋・テフロン平鍋：ロールエッジ（縁の折り返し）付き精密Lathe
+  const pts = [];
+  const steps = 22;
+  for (let i = 0; i <= steps; i++) {
+    const r = (d.radius * i) / steps;
+    pts.push(new THREE.Vector2(r, panProfileY(panKey, r)));
+  }
+  const endY = panProfileY(panKey, d.radius);
+  // ロールエッジ（外向き折り返しリム造形）
+  pts.push(new THREE.Vector2(d.radius + 0.08, endY + 0.06));
+  pts.push(new THREE.Vector2(d.radius + 0.14, endY - 0.02));
+  pts.push(new THREE.Vector2(d.radius + 0.07, endY - 0.08));
+  for (let i = steps; i >= 0; i--) {
+    const r = (d.radius * i) / steps + 0.06;
+    pts.push(new THREE.Vector2(r, panProfileY(panKey, (d.radius * i) / steps) - 0.08));
+  }
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), panMat);
+  m.castShadow = true; m.receiveShadow = true;
+  panGroup.add(m);
+
+  if (panKey === 'teflon') {
+    // 裏面のIH対応ステンレス底板ディスク
+    const ihPlate = new THREE.Mesh(new THREE.CylinderGeometry(d.flatR * 0.9, d.flatR * 0.9, 0.05, 32), stainlessMat);
+    ihPlate.position.y = -0.10;
+    panGroup.add(ihPlate);
+
+    // 火避けフレームガード＋親指くぼみ付き樹脂ハンドル
+    const fg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.24, 0.9), stainlessMat);
+    fg.position.set(0, endY + 0.12, d.radius + 0.35);
+    fg.rotation.x = -0.22;
+    panGroup.add(fg);
+
+    const gripCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, endY + 0.22, d.radius + 0.7),
+      new THREE.Vector3(0, endY + 0.55, d.radius + 2.1),
+      new THREE.Vector3(0, endY + 0.72, d.radius + 3.6)
+    ]);
+    const gripGeo = new THREE.TubeGeometry(gripCurve, 14, 0.22, 10, false);
+    gripGeo.scale(1.25, 0.72, 1);
+    const grip = new THREE.Mesh(gripGeo, new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.55 }));
+    panGroup.add(grip);
+  } else if (panKey === 'canton') {
+    // 広東鍋：両耳（溶接プレート＋反り上がりU字鉄ハンドル）
+    for (const s of [-1, 1]) {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 1.35), panMat);
+      plate.position.set(s * (d.radius + 0.05), endY - 0.15, 0);
+      plate.rotation.z = s * -0.45;
+      panGroup.add(plate);
+
+      const earCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(s * (d.radius + 0.02), endY - 0.1, -0.55),
+        new THREE.Vector3(s * (d.radius + 0.85), endY + 0.35, -0.45),
+        new THREE.Vector3(s * (d.radius + 0.95), endY + 0.45, 0),
+        new THREE.Vector3(s * (d.radius + 0.85), endY + 0.35, 0.45),
+        new THREE.Vector3(s * (d.radius + 0.02), endY - 0.1, 0.55)
+      ]);
+      const ear = new THREE.Mesh(new THREE.TubeGeometry(earCurve, 18, 0.12, 10, false), panMat);
+      panGroup.add(ear);
+    }
+  } else {
+    // 北京鍋：L字固定金具＋内側に丸頭リベット2本＋鉄パイプ＋樽型木柄＋掛けフック
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.25), panMat);
+    bracket.position.set(0, endY - 0.1, d.radius + 0.05);
+    panGroup.add(bracket);
+    for (const rx of [-0.26, 0.26]) {
+      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), stainlessMat);
+      rivet.position.set(rx, endY - 0.08, d.radius - 0.06);
+      panGroup.add(rivet);
+    }
+    // 鉄パイプ首部（放熱スリットリング付き）
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 1.3, 12), panMat);
+    neck.rotation.x = Math.PI / 2 - 0.24;
+    neck.position.set(0, endY + 0.18, d.radius + 0.65);
+    panGroup.add(neck);
+    // 樽型木製グリップ（Latheで握りやすい膨らみ造形）
+    const woodPts = [
+      new THREE.Vector2(0.17, 0), new THREE.Vector2(0.24, 0.4), new THREE.Vector2(0.27, 1.4),
+      new THREE.Vector2(0.23, 2.3), new THREE.Vector2(0.16, 2.6), new THREE.Vector2(0, 2.6)
+    ];
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x734422, roughness: 0.62 });
+    const grip = new THREE.Mesh(new THREE.LatheGeometry(woodPts, 16), woodMat);
+    grip.rotation.x = Math.PI / 2 - 0.24;
+    grip.position.set(0, endY + 0.34, d.radius + 1.25);
+    panGroup.add(grip);
+    // エンドキャップ＋掛けリング
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 8, 16), stainlessMat);
+    ring.position.set(0, endY + 1.0, d.radius + 3.92);
+    ring.rotation.y = Math.PI / 2;
+    panGroup.add(ring);
+  }
+}
+
+// ==========================================
+// 5. 4種の精密かき混ぜ器具造形
+// ==========================================
+const toolGroup = new THREE.Group();
+worldRoot.add(toolGroup);
+function rebuildToolMesh(toolKey) {
+  while (toolGroup.children.length > 0) toolGroup.remove(toolGroup.children[0]);
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xd5dbe3, metalness: 0.92, roughness: 0.16, side: THREE.DoubleSide });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xb8844c, roughness: 0.62 });
+
+  if (toolKey === 'ladle') {
+    // 椀（底がわずかに平らなプロ用中華お玉のカーブ）
+    const cupPts = [
+      new THREE.Vector2(0, 0.02), new THREE.Vector2(0.28, 0.04), new THREE.Vector2(0.58, 0.22),
+      new THREE.Vector2(0.68, 0.45), new THREE.Vector2(0.65, 0.47), new THREE.Vector2(0.54, 0.25),
+      new THREE.Vector2(0.26, 0.07), new THREE.Vector2(0, 0.05)
+    ];
+    const cup = new THREE.Mesh(new THREE.LatheGeometry(cupPts, 24), steelMat);
+    cup.castShadow = true;
+    toolGroup.add(cup);
+    // S字に立ち上がる金属ネック
+    const neckCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.45, 0.44, 0.45),
+      new THREE.Vector3(0.52, 0.85, 0.52),
+      new THREE.Vector3(1.15, 1.85, 1.15),
+      new THREE.Vector3(1.95, 3.15, 1.95)
+    ]);
+    const neck = new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 18, 0.055, 8, false), steelMat);
+    toolGroup.add(neck);
+    // 木製グリップ＋端部のJ字掛けフック
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.6, 12), woodMat);
+    grip.position.set(2.38, 3.85, 2.38); grip.rotation.set(0.48, 0, -0.48);
+    toolGroup.add(grip);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 12, Math.PI * 1.2), steelMat);
+    hook.position.set(2.85, 4.58, 2.85); hook.rotation.set(0.5, 0.7, 0);
+    toolGroup.add(hook);
+  } else if (toolKey === 'spatula') {
+    // 斜めカット＆先端が薄いくさび型の木べら
+    const bShape = new THREE.Shape();
+    bShape.moveTo(-0.46, 0.0);
+    bShape.lineTo(0.46, 0.22); // 斜めカットされた先端！
+    bShape.lineTo(0.38, -1.15);
+    bShape.lineTo(0.14, -1.45);
+    bShape.lineTo(-0.14, -1.45);
+    bShape.lineTo(-0.38, -1.15);
+    bShape.closePath();
+    const bGeo = new THREE.ExtrudeGeometry(bShape, { depth: 0.11, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02 });
+    // 先端に向かって薄くテーパーさせる
+    const pos = bGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const py = pos.getY(i), pz = pos.getZ(i);
+      if (py > -0.6) pos.setZ(i, pz * Math.max(0.18, 1 - (py + 0.6) * 0.9));
+    }
+    bGeo.computeVertexNormals();
+    bGeo.rotateX(Math.PI / 2 - 0.35);
+    bGeo.rotateY(0.75);
+    const blade = new THREE.Mesh(bGeo, woodMat);
+    blade.position.set(0, 0.12, 0);
+    toolGroup.add(blade);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.8, 10), woodMat);
+    stem.position.set(1.35, 2.0, 1.35); stem.rotation.set(0.48, 0, -0.48);
+    toolGroup.add(stem);
+  } else if (toolKey === 'turner') {
+    // 4本長穴スリット貫通の極薄ステンレスターナー
+    const tShape = new THREE.Shape();
+    tShape.moveTo(-0.56, 0.55); tShape.lineTo(0.56, 0.55);
+    tShape.lineTo(0.50, -0.55); tShape.lineTo(-0.50, -0.55); tShape.closePath();
+    for (const sx of [-0.32, -0.11, 0.11, 0.32]) {
+      const slot = new THREE.Path();
+      slot.moveTo(sx - 0.04, -0.35); slot.lineTo(sx + 0.04, -0.35);
+      slot.lineTo(sx + 0.04, 0.35); slot.lineTo(sx - 0.04, 0.35); slot.closePath();
+      tShape.holes.push(slot);
+    }
+    const tGeo = new THREE.ExtrudeGeometry(tShape, { depth: 0.04, bevelEnabled: false });
+    tGeo.rotateX(Math.PI / 2 - 0.22); tGeo.rotateY(0.75);
+    const blade = new THREE.Mesh(tGeo, steelMat);
+    blade.position.set(0, 0.08, 0);
+    toolGroup.add(blade);
+    // 段差ネック
+    const neckCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.32, 0.18, 0.32), new THREE.Vector3(0.48, 0.58, 0.48), new THREE.Vector3(1.5, 2.2, 1.5)
+    ]);
+    toolGroup.add(new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 12, 0.05, 6, false), steelMat));
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.6, 0.14), new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.5 }));
+    grip.position.set(1.9, 2.85, 1.9); grip.rotation.set(0.48, 0, -0.48);
+    toolGroup.add(grip);
+  } else if (toolKey === 'chopsticks') {
+    // 2本の八角形断面・先端テーパー＆溝付き竹菜箸
+    const cGeo = new THREE.CylinderGeometry(0.085, 0.025, 4.6, 8);
+    const bambooMat = new THREE.MeshStandardMaterial({ color: 0xd9b36c, roughness: 0.58 });
+    for (const [ox, oz, rz] of [[-0.08, 0.08, -0.04], [0.08, -0.08, 0.04]]) {
+      const stickGrp = new THREE.Group();
+      const stick = new THREE.Mesh(cGeo, bambooMat);
+      stick.position.y = 2.3;
+      stickGrp.add(stick);
+      // 先端滑り止め溝リング3本
+      for (let g = 0; g < 3; g++) {
+        const groove = new THREE.Mesh(new THREE.TorusGeometry(0.032 + g * 0.002, 0.006, 6, 8), woodMat);
+        groove.rotation.x = Math.PI / 2; groove.position.y = 0.14 + g * 0.08;
+        stickGrp.add(groove);
+      }
+      stickGrp.position.set(ox, 0.05, oz);
+      stickGrp.rotation.set(0.46, 0, -0.46 + rz);
+      toolGroup.add(stickGrp);
+    }
+  }
+}
+
+// ==========================================
+// 6. 精密3D食器（八角皿の高台・リム、レンゲ曲面、折箱フタ）
+// ==========================================
+const dishGroup = new THREE.Group();
+dishGroup.visible = false;
+worldRoot.add(dishGroup);
+
+let currentDishKey = 'octagonal', withSoup = false;
+const chinaDishTex = TexGen.createChinaDishTex();
+
+function rebuildDishMesh() {
+  while (dishGroup.children.length > 0) dishGroup.remove(dishGroup.children[0]);
+
+  const table = new THREE.Mesh(new THREE.BoxGeometry(24, 0.7, 20), new THREE.MeshStandardMaterial({ color: 0x4f301a, roughness: 0.65 }));
+  table.position.set(0, -0.65, 0); table.receiveShadow = true;
+  dishGroup.add(table);
+
+  if (currentDishKey === 'octagonal') {
+    // ★高台（足）からくびれて広がる8角形ボウル断面
+    const octPts = [
+      new THREE.Vector2(0, 0.04), new THREE.Vector2(2.2, 0.06), new THREE.Vector2(2.8, 0.25),
+      new THREE.Vector2(3.9, 0.62), new THREE.Vector2(4.55, 0.72), new THREE.Vector2(4.55, 0.58),
+      new THREE.Vector2(3.85, 0.45), new THREE.Vector2(2.75, 0.08), new THREE.Vector2(2.35, -0.28),
+      new THREE.Vector2(2.15, -0.28), new THREE.Vector2(2.1, 0.02), new THREE.Vector2(0, 0.02)
+    ];
+    const octGeo = new THREE.LatheGeometry(octPts, 8);
+    octGeo.rotateY(Math.PI / 8);
+    const dishMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.2 });
+    const dish = new THREE.Mesh(octGeo, dishMat);
+    dish.castShadow = true; dish.receiveShadow = true;
+    dishGroup.add(dish);
+    // 内側底面のデカール模様円盤
+    const decalDisk = new THREE.Mesh(new THREE.CircleGeometry(3.4, 8), new THREE.MeshStandardMaterial({ map: chinaDishTex, roughness: 0.2 }));
+    decalDisk.rotation.x = -Math.PI / 2; decalDisk.rotation.z = Math.PI / 8; decalDisk.position.y = 0.08;
+    dishGroup.add(decalDisk);
+  } else if (currentDishKey === 'white') {
+    const pts = [new THREE.Vector2(0, 0.05), new THREE.Vector2(2.4, 0.06), new THREE.Vector2(3.6, 0.35), new THREE.Vector2(4.5, 0.68), new THREE.Vector2(4.45, 0.56), new THREE.Vector2(2.3, -0.22), new THREE.Vector2(2.1, -0.22), new THREE.Vector2(2.05, 0), new THREE.Vector2(0, 0)];
+    const dish = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.14 }));
+    dish.receiveShadow = true; dishGroup.add(dish);
+  } else if (currentDishKey === 'black') {
+    const dish = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.35, 7.8), new THREE.MeshStandardMaterial({ color: 0x1a1b1f, roughness: 0.35 }));
+    dish.position.y = -0.05; dish.receiveShadow = true; dishGroup.add(dish);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.18, 7.9), new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.4 }));
+    rim.position.y = 0.12; dishGroup.add(rim);
+  } else if (currentDishKey === 'pack') {
+    // 折箱パック（溝付き底＋外向きフランジ＋開いた透明風フタ）
+    const pMat = new THREE.MeshStandardMaterial({ color: 0xedeff2, roughness: 0.35 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.7, 4.8), pMat);
+    base.position.y = 0.05; dishGroup.add(base);
+    const flange = new THREE.Mesh(new THREE.BoxGeometry(7.3, 0.08, 5.3), pMat);
+    flange.position.y = 0.42; dishGroup.add(flange);
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, roughness: 0.1 });
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.35, 5.2), lidMat);
+    lid.position.set(0, 2.3, -4.6); lid.rotation.x = -1.1;
+    dishGroup.add(lid);
+  } else if (currentDishKey === 'wood') {
+    const pts = [new THREE.Vector2(0, 0.05), new THREE.Vector2(2.2, 0.1), new THREE.Vector2(3.6, 1.35), new THREE.Vector2(3.85, 1.35), new THREE.Vector2(2.4, -0.2), new THREE.Vector2(0, -0.2)];
+    const dish = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), new THREE.MeshStandardMaterial({ color: 0x854f25, roughness: 0.58 }));
+    dish.receiveShadow = true; dishGroup.add(dish);
+  }
+
+  // ★本物の3Dレンゲ（すくい部〜S字カーブ柄〜先端引っ掛け突起）
+  const spoonMat = new THREE.MeshStandardMaterial({ color: 0xfbf9f5, roughness: 0.12 });
+  const spoonGrp = new THREE.Group();
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), spoonMat);
+  bowl.scale.set(0.82, 0.55, 1.45); spoonGrp.add(bowl);
+  const sCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.04, 0.72), new THREE.Vector3(0, 0.48, 1.35),
+    new THREE.Vector3(0, 0.85, 2.15), new THREE.Vector3(0, 1.05, 2.75)
+  ]);
+  const stemGeo = new THREE.TubeGeometry(sCurve, 16, 0.14, 8, false);
+  stemGeo.scale(1.4, 0.45, 1);
+  spoonGrp.add(new THREE.Mesh(stemGeo, spoonMat));
+  // 引っ掛けフック突起
+  const hook = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.12), spoonMat);
+  hook.position.set(0, 0.42, 2.72);
+  spoonGrp.add(hook);
+  spoonGrp.position.set(3.2, 0.55, 2.7); spoonGrp.rotation.y = -0.45;
+  dishGroup.add(spoonGrp);
+
+  if (withSoup) {
+    const bowlPts = [new THREE.Vector2(0, 0), new THREE.Vector2(1.1, 0), new THREE.Vector2(1.7, 1.15), new THREE.Vector2(1.82, 1.15), new THREE.Vector2(1.2, -0.1), new THREE.Vector2(0, -0.1)];
+    const sBowl = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 28), new THREE.MeshStandardMaterial({ color: 0x1c1a19, roughness: 0.22 }));
+    sBowl.position.set(4.5, -0.1, -3.4); dishGroup.add(sBowl);
+    const liquid = new THREE.Mesh(new THREE.CircleGeometry(1.55, 24), new THREE.MeshStandardMaterial({ color: 0x945218, roughness: 0.08, transparent: true, opacity: 0.9 }));
+    liquid.rotation.x = -Math.PI / 2; liquid.position.set(4.5, 0.9, -3.4); dishGroup.add(liquid);
+  }
+}
+
+// ==========================================
+// 7. こだわり造形 InstancedMesh 粒子群
+// ==========================================
+const MAX_RICE = 900, MAX_EGG = 240, MAX_CHASHU = 120, MAX_SHRIMP = 40, MAX_NEGI = 180, MAX_VEG = 160, MAX_OIL = 160, MAX_FX = 280;
+
+function makeInstanced(geo, mat, count) {
+  const m = new THREE.InstancedMesh(geo, mat, count);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.setColorAt(0, new THREE.Color(0xffffff));
+  m.instanceColor.needsUpdate = true;
+  m.count = 0; m.frustumCulled = false;
+  worldRoot.add(m);
+  return m;
+}
+
+const riceMesh = makeInstanced(GeoBuilder.createRiceGrain(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.30, metalness: 0.06 }), MAX_RICE);
+const eggMesh = makeInstanced(new THREE.DodecahedronGeometry(0.145, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), MAX_EGG);
+const chashuMesh = makeInstanced(GeoBuilder.createChashuChunk(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.52 }), MAX_CHASHU);
+const shrimpMesh = makeInstanced(GeoBuilder.createShrimp(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 }), MAX_SHRIMP);
+const negiMesh = makeInstanced(GeoBuilder.createNegiRing(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48 }), MAX_NEGI);
+const vegMesh = makeInstanced(GeoBuilder.createLettuceLeaf(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.50, side: THREE.DoubleSide }), MAX_VEG);
+const oilMesh = makeInstanced(new THREE.SphereGeometry(0.11, 7, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.8 }), MAX_OIL);
+const fxMesh = makeInstanced(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: TexGen.createSteamTex(), color: 0xffffff, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide }), MAX_FX);
+
+// ==========================================
+// 8. VRメニュー & コントローラー
+// ==========================================
+const vrMenuGroup = new THREE.Group();
+vrMenuGroup.position.set(7.2, 3.2, -1.2); vrMenuGroup.rotation.y = -0.52; vrMenuGroup.visible = false;
+worldRoot.add(vrMenuGroup);
+const vrButtons = [];
+
+function buildVRMenu() {
+  vrMenuGroup.add(new THREE.Mesh(new THREE.BoxGeometry(4.4, 5.8, 0.2), new THREE.MeshStandardMaterial({ color: 0x5c381f, roughness: 0.6 })));
+  const items = [
+    { label: '⚡ 定番セット', fn: () => quickPrep(), col: '#d9480f' },
+    { label: '🍚 白ご飯',     fn: () => addRice(220, false), col: '#343a40' },
+    { label: '🥚 溶き卵',     fn: () => addEgg(), col: '#343a40' },
+    { label: '🥬 中空ネギ',   fn: () => addNegi(55), col: '#343a40' },
+    { label: '🍖 焼豚',       fn: () => addChashu(26), col: '#343a40' },
+    { label: '🍤 エビ',       fn: () => addShrimp(10), col: '#343a40' },
+    { label: '🧈 ラード',     fn: () => addOil(34, 'lard'), col: '#343a40' },
+    { label: '🧂 塩・胡椒',   fn: () => addSeasoning('salt'), col: '#343a40' },
+    { label: '🥢 鍋肌醤油',   fn: () => addSeasoning('soy'), col: '#343a40' },
+    { label: '🍽️ 盛付/戻る',  fn: () => isPlateMode ? backToCooking() : enterPlateMode(), col: '#2b8a3e' },
+    { label: '🔄 リセット',   fn: () => { if (isPlateMode) backToCooking(); resetSim(); }, col: '#862e2e' },
+    { label: '🔥 火力切替',   fn: () => { heatLevel = heatLevel >= 80 ? 30 : (heatLevel >= 30 ? 0 : 90); document.getElementById('heatSlider').value = heatLevel; }, col: '#e8590c' }
+  ];
+  items.forEach((it, idx) => {
+    const col = idx % 2, row = Math.floor(idx / 2);
+    const [cv, ctx] = TexGen.makeCanvas(256, 96);
+    ctx.fillStyle = it.col; ctx.fillRect(0, 0, 256, 96);
+    ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = 4; ctx.strokeRect(4, 4, 248, 88);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.label, 128, 48);
+    const btnMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.72), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+    btnMesh.position.set(col === 0 ? -1.02 : 1.02, 2.2 - row * 0.86, 0.12);
+    btnMesh.userData = { action: it.fn };
+    vrMenuGroup.add(btnMesh); vrButtons.push(btnMesh);
+  });
+}
+buildVRMenu();
+
+const xrHands = {
+  left:  { controller: null, hand: null, pinching: false, grip: false, active: false },
+  right: { controller: null, hand: null, pinching: false, grip: false, active: false }
+};
+const vrRaycaster = new THREE.Raycaster(), tmpMat4 = new THREE.Matrix4();
+function checkVRMenuClick(ctrl) {
+  tmpMat4.identity().extractRotation(ctrl.matrixWorld);
+  vrRaycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+  vrRaycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat4);
+  const hits = vrRaycaster.intersectObjects(vrButtons, false);
+  if (hits.length > 0) { hits[0].object.userData.action(); Sound.clang(0.6); pulseVRHaptic('right', 0.5, 40); }
+}
+function pulseVRHaptic(side, strength, ms) {
+  const src = xrHands[side].inputSource;
+  if (src && src.gamepad && src.gamepad.hapticActuators && src.gamepad.hapticActuators[0]) src.gamepad.hapticActuators[0].pulse(strength, ms);
+}
+(function setupXR() {
+  const laserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.5)]);
+  const laserMat = new THREE.LineBasicMaterial({ color: 0x74c0fc, transparent: true, opacity: 0.7 });
+  for (let i = 0; i < 2; i++) {
+    const ctrl = renderer.xr.getController(i); scene.add(ctrl);
+    const hand = renderer.xr.getHand(i); scene.add(hand);
+    ctrl.add(new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff922b, transparent: true, opacity: 0.7 })));
+    const line = new THREE.Line(laserGeo, laserMat); ctrl.add(line);
+    const dots = [];
+    for (let j = 0; j < 25; j++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffd8a8 })); m.visible = false; hand.add(m); dots.push(m); }
+    hand.userData.dots = dots;
+    ctrl.addEventListener('connected', ev => {
+      const side = ev.data.handedness;
+      if (side === 'left' || side === 'right') { xrHands[side].controller = ctrl; xrHands[side].hand = hand; xrHands[side].active = true; xrHands[side].inputSource = ev.data; line.visible = (side === 'right'); }
+    });
+    ctrl.addEventListener('disconnected', () => { for (const s of ['left', 'right']) if (xrHands[s].controller === ctrl) xrHands[s].active = false; });
+    ctrl.addEventListener('selectstart', () => { if (xrHands.right.controller === ctrl) { xrHands.right.pinching = true; checkVRMenuClick(ctrl); } if (xrHands.left.controller === ctrl) xrHands.left.grip = true; });
+    ctrl.addEventListener('selectend', () => { if (xrHands.right.controller === ctrl) xrHands.right.pinching = false; if (xrHands.left.controller === ctrl) xrHands.left.grip = false; });
+    ctrl.addEventListener('squeezestart', () => { if (xrHands.left.controller === ctrl) xrHands.left.grip = true; if (xrHands.right.controller === ctrl) xrHands.right.grip = true; });
+    ctrl.addEventListener('squeezeend', () => { if (xrHands.left.controller === ctrl) xrHands.left.grip = false; if (xrHands.right.controller === ctrl) xrHands.right.grip = false; });
+  }
+})();
+
+async function enterVR() {
+  if (!navigator.xr) { alert('このブラウザはWebXRに対応していません。\nMeta Quest Browser等でお試しください（HTTPS/localhost環境が必要です）。'); return; }
+  const ok = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
+  if (!ok) { alert('VRデバイスが検出されないか、HTTPS/localhost環境ではありません。'); return; }
+  Sound.init(); Sound.enabled = true; if (Sound.ctx && Sound.ctx.state === 'suspended') Sound.ctx.resume();
+  const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+  session.addEventListener('end', () => {
+    worldRoot.scale.setScalar(1); worldRoot.position.set(0, 0, 0); vrMenuGroup.visible = false; toolGroup.rotation.set(0, 0, 0);
+    mainLight.shadow.camera.left = -9; mainLight.shadow.camera.right = 9; mainLight.shadow.camera.top = 9; mainLight.shadow.camera.bottom = -9; mainLight.shadow.camera.updateProjectionMatrix();
+    resetCamera();
+  });
+  worldRoot.scale.setScalar(VR_SCALE); worldRoot.position.set(0, 0.88, -0.52); vrMenuGroup.visible = true;
+  mainLight.shadow.camera.left = -1.2; mainLight.shadow.camera.right = 1.2; mainLight.shadow.camera.top = 1.2; mainLight.shadow.camera.bottom = -1.2; mainLight.shadow.camera.updateProjectionMatrix();
+  await renderer.xr.setSession(session);
+}
+
+// ==========================================
+// 9. 物理状態 & 粒子生成
+// ==========================================
+let currentPanKey = 'beijing', currentToolKey = 'ladle', heatLevel = 75, panTemp = 25, spilledCount = 0, isPlateMode = false;
+let particles = [], effects = [], seasonings = { salt: 0, soy: 0, umami: 0, lard: 0, sesame: 0 };
+
+const panPos = new THREE.Vector3(0, 0, 0), panTargetPos = new THREE.Vector3(0, 0, 0), panPrevPos = new THREE.Vector3(0, 0, 0), panVel = new THREE.Vector3(0, 0, 0);
+let panRotX = 0, panTargetRotX = 0, panPrevRotX = 0, panAngVelX = 0, panRotZ = 0, panTargetRotZ = 0, panPrevRotZ = 0, panAngVelZ = 0, tossTimer = 0;
+const toolPos = new THREE.Vector3(0, 1.5, 0), toolPrevPos = new THREE.Vector3(0, 1.5, 0), toolVel = new THREE.Vector3(0, 0, 0);
+let toolActive = false, toolPress = false, toolJustEntered = false;
+
+rebuildPanMesh(currentPanKey); rebuildToolMesh(currentToolKey);
+
+const CELL = 0.44, GRID_DIM = 30, GRID_OFF = 15, GRID_Y_OFF = 4;
+const gridBuckets = Array.from({ length: GRID_DIM * GRID_DIM * GRID_DIM }, () => []), activeBuckets = [];
+
+function createP(type, x, y, z, extra = {}) {
+  return {
+    type, x, y, z, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.4, vz: (Math.random() - 0.5) * 0.8,
+    rx: Math.random() * 6.28, ry: Math.random() * 6.28, rz: Math.random() * 6.28,
+    avx: (Math.random() - 0.5) * 4, avy: (Math.random() - 0.5) * 4, r: 0.16,
+    sx: 0.9 + Math.random() * 0.25, sy: 0.9 + Math.random() * 0.25, sz: 0.9 + Math.random() * 0.25,
+    temp: 22, moisture: 0.68, oil: 0.0, eggCoat: 0.0, cook: 0.0, soy: 0.0, cookedEgg: 0.0, eaten: false, ...extra
+  };
+}
+
+function addRice(count, isCold = false) {
+  if (isPlateMode) return;
+  const cur = particles.filter(p => p.type === 'rice').length;
+  for (let i = 0; i < Math.min(count, MAX_RICE - cur); i++) {
+    const a = Math.random() * 6.28, rad = Math.random() * 1.6;
+    particles.push(createP('rice', panPos.x + Math.cos(a) * rad, panPos.y + 3.0 + Math.random() * 1.4, panPos.z + Math.sin(a) * rad, { r: 0.16, moisture: isCold ? 0.52 : 0.72, temp: isCold ? 12 : 46 }));
+  }
+}
+function addEgg() {
+  if (isPlateMode) return;
+  const cur = particles.filter(p => p.type === 'egg').length;
+  for (let i = 0; i < Math.min(72, MAX_EGG - cur); i++) {
+    const a = Math.random() * 6.28, rad = Math.random() * 1.0;
+    particles.push(createP('egg', panPos.x + Math.cos(a) * rad, panPos.y + 3.1 + Math.random() * 0.9, panPos.z + Math.sin(a) * rad, { r: 0.145, moisture: 0.82, temp: 16 }));
+  }
+}
+function addChashu(count) {
+  if (isPlateMode) return;
+  const cur = particles.filter(p => p.type === 'chashu').length;
+  for (let i = 0; i < Math.min(count, MAX_CHASHU - cur); i++) {
+    particles.push(createP('chashu', panPos.x + (Math.random() - 0.5) * 2.2, panPos.y + 3.2 + Math.random() * 0.8, panPos.z + (Math.random() - 0.5) * 2.2,
+      { r: 0.21, moisture: 0.45, sx: 0.8 + Math.random() * 0.5, sy: 0.7 + Math.random() * 0.5, sz: 0.8 + Math.random() * 0.5 }));
+  }
+}
+function addShrimp(count) {
+  if (isPlateMode) return;
+  const cur = particles.filter(p => p.type === 'shrimp').length;
+  for (let i = 0; i < Math.min(count, MAX_SHRIMP - cur); i++) {
+    particles.push(createP('shrimp', panPos.x + (Math.random() - 0.5) * 2.2, panPos.y + 3.3 + Math.random() * 0.8, panPos.z + (Math.random() - 0.5) * 2.2, { r: 0.26, moisture: 0.78 }));
+  }
+}
+function addNegi(count) {
+  if (isPlateMode) return;
+  const cur = particles.filter(p => p.type === 'negi').length;
+  for (let i = 0; i < Math.min(count, MAX_NEGI - cur); i++) {
+    particles.push(createP('negi', panPos.x + (Math.random() - 0.5) * 2.4, panPos.y + 3.2 + Math.random() * 1.0, panPos.z + (Math.random() - 0.5) * 2.4, { r: 0.15, moisture: 0.86 }));
+  }
+}
+function addVeg(subType, count) {
+  if (isPlateMode) return;
+  const cur = particles.filter(p => p.type === 'veg').length;
+  for (let i = 0; i < Math.min(count, MAX_VEG - cur); i++) {
+    particles.push(createP('veg', panPos.x + (Math.random() - 0.5) * 2.4, panPos.y + 3.2 + Math.random() * 1.0, panPos.z + (Math.random() - 0.5) * 2.4, { subType, r: subType === 'lettuce' ? 0.22 : 0.15, moisture: subType === 'garlic' ? 0.15 : 0.86 }));
+  }
+}
+function addOil(count, oilKind) {
+  if (isPlateMode) return;
+  if (oilKind === 'lard') seasonings.lard++; if (oilKind === 'sesame') seasonings.sesame++;
+  const cur = particles.filter(p => p.type === 'oil').length;
+  for (let i = 0; i < Math.min(count, MAX_OIL - cur); i++) {
+    particles.push(createP('oil', panPos.x + (Math.random() - 0.5) * 1.8, panPos.y + 2.8 + Math.random() * 0.8, panPos.z + (Math.random() - 0.5) * 1.8, { r: 0.11, moisture: 0, oil: 1.0, oilKind }));
+  }
+}
+function addSeasoning(kind) {
+  if (isPlateMode) return;
+  if (kind === 'salt') seasonings.salt++; if (kind === 'umami') seasonings.umami++;
+  if (kind === 'soy') {
+    seasonings.soy++; particles.forEach(p => { if (Math.random() < 0.75) p.soy = Math.min(1, p.soy + 0.35); });
+    spawnFX(panPos.x + (Math.random() - 0.5) * 2.5, panPos.y + 1.2, panPos.z - 2.2, 18, 0xd9a86c, 0.75);
+  } else {
+    const col = kind === 'salt' ? 0xffffff : 0xfff3bf;
+    for (let i = 0; i < 24 && effects.length < MAX_FX; i++) {
+      effects.push({ x: panPos.x + (Math.random() - 0.5) * 3.0, y: panPos.y + 3.4, z: panPos.z + (Math.random() - 0.5) * 3.0, vx: (Math.random() - 0.5) * 0.6, vy: -7.5, vz: (Math.random() - 0.5) * 0.6, scale: 0.25, color: col, life: 0.45, maxLife: 0.45 });
+    }
+  }
+}
+function spawnFX(x, y, z, count, colorHex = 0xffffff, maxLife = 1.0) {
+  for (let i = 0; i < count && effects.length < MAX_FX; i++) {
+    effects.push({ x: x + (Math.random() - 0.5) * 0.4, y: y + 0.1, z: z + (Math.random() - 0.5) * 0.4, vx: (Math.random() - 0.5) * 1.0, vy: 1.8 + Math.random() * 1.8, vz: (Math.random() - 0.5) * 1.0, scale: 0.75 + Math.random() * 0.65, color: colorHex, life: maxLife * (0.6 + Math.random() * 0.5), maxLife });
+  }
+}
+
+function quickPrep() {
+  if (isPlateMode) backToCooking();
+  resetSim(); heatLevel = 82; document.getElementById('heatSlider').value = 82; panTemp = 185;
+  addOil(36, 'lard'); addEgg();
+  setTimeout(() => { addRice(240, false); addChashu(24); addNegi(45); addShrimp(6); addSeasoning('salt'); addSeasoning('umami'); }, 180);
+}
+function resetSim() {
+  particles = []; effects = []; spilledCount = 0; panTemp = 25;
+  seasonings = { salt: 0, soy: 0, umami: 0, lard: 0, sesame: 0 }; updateHUD();
+}
+function selectPan(key, btn) { currentPanKey = key; rebuildPanMesh(key); document.querySelectorAll('#panBtns button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+function selectTool(key, btn) { currentToolKey = key; rebuildToolMesh(key); document.querySelectorAll('#toolBtns button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+function tossPan(power = 1) {
+  if (isPlateMode) return;
+  const p = PAN_DEFS[currentPanKey].toss * power;
+  panTargetPos.set(0, 1.05 * p, -0.55 * p); panTargetRotX = 0.28 * p; panTargetRotZ = (Math.random() - 0.5) * 0.05;
+  tossTimer = 0.13; Sound.toss();
+}
+function nudgePan(dx, dz) { if (isPlateMode) return; panTargetPos.set(dx * 0.85, 0.25, dz * 0.85); panTargetRotZ = -dx * 0.12; panTargetRotX = -dz * 0.12; tossTimer = 0.11; }
+
+window.addEventListener('keydown', e => {
+  if (isPlateMode) return;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tossPan(1); }
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft')  { if (!e.repeat) nudgePan(-1, 0); }
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') { if (!e.repeat) nudgePan(1, 0); }
+  if (e.code === 'KeyW' || e.code === 'ArrowUp')    { if (!e.repeat) nudgePan(0, -1); }
+  if (e.code === 'KeyS' || e.code === 'ArrowDown')  { if (!e.repeat) nudgePan(0, 1); }
+});
+document.getElementById('heatSlider').addEventListener('input', e => { heatLevel = Number(e.target.value); });
+
+// ==========================================
+// 10. マウス・マルチタッチ入力
+// ==========================================
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.6), intersectPt = new THREE.Vector3();
+let orbitDragging = false, lastMouseX = 0, lastMouseY = 0;
+const activePointers = new Map();
+let lastPinchDist = 0, lastMidX = 0, lastMidY = 0;
+
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (renderer.xr.isPresenting) return;
+  e.preventDefault(); activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+  if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    lastMidX = (pts[0].x + pts[1].x) * 0.5; lastMidY = (pts[0].y + pts[1].y) * 0.5;
+    toolPress = false; toolActive = false; return;
+  }
+  const isTouch = e.pointerType === 'touch';
+  if (e.button === 2 || e.shiftKey || (isTouch && (touchMode === 'orbit' || isPlateMode))) {
+    orbitDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+    if (isTouch && isPlateMode) eatAtPointer(e);
+    return;
+  }
+  if (e.button === 0 || isTouch) {
+    if (isPlateMode) eatAtPointer(e);
+    else { toolActive = true; toolPress = true; toolJustEntered = true; updateToolTarget(e); }
+  }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (renderer.xr.isPresenting) return;
+  if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+  if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values()), dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+    if (lastPinchDist > 0) {
+      camOrbit.radius = Math.max(4.5, Math.min(24, camOrbit.radius - (dist - lastPinchDist) * 0.04));
+      camOrbit.theta -= (midX - lastMidX) * 0.008;
+      camOrbit.phi = Math.max(0.22, Math.min(1.42, camOrbit.phi - (midY - lastMidY) * 0.007));
+      updateCameraTransform();
+    }
+    lastPinchDist = dist; lastMidX = midX; lastMidY = midY; return;
+  }
+  if (orbitDragging) {
+    camOrbit.theta -= (e.clientX - lastMouseX) * 0.008;
+    camOrbit.phi = Math.max(0.22, Math.min(1.42, camOrbit.phi - (e.clientY - lastMouseY) * 0.007));
+    lastMouseX = e.clientX; lastMouseY = e.clientY; updateCameraTransform(); return;
+  }
+  if (!isPlateMode && (e.pointerType !== 'touch' || touchMode === 'stir')) {
+    if (!toolActive) toolJustEntered = true;
+    toolActive = true; updateToolTarget(e);
+  }
+});
+function handlePointerUp(e) {
+  activePointers.delete(e.pointerId); if (activePointers.size < 2) lastPinchDist = 0;
+  if (activePointers.size === 0) { orbitDragging = false; toolPress = false; if (e.pointerType === 'touch') toolActive = false; }
+}
+window.addEventListener('pointerup', handlePointerUp); window.addEventListener('pointercancel', handlePointerUp);
+renderer.domElement.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') toolActive = false; });
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault(); camOrbit.radius = Math.max(4.5, Math.min(24, camOrbit.radius + e.deltaY * 0.01)); updateCameraTransform();
+}, { passive: false });
+
+function updateToolTarget(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+    const panDef = PAN_DEFS[currentPanKey], maxR = panDef.radius - 0.4;
+    const dx = intersectPt.x - panPos.x, dz = intersectPt.z - panPos.z, r = Math.hypot(dx, dz);
+    const clampedR = Math.min(r, maxR), scale = r > 0.001 ? clampedR / r : 1;
+    const tx = panPos.x + dx * scale, tz = panPos.z + dz * scale;
+    const ty = panProfileY(currentPanKey, clampedR) + panPos.y + (toolPress ? 0.24 : 0.62);
+    toolPos.set(tx, ty, tz);
+    if (toolJustEntered) { toolPrevPos.copy(toolPos); toolJustEntered = false; }
+  }
+}
+function eatAtPointer(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const ray = raycaster.ray, closest = new THREE.Vector3(); let ate = false;
+  for (const p of particles) {
+    if (p.eaten || p.type === 'oil') continue;
+    const pt = new THREE.Vector3(p.x, p.y, p.z); ray.closestPointToPoint(pt, closest);
+    if (closest.distanceTo(pt) < 0.72) { p.eaten = true; ate = true; }
+  }
+  if (ate) Sound.toss();
+}
+
+const vrLocalTmp = new THREE.Vector3(), vrEulerTmp = new THREE.Euler(0, 0, 0, 'YXZ');
+function updateXRInputs() {
+  if (!renderer.xr.isPresenting) return;
+  const frame = renderer.xr.getFrame(), refSpace = renderer.xr.getReferenceSpace();
+  for (const side of ['left', 'right']) {
+    const hObj = xrHands[side]; if (!hObj.hand || !frame || !refSpace) continue;
+    const joints = hObj.hand.joints, dots = hObj.hand.userData.dots;
+    if (joints && joints['wrist']) {
+      let jIdx = 0;
+      for (const name in joints) { const j = joints[name]; if (j && dots[jIdx]) { dots[jIdx].visible = j.visible; dots[jIdx].position.copy(j.position); } jIdx++; }
+      if (joints['index-finger-tip'] && joints['thumb-tip']) {
+        const dPinch = joints['index-finger-tip'].position.distanceTo(joints['thumb-tip'].position), wasPinch = hObj.pinching;
+        if (dPinch < 0.025) { hObj.pinching = true; if (side === 'left') hObj.grip = true; if (side === 'right' && !wasPinch && hObj.controller) checkVRMenuClick(hObj.controller); }
+        else if (dPinch > 0.038) { hObj.pinching = false; if (side === 'left') hObj.grip = false; }
+      }
+    }
+  }
+  if (xrHands.left.active && xrHands.left.controller) {
+    const lc = xrHands.left.controller;
+    if (xrHands.left.grip) {
+      vrLocalTmp.copy(lc.position); worldRoot.worldToLocal(vrLocalTmp);
+      const hOffZ = PAN_DEFS[currentPanKey].radius + 1.4;
+      panTargetPos.set(Math.max(-5, Math.min(5, vrLocalTmp.x)), Math.max(-0.2, Math.min(6, vrLocalTmp.y - 1.2)), Math.max(-5, Math.min(5, vrLocalTmp.z - hOffZ)));
+      vrEulerTmp.setFromQuaternion(lc.quaternion);
+      panTargetRotX = Math.max(-0.65, Math.min(0.65, vrEulerTmp.x)); panTargetRotZ = Math.max(-0.65, Math.min(0.65, vrEulerTmp.z));
+    } else { panTargetPos.set(0, 0, 0); panTargetRotX = 0; panTargetRotZ = 0; }
+  }
+  if (xrHands.right.active && xrHands.right.controller && !isPlateMode) {
+    const rc = xrHands.right.controller; toolActive = true; toolPress = xrHands.right.pinching || xrHands.right.grip;
+    vrLocalTmp.set(0, 0, -0.14).applyQuaternion(rc.quaternion).add(rc.position);
+    worldRoot.worldToLocal(vrLocalTmp); toolPos.copy(vrLocalTmp); toolGroup.quaternion.copy(rc.quaternion);
+  }
+}
+
+// ==========================================
+// 11. 物理ステップ
+// ==========================================
+function rotateVec3(vx, vy, vz, rx, rz) {
+  const cz = Math.cos(rz), sz = Math.sin(rz), x1 = vx * cz - vy * sz, y1 = vx * sz + vy * cz, cx = Math.cos(rx), sx = Math.sin(rx);
+  return [x1, y1 * cx - vz * sx, y1 * sx + vz * cx];
+}
+function invRotateVec3(vx, vy, vz, rx, rz) {
+  const cx = Math.cos(-rx), sx = Math.sin(-rx), y1 = vy * cx - vz * sx, z1 = vy * sx + vz * cx, cz = Math.cos(-rz), sz = Math.sin(-rz);
+  return [vx * cz - y1 * sz, vx * sz + y1 * cz, z1];
+}
+
+function stepPhysics3D(dt) {
+  const safeDt = Math.max(0.004, dt), panDef = PAN_DEFS[currentPanKey], isVR = renderer.xr.isPresenting;
+  if (!isVR && tossTimer > 0) { tossTimer -= safeDt; if (tossTimer <= 0) { panTargetPos.set(0, 0, 0); panTargetRotX = 0; panTargetRotZ = 0; } }
+  panPrevPos.copy(panPos); panPrevRotX = panRotX; panPrevRotZ = panRotZ;
+  const lerpK = isVR ? Math.min(1, safeDt * 28) : Math.min(1, safeDt * 18);
+  panPos.lerp(panTargetPos, lerpK); panRotX += (panTargetRotX - panRotX) * lerpK; panRotZ += (panTargetRotZ - panRotZ) * lerpK;
+  panVel.subVectors(panPos, panPrevPos).divideScalar(safeDt).clampLength(0, 22);
+  panAngVelX = Math.max(-7, Math.min(7, (panRotX - panPrevRotX) / safeDt)); panAngVelZ = Math.max(-7, Math.min(7, (panRotZ - panPrevRotZ) / safeDt));
+  panGroup.position.copy(panPos); panGroup.rotation.set(panRotX, 0, panRotZ);
+
+  toolVel.subVectors(toolPos, toolPrevPos).divideScalar(safeDt).clampLength(0, 14);
+  toolPrevPos.copy(toolPos); toolGroup.visible = toolActive && !isPlateMode; toolGroup.position.copy(toolPos);
+
+  const targetPanTemp = 24 + (heatLevel / 100) * (panDef.maxTemp - 24);
+  panTemp += (targetPanTemp - panTemp) * safeDt * (panTemp < targetPanTemp ? 0.55 * panDef.heatRate : 0.18);
+  if (panMat) { const glow = Math.max(0, (panTemp - 180) / 140); panMat.emissive.setRGB(glow * 0.45, glow * 0.08, 0); }
+
+  const heatNorm = heatLevel / 100;
+  flameGroup.visible = heatLevel > 0; fireLight.intensity = heatNorm * (1.6 + Math.sin(performance.now() * 0.025) * 0.35);
+  const nowSec = performance.now() * 0.015;
+  for (const fm of flameMeshes) { const fl = 0.7 + 0.35 * Math.sin(nowSec + fm.userData.phase); fm.scale.set(0.6 + heatNorm * 0.55, 0.2 + heatNorm * 1.15 * fl, 0.6 + heatNorm * 0.55); }
+
+  let sizzleAccum = 0;
+  const subSteps = 3, sDt = safeDt / subSteps, gravity = isVR ? 145.0 : 92.0;
+
+  for (let s = 0; s < subSteps; s++) {
+    for (let i = 0; i < activeBuckets.length; i++) activeBuckets[i].length = 0; activeBuckets.length = 0;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i], gx = Math.floor(p.x / CELL) + GRID_OFF, gy = Math.floor(p.y / CELL) + GRID_Y_OFF, gz = Math.floor(p.z / CELL) + GRID_OFF;
+      if (gx >= 0 && gx < GRID_DIM && gy >= 0 && gy < GRID_DIM && gz >= 0 && gz < GRID_DIM) {
+        const b = gridBuckets[(gy * GRID_DIM + gz) * GRID_DIM + gx]; if (b.length === 0) activeBuckets.push(b); b.push(i);
+      }
+    }
+    for (let i = 0; i < particles.length; i++) {
+      const a = particles[i], gx = Math.floor(a.x / CELL) + GRID_OFF, gy = Math.floor(a.y / CELL) + GRID_Y_OFF, gz = Math.floor(a.z / CELL) + GRID_OFF;
+      for (let oy = -1; oy <= 1; oy++) { const ny = gy + oy; if (ny < 0 || ny >= GRID_DIM) continue;
+        for (let oz = -1; oz <= 1; oz++) { const nz = gz + oz; if (nz < 0 || nz >= GRID_DIM) continue;
+          for (let ox = -1; ox <= 1; ox++) { const nx = gx + ox; if (nx < 0 || nx >= GRID_DIM) continue;
+            const bucket = gridBuckets[(ny * GRID_DIM + nz) * GRID_DIM + nx];
+            for (let k = 0; k < bucket.length; k++) {
+              const j = bucket[k]; if (j <= i) continue;
+              const b = particles[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, minD = a.r + b.r, dSq = dx * dx + dy * dy + dz * dz;
+              if (dSq < minD * minD * 1.38 && dSq > 0.00001) {
+                const dist = Math.sqrt(dSq), nxV = dx / dist, nyV = dy / dist, nzV = dz / dist;
+                if (dist < minD) {
+                  const overlap = (minD - dist) * 0.44;
+                  a.x -= nxV * overlap; a.y -= nyV * overlap; a.z -= nzV * overlap; b.x += nxV * overlap; b.y += nyV * overlap; b.z += nzV * overlap;
+                  const vn = (b.vx - a.vx) * nxV + (b.vy - a.vy) * nyV + (b.vz - a.vz) * nzV;
+                  if (vn < 0) { const imp = -1.04 * vn * 0.5; a.vx -= imp * nxV; a.vy -= imp * nyV; a.vz -= imp * nzV; b.vx += imp * nxV; b.vy += imp * nyV; b.vz += imp * nzV; }
+                  const avgT = (a.temp + b.temp) * 0.5; a.temp += (avgT - a.temp) * 0.08; b.temp += (avgT - b.temp) * 0.08;
+                  if (a.type === 'oil' && b.type !== 'oil') { b.oil = Math.min(1, b.oil + 0.16); a.oil -= 0.06; }
+                  else if (b.type === 'oil' && a.type !== 'oil') { a.oil = Math.min(1, a.oil + 0.16); b.oil -= 0.06; }
+                  if (a.type === 'egg' && a.cookedEgg < 0.72 && b.type === 'rice') { b.eggCoat = Math.min(1, b.eggCoat + 0.09); a.moisture = Math.max(0.2, a.moisture - 0.012); }
+                  else if (b.type === 'egg' && b.cookedEgg < 0.72 && a.type === 'rice') { a.eggCoat = Math.min(1, a.eggCoat + 0.09); b.moisture = Math.max(0.2, b.moisture - 0.012); }
+                }
+                if (a.type === 'rice' && b.type === 'rice') {
+                  const stick = (a.moisture * (1 - a.oil * 0.85) * (1 - a.eggCoat * 0.65) + b.moisture * (1 - b.oil * 0.85) * (1 - b.eggCoat * 0.65)) * 0.5;
+                  if (stick > 0.18) {
+                    const pull = stick * 8.0 * sDt; a.vx += nxV * pull; a.vy += nyV * pull; a.vz += nzV * pull; b.vx -= nxV * pull; b.vy -= nyV * pull; b.vz -= nzV * pull;
+                    const damp = Math.min(0.25, stick * 0.22), mvx = (a.vx + b.vx) * 0.5, mvy = (a.vy + b.vy) * 0.5, mvz = (a.vz + b.vz) * 0.5;
+                    a.vx += (mvx - a.vx) * damp; a.vy += (mvy - a.vy) * damp; a.vz += (mvz - a.vz) * damp; b.vx += (mvx - b.vx) * damp; b.vy += (mvy - b.vy) * damp; b.vz += (mvz - b.vz) * damp;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const toolR = currentToolKey === 'chopsticks' ? 0.45 : (currentToolKey === 'turner' ? 0.90 : 0.76);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.vy -= gravity * sDt; p.vx *= (1 - 0.6 * sDt); p.vy *= (1 - 0.25 * sDt); p.vz *= (1 - 0.6 * sDt);
+      if (toolActive) {
+        const dx = p.x - toolPos.x, dy = p.y - toolPos.y, dz = p.z - toolPos.z, dSq = dx * dx + dy * dy + dz * dz, hitR = toolR + p.r;
+        if (dSq < hitR * hitR && dSq > 0.0001) {
+          const d = Math.sqrt(dSq), nx = dx / d, ny = dy / d, nz = dz / d, pen = hitR - d;
+          p.x += nx * pen * 0.5; p.y += ny * pen * 0.4; p.z += nz * pen * 0.5;
+          const mult = toolPress ? 1.25 : 0.85;
+          p.vx += (toolVel.x * 0.24 + nx * 1.4) * mult; p.vz += (toolVel.z * 0.24 + nz * 1.4) * mult;
+          p.vy += Math.min(2.6, Math.max(-1.5, toolVel.y * 0.08 + ny * 0.7 + 0.5)) * mult * 0.45;
+          p.avx += (Math.random() - 0.5) * 10; p.avy += (Math.random() - 0.5) * 10;
+          if (toolPress && p.type === 'rice') p.moisture = Math.max(0.06, p.moisture - 0.0025);
+        }
+      }
+      const spdSq = p.vx * p.vx + p.vy * p.vy + p.vz * p.vz;
+      if (spdSq > 26 * 26) { const f = 26 / Math.sqrt(spdSq); p.vx *= f; p.vy *= f; p.vz *= f; }
+      p.x += p.vx * sDt; p.y += p.vy * sDt; p.z += p.vz * sDt; p.rx += p.avx * sDt; p.ry += p.avy * sDt; p.avx *= 0.96; p.avy *= 0.96;
+
+      const rx = p.x - panPos.x, ry = p.y - panPos.y, rz = p.z - panPos.z;
+      const [lx, ly, lz] = invRotateVec3(rx, ry, rz, panRotX, panRotZ), rHoriz = Math.hypot(lx, lz);
+      let touchingPan = false;
+      if (rHoriz <= panDef.radius + 0.14) {
+        const floorY = panProfileY(currentPanKey, Math.min(rHoriz, panDef.radius));
+        if (ly < floorY + p.r && ly > floorY - 1.2) {
+          touchingPan = true;
+          const slope = panProfileSlope(currentPanKey, Math.min(rHoriz, panDef.radius)), invR = rHoriz > 0.001 ? 1 / rHoriz : 0;
+          let lnx = -slope * lx * invR, lny = 1.0, lnz = -slope * lz * invR; const nLen = Math.hypot(lnx, lny, lnz); lnx /= nLen; lny /= nLen; lnz /= nLen;
+          const pen = (floorY + p.r) - ly, [wxOff, wyOff, wzOff] = rotateVec3(lnx * pen, lny * pen, lnz * pen, panRotX, panRotZ);
+          p.x += wxOff; p.y += wyOff; p.z += wzOff;
+          const surfVx = panVel.x - panAngVelZ * ry, surfVy = panVel.y + panAngVelZ * rx - panAngVelX * rz, surfVz = panVel.z + panAngVelX * ry;
+          const [wnx, wny, wnz] = rotateVec3(lnx, lny, lnz, panRotX, panRotZ);
+          const vn = (p.vx - surfVx) * wnx + (p.vy - surfVy) * wny + (p.vz - surfVz) * wnz;
+          if (vn < 0) {
+            p.vx -= 1.06 * vn * wnx; p.vy -= 1.06 * vn * wny; p.vz -= 1.06 * vn * wnz;
+            const fric = 0.1 + (1 - p.oil) * 0.18 * panDef.stick;
+            p.vx = surfVx + (p.vx - surfVx) * (1 - fric); p.vy = surfVy + (p.vy - surfVy) * (1 - fric); p.vz = surfVz + (p.vz - surfVz) * (1 - fric);
+          }
+        }
+      }
+      if (s === 0) {
+        if (touchingPan) {
+          p.temp += (panTemp - p.temp) * safeDt * 1.9 * (1 + p.oil * 0.65);
+          if (p.temp > 102 && p.moisture > 0.05) { const evap = Math.min(p.moisture, (p.temp - 100) * 0.0011 * safeDt); p.moisture -= evap; sizzleAccum += evap * 28; if (Math.random() < 0.025) spawnFX(p.x, p.y, p.z, 1, 0xffffff, 1.0); }
+          if (p.type === 'oil' && panTemp > 170) sizzleAccum += 0.04;
+        } else {
+          p.temp += (28 - p.temp) * safeDt * 0.08;
+          if (p.temp > 85 && p.moisture > 0.08) { p.moisture -= 0.025 * safeDt; if (Math.random() < 0.01) spawnFX(p.x, p.y, p.z, 1, 0xffffff, 0.9); }
+        }
+        if (p.type === 'egg' && p.temp > 68) p.cookedEgg = Math.min(1, p.cookedEgg + (p.temp - 65) * 0.009 * safeDt);
+        if (p.type !== 'oil' && p.temp > 135 && p.moisture < 0.45) {
+          p.cook += (p.temp - 130) * 0.0014 * (1.2 - p.oil * 0.35) * safeDt;
+          if (p.cook > 1.05 && Math.random() < 0.012) spawnFX(p.x, p.y, p.z, 1, 0x3b3632, 1.1);
+        }
+        if (p.type === 'oil' && p.oil <= 0.14) { particles.splice(i, 1); continue; }
+      }
+      if (p.y < -2.2 || Math.hypot(p.x, p.z) > 10) { if (p.type !== 'oil') spilledCount++; particles.splice(i, 1); }
+    }
+  }
+  if (toolActive && toolVel.length() > 4.5 && currentToolKey !== 'chopsticks' && currentToolKey !== 'spatula') {
+    const r = Math.hypot(toolPos.x - panPos.x, toolPos.z - panPos.z);
+    if (toolPos.y <= panProfileY(currentPanKey, Math.min(r, panDef.radius)) + panPos.y + 0.32) {
+      Sound.clang(toolVel.length() / 12); if (isVR) pulseVRHaptic('right', 0.28, 25);
+    }
+  }
+  for (let i = effects.length - 1; i >= 0; i--) { const e = effects[i]; e.life -= safeDt; e.x += e.vx * safeDt; e.y += e.vy * safeDt; e.z += e.vz * safeDt; if (e.life <= 0) effects.splice(i, 1); }
+  Sound.update(heatNorm, Math.min(1, sizzleAccum * 0.22));
+}
+
+// ==========================================
+// 12. InstancedMesh 同期
+// ==========================================
+const dummy = new THREE.Object3D(), tmpColor = new THREE.Color();
+function computeColor(p, target) {
+  if (p.type === 'rice') {
+    let r = 0.97, g = 0.96, b = 0.92;
+    if (p.eggCoat > 0) { r = 0.99; g -= 0.14 * p.eggCoat; b -= 0.62 * p.eggCoat; }
+    if (p.soy > 0) { r -= 0.16 * p.soy; g -= 0.30 * p.soy; b -= 0.42 * p.soy; }
+    const ck = Math.min(1, p.cook); r -= 0.22 * ck; g -= 0.38 * ck; b -= 0.48 * ck;
+    if (p.cook > 1.0) { const burn = Math.min(1, (p.cook - 1.0) * 1.4); r *= (1 - burn * 0.85); g *= (1 - burn * 0.88); b *= (1 - burn * 0.88); }
+    target.setRGB(Math.max(0.05, r), Math.max(0.04, g), Math.max(0.04, b));
+  } else if (p.type === 'egg') {
+    const c = p.cookedEgg; let r = 1.0, g = 0.72 + 0.18 * c, b = 0.12 + 0.25 * c;
+    if (p.cook > 0.85) { const br = Math.min(1, p.cook - 0.85); r -= 0.55 * br; g -= 0.55 * br; } target.setRGB(r, g, b);
+  } else if (p.type === 'chashu') {
+    const br = Math.min(1, Math.max(0, p.cook - 0.7)); target.setRGB(0.72 - 0.42 * br, 0.38 - 0.26 * br, 0.24 - 0.15 * br);
+  } else if (p.type === 'shrimp') {
+    const h = Math.min(1, (p.temp - 25) / 55); target.setRGB(0.92 + 0.08 * h, 0.62 - 0.14 * h, 0.56 - 0.16 * h);
+  } else if (p.type === 'negi') {
+    const br = Math.min(1, Math.max(0, p.cook - 0.6)); target.setRGB(0.32 - 0.18 * br, 0.78 - 0.38 * br, 0.28 - 0.16 * br);
+  } else if (p.type === 'veg') {
+    if (p.subType === 'lettuce') target.setRGB(0.55, 0.86, 0.36);
+    else if (p.subType === 'kimchi') target.setRGB(0.88, 0.22, 0.16);
+    else if (p.subType === 'corn') target.setRGB(0.98, 0.82, 0.16);
+    else target.setRGB(0.85, 0.72, 0.45);
+  } else if (p.type === 'oil') { target.setHex(p.oilKind === 'sesame' ? 0xb56d1e : 0xffe875); }
+}
+
+function syncInstances() {
+  let cRice = 0, cEgg = 0, cChashu = 0, cShrimp = 0, cNegi = 0, cVeg = 0, cOil = 0;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i]; if (p.eaten) continue;
+    dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(p.rx, p.ry, p.rz); dummy.scale.set(1, 1, 1);
+    if (p.type === 'rice' && cRice < MAX_RICE) {
+      dummy.updateMatrix(); riceMesh.setMatrixAt(cRice, dummy.matrix); computeColor(p, tmpColor); riceMesh.setColorAt(cRice, tmpColor); cRice++;
+    } else if (p.type === 'egg' && cEgg < MAX_EGG) {
+      dummy.scale.set(1.1, 0.75 + p.cookedEgg * 0.35, 1.0); dummy.updateMatrix(); eggMesh.setMatrixAt(cEgg, dummy.matrix); computeColor(p, tmpColor); eggMesh.setColorAt(cEgg, tmpColor); cEgg++;
+    } else if (p.type === 'chashu' && cChashu < MAX_CHASHU) {
+      dummy.scale.set(p.sx, p.sy, p.sz); dummy.updateMatrix(); chashuMesh.setMatrixAt(cChashu, dummy.matrix); computeColor(p, tmpColor); chashuMesh.setColorAt(cChashu, tmpColor); cChashu++;
+    } else if (p.type === 'shrimp' && cShrimp < MAX_SHRIMP) {
+      dummy.updateMatrix(); shrimpMesh.setMatrixAt(cShrimp, dummy.matrix); computeColor(p, tmpColor); shrimpMesh.setColorAt(cShrimp, tmpColor); cShrimp++;
+    } else if (p.type === 'negi' && cNegi < MAX_NEGI) {
+      dummy.updateMatrix(); negiMesh.setMatrixAt(cNegi, dummy.matrix); computeColor(p, tmpColor); negiMesh.setColorAt(cNegi, tmpColor); cNegi++;
+    } else if (p.type === 'veg' && cVeg < MAX_VEG) {
+      if (p.subType === 'corn') dummy.scale.set(0.45, 1.4, 0.45);
+      else if (p.subType === 'kimchi') dummy.scale.set(0.85, 0.7, 0.85);
+      else if (p.subType === 'garlic') dummy.scale.set(0.6, 0.5, 0.6);
+      dummy.updateMatrix(); vegMesh.setMatrixAt(cVeg, dummy.matrix); computeColor(p, tmpColor); vegMesh.setColorAt(cVeg, tmpColor); cVeg++;
+    } else if (p.type === 'oil' && cOil < MAX_OIL) {
+      dummy.scale.setScalar(Math.max(0.4, p.oil)); dummy.updateMatrix(); oilMesh.setMatrixAt(cOil, dummy.matrix); computeColor(p, tmpColor); oilMesh.setColorAt(cOil, tmpColor); cOil++;
+    }
+  }
+  for (const [m, cnt] of [[riceMesh, cRice], [eggMesh, cEgg], [chashuMesh, cChashu], [shrimpMesh, cShrimp], [negiMesh, cNegi], [vegMesh, cVeg], [oilMesh, cOil]]) {
+    m.count = cnt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
+  let cFx = 0;
+  for (let i = 0; i < effects.length && cFx < MAX_FX; i++) {
+    const e = effects[i], progress = 1 - e.life / e.maxLife;
+    dummy.position.set(e.x, e.y, e.z); dummy.quaternion.copy(camera.quaternion); dummy.scale.setScalar(e.scale * (1 + progress * 1.9));
+    dummy.updateMatrix(); fxMesh.setMatrixAt(cFx, dummy.matrix);
+    tmpColor.setHex(e.color).multiplyScalar(Math.max(0.12, e.life / e.maxLife)); fxMesh.setColorAt(cFx, tmpColor); cFx++;
+  }
+  fxMesh.count = cFx; fxMesh.instanceMatrix.needsUpdate = true; if (fxMesh.instanceColor) fxMesh.instanceColor.needsUpdate = true;
+}
+
+// ==========================================
+// 13. 評価・盛り付け・ループ
+// ==========================================
+function analyzeFood() {
+  const rice = particles.filter(p => p.type === 'rice'), count = rice.length;
+  if (count === 0) return { count: particles.length, parapara: 0, egg: 0, cook: 0, burn: 0, avgTemp: 25, tasteScore: 0, tasteText: '無味' };
+  let mS = 0, oS = 0, eS = 0, cS = 0, bC = 0, tS = 0;
+  for (const r of rice) { mS += r.moisture; oS += r.oil; eS += r.eggCoat; cS += Math.min(1, r.cook); if (r.cook > 1.0) bC++; tS += r.temp; }
+  const parapara = Math.max(0, Math.min(100, ((0.72 - mS / count) / 0.45 * 65 + Math.min(1, (oS / count) * 1.4) * 35)));
+  const egg = Math.min(100, (eS / count) * 140), cook = Math.min(100, (cS / count) * 110), burn = Math.min(100, (bC / count) * 100);
+  const tasteRaw = (seasonings.salt > 0 ? 45 : 0) + (seasonings.umami > 0 ? 25 : 0) + (seasonings.soy > 0 ? 20 : 0) + (seasonings.lard > 0 ? 10 : 0) - Math.max(0, seasonings.salt - 3) * 18;
+  let tasteText = '無味';
+  if (seasonings.salt > 3) tasteText = 'しょっぱい!'; else if (tasteRaw >= 80) tasteText = '絶品旨味'; else if (tasteRaw >= 45) tasteText = 'ちょうど良い'; else if (tasteRaw > 0) tasteText = '薄味';
+  return { count: particles.length, parapara, egg, cook, burn, avgTemp: tS / count, tasteScore: Math.max(0, Math.min(100, tasteRaw)), tasteText };
+}
+
+function updateHUD() {
+  const st = analyzeFood();
+  document.getElementById('hudCount').textContent = st.count;
+  document.getElementById('hudPanTemp').textContent = Math.round(panTemp) + '℃';
+  document.getElementById('hudFoodTemp').textContent = Math.round(st.avgTemp) + '℃';
+  document.getElementById('hudSpilled').textContent = spilledCount;
+  const hLabels = ['消火', 'とろ火', '弱火', '中火', '強火', '超強火'];
+  document.getElementById('heatLabel').textContent = heatLevel === 0 ? '消火' : hLabels[Math.min(5, Math.ceil(heatLevel / 20))];
+  document.getElementById('valParapara').textContent = Math.round(st.parapara) + '%'; document.getElementById('barParapara').style.width = st.parapara + '%';
+  document.getElementById('valEgg').textContent = Math.round(st.egg) + '%'; document.getElementById('barEgg').style.width = st.egg + '%';
+  document.getElementById('valCook').textContent = Math.round(st.cook) + '%'; document.getElementById('barCook').style.width = st.cook + '%';
+  document.getElementById('valBurn').textContent = Math.round(st.burn) + '%'; document.getElementById('barBurn').style.width = st.burn + '%';
+  document.getElementById('valTaste').textContent = st.tasteText; document.getElementById('barTaste').style.width = st.tasteScore + '%';
+}
+
+let savedCookState = [];
+function enterPlateMode() {
+  const riceCount = particles.filter(p => p.type === 'rice').length;
+  if (riceCount < 10) { if (!renderer.xr.isPresenting) alert('まずはご飯を入れて炒めましょう！（「⚡定番」ボタンですぐ試せます）'); return; }
+  isPlateMode = true; Sound.update(0, 0);
+  savedCookState = particles.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, eaten: p.eaten }));
+  const st = analyzeFood(), spread = 0.78 + (st.parapara / 100) * 0.35, edible = particles.filter(p => p.type !== 'oil');
+  edible.forEach((p, idx) => {
+    const t = idx / Math.max(1, edible.length), maxR = 2.45 * spread;
+    const rad = Math.sqrt(t) * maxR * (0.85 + Math.random() * 0.25), ang = idx * 2.39996 + (Math.random() - 0.5) * 0.4;
+    const domeH = Math.max(0, 1 - (rad / maxR) ** 2) * (1.85 - (st.parapara / 100) * 0.35);
+    p.x = Math.cos(ang) * rad; p.z = Math.sin(ang) * rad; p.y = 0.25 + domeH * (0.45 + Math.random() * 0.55); p.eaten = false;
+  });
+  kitchenGroup.visible = false; panGroup.visible = false; toolGroup.visible = false; dishGroup.visible = true;
+  rebuildDishMesh(); document.getElementById('cookActions').style.display = 'none'; document.getElementById('platePanel').classList.add('show'); resetCamera();
+
+  const hasNegi = particles.some(p => p.type === 'negi'), hasMeat = particles.some(p => p.type === 'chashu' || p.type === 'shrimp');
+  let score = st.parapara * 0.34 + st.egg * 0.20 + st.cook * 0.16 + st.tasteScore * 0.22 + (hasNegi ? 4 : 0) + (hasMeat ? 4 : 0) - st.burn * 0.65 - Math.min(10, spilledCount * 0.3);
+  score = Math.max(5, Math.min(100, Math.round(score)));
+  document.getElementById('finalScore').textContent = score + '点';
+  let rank = '修行中見習い', comment = '強火で水分を飛ばし、油と卵を絡めてパラパラを目指しましょう。';
+  if (score >= 90) { rank = '👑 伝説の特級厨師'; comment = 'お見事！一粒ずつ黄金に輝き、口の中でほどける究極の3Dパラパラチャーハン！'; }
+  else if (score >= 75) { rank = '🏮 行列のできる町中華'; comment = '香ばしいメイラード反応と卵の香りが最高！プロの仕上がりです。'; }
+  else if (score >= 55) { rank = '🍳 家庭の絶品チャーハン'; comment = '美味しいです！煽りで水分を飛ばすとさらにパラパラに！'; }
+  else if (st.burn > 25) { rank = '🔥 焦げすぎ注意報'; comment = '加熱しすぎで焦げてしまいました。お玉と鍋振りで温度を分散させましょう。'; }
+  document.getElementById('finalRank').textContent = rank; document.getElementById('chefComment').textContent = comment;
+}
+
+function backToCooking() {
+  isPlateMode = false;
+  particles.forEach((p, idx) => { if (savedCookState[idx]) { Object.assign(p, savedCookState[idx]); p.eaten = false; } });
+  kitchenGroup.visible = true; panGroup.visible = true; dishGroup.visible = false;
+  document.getElementById('cookActions').style.display = 'flex'; document.getElementById('platePanel').classList.remove('show'); resetCamera();
+}
+function selectDish(key, btn) {
+  currentDishKey = key;
+  btn.parentElement.querySelectorAll('button').forEach(b => { if (!b.textContent.includes('スープ')) b.classList.remove('active'); });
+  btn.classList.add('active'); rebuildDishMesh();
+}
+function toggleSoup(btn) { withSoup = !withSoup; btn.classList.toggle('active', withSoup); rebuildDishMesh(); }
+
+let lastTime = performance.now(), hudAcc = 0;
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.032, (now - lastTime) / 1000); lastTime = now;
+  updateXRInputs();
+  if (!isPlateMode) {
+    stepPhysics3D(dt); hudAcc += dt; if (hudAcc > 0.12) { hudAcc = 0; updateHUD(); }
+  } else {
+    if (Math.random() < 0.18) spawnFX((Math.random() - 0.5) * 1.8, 1.3, (Math.random() - 0.5) * 1.8, 1, 0xffffff, 1.2);
+    for (let i = effects.length - 1; i >= 0; i--) {
+      const e = effects[i]; e.life -= dt; e.x += e.vx * dt; e.y += e.vy * dt * 0.5; e.z += e.vz * dt; if (e.life <= 0) effects.splice(i, 1);
+    }
+  }
+  syncInstances(); renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
