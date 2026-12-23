@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -235,7 +234,7 @@
       </div>
       <p id="chefComment" class="help-text" style="background:#12100e; padding:7px; border-radius:6px; border:1px solid var(--border); margin:0 0 8px 0;"></p>
       <div class="help-text" style="margin-bottom:8px; color:#ffd43b;">
-        💡 タップで一口食べられます！VR時はお皿を掴んで持ち上げられます！
+        💡 タップで一口食べられます！VR時は皿掴み・トリガー/ピンチで一口・パネルで皿変更ができます！
       </div>
       <div class="grid-2">
         <button onclick="backToCooking()">🍳 鍋に戻す</button>
@@ -279,9 +278,10 @@
     <div class="section" data-tab="stats">
       <div class="section-title">🥽 VR操作（直接掴む / にぎる）</div>
       <div class="help-text">
-        ・<strong>直接掴むモード</strong>：鍋の柄、お玉、調理台の醤油・塩・ご飯ボウル・具材バットに<strong>手を近づけて</strong>（光ったら）グリップまたは<strong>4本指を丸めて握る</strong>と掴めます！<br>
-        ・調味料/具材は鍋の上で<strong>傾ける（or トリガー）</strong>と鍋に投入！<br>
-        ・<strong>左スティック</strong>：台高さ・距離／<strong>右スティック上下</strong>：火力／<strong>B</strong>：目の前再配置
+        ・<strong>直接掴むモード</strong>：鍋の柄（左右耳含む）、右トレイのお玉等、調理台の食材・調味料に<strong>手を近づけて</strong>（光ったら）<strong>グリップ</strong>または<strong>指を握る</strong>（小瓶はピンチも可）と掴めます！<br>
+        ・<strong>投入</strong>：容器を鍋の上で<strong>傾ける（or トリガー）</strong>と中身が鍋へ落ちます！<br>
+        ・<strong>にぎるモード</strong>：左握りで鍋／右手に常時お玉（トリガーで押し当て）。<br>
+        ・<strong>スティック/ボタン</strong>：左＝立ち位置前後左右／右上下＝火力／右左右＝台高さ／A＝盛付切替／B＝目の前再配置
       </div>
     </div>
   </aside>
@@ -321,10 +321,12 @@ function setGrabMode(mode) {
   grabMode = mode;
   document.getElementById('btnGrabDirect').classList.toggle('active', mode === 'direct');
   document.getElementById('btnGrabClassic').classList.toggle('active', mode === 'classic');
-  // モード切替時に掴み状態リセット
-  if (vrPropHeld.left) vrPropHeld.left = null;
-  if (vrPropHeld.right) vrPropHeld.right = null;
+  for (const s of ['left', 'right']) {
+    if (vrPropHeld[s] && typeof vrPropHeld[s] === 'object') vrPropHeld[s].heldBy = null;
+    vrPropHeld[s] = null;
+  }
   refreshVRMenuTexts();
+  showVRToast(mode === 'direct' ? '🖐️ 直接掴むモード' : '✊ にぎる(簡略)モード', '#1864ab');
 }
 
 function togglePanCollision() {
@@ -333,38 +335,39 @@ function togglePanCollision() {
   btn.textContent = `🧱 壁/コンロ衝突: ${panCollisionEnabled ? 'ON' : 'OFF'}`;
   btn.classList.toggle('active', panCollisionEnabled);
   refreshVRMenuTexts();
+  showVRToast(`🧱 鍋の衝突判定: ${panCollisionEnabled ? 'ON' : 'OFF'}`, '#364fc7');
 }
 
 const PROP_CATALOG = {
   none:       { label: '（空き）',         type: 'none' },
-  rice_warm:  { label: '🍚 炊きたてご飯',  type: 'bowl', color: 0xf4f1ea, fillCol: 0xfbf9f2, action: () => addRiceCluster('warm') },
-  rice_cold:  { label: '❄️ 冷やご飯',      type: 'bowl', color: 0xd0ebff, fillCol: 0xeef4fa, action: () => addRiceCluster('cold') },
-  egg_raw:    { label: '🥚 生卵ケース',    type: 'tray', color: 0xc9b38c, fillCol: 0xf59f00, action: () => addEggRaw() },
-  negi:       { label: '🥬 刻みネギバット',type: 'tray', color: 0xadb5bd, fillCol: 0x40c057, action: () => addNegiPreset() },
-  chashu:     { label: '🍖 焼豚バット',    type: 'tray', color: 0xadb5bd, fillCol: 0xa6522e, action: () => addChashuPreset() },
-  shrimp:     { label: '🍤 エビバット',    type: 'tray', color: 0xadb5bd, fillCol: 0xff8787, action: () => addShrimpPreset() },
-  lettuce:    { label: '🥗 レタスバット',  type: 'tray', color: 0xadb5bd, fillCol: 0x8ce99a, action: () => addVegPreset('lettuce') },
-  oil_salad:  { label: '🫗 油ポット(返し)',type: 'pot',  color: 0xb8c0c8, fillCol: 0xffe066, action: () => addOilPreset('salad', true) },
-  oil_lard:   { label: '🧈 ラード缶',      type: 'can',  color: 0xe9ecef, fillCol: 0xfff3bf, action: () => addOilPreset('lard', false) },
-  oil_sesame: { label: '🌰 ごま油瓶',      type: 'bottle',color: 0x9c5a14, fillCol: 0xd97706, action: () => addOilPreset('sesame', false) },
-  soy:        { label: '🥢 醤油さし',      type: 'bottle',color: 0x3b1e08, fillCol: 0x2b1505, action: () => addSeasoning('soy') },
-  sake:       { label: '🍶 料理酒瓶',      type: 'bottle',color: 0xa5d8ff, fillCol: 0xd0ebff, action: () => addSeasoning('sake') },
-  salt:       { label: '🧂 塩・胡椒ミル',  type: 'shaker',color: 0xf8f9fa, fillCol: 0xffffff, action: () => addSeasoning('salt') },
-  umami:      { label: '✨ うま味瓶',      type: 'shaker',color: 0xe03131, fillCol: 0xfff3bf, action: () => addSeasoning('umami') }
+  rice_warm:  { label: '🍚 炊きたてご飯',  type: 'bowl',   color: 0xf4f1ea, fillCol: 0xfbf9f2, cd: 1.0,  action: p => addRiceCluster('warm', p) },
+  rice_cold:  { label: '❄️ 冷やご飯',      type: 'bowl',   color: 0xd0ebff, fillCol: 0xeef4fa, cd: 1.0,  action: p => addRiceCluster('cold', p) },
+  rice_tkg:   { label: '🥣 TKGご飯',       type: 'bowl',   color: 0xffe8a3, fillCol: 0xffd43b, cd: 1.0,  action: p => addRiceCluster('tkg', p) },
+  egg_raw:    { label: '🥚 生卵ケース',    type: 'tray',   color: 0xc9b38c, fillCol: 0xf59f00, cd: 0.95, action: p => addEggRaw(p) },
+  egg_beaten: { label: '🥣 溶き卵',        type: 'bowl',   color: 0xfff3bf, fillCol: 0xfab005, cd: 0.95, action: p => addEggBeaten(p) },
+  negi:       { label: '🥬 刻みネギ',      type: 'tray',   color: 0xadb5bd, fillCol: 0x40c057, cd: 0.9,  action: p => addNegiPreset(p) },
+  chashu:     { label: '🍖 焼豚バット',    type: 'tray',   color: 0xadb5bd, fillCol: 0xa6522e, cd: 0.9,  action: p => addChashuPreset(p) },
+  shrimp:     { label: '🍤 エビバット',    type: 'tray',   color: 0xadb5bd, fillCol: 0xff8787, cd: 0.9,  action: p => addShrimpPreset(p) },
+  lettuce:    { label: '🥗 レタスバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0x8ce99a, cd: 0.9,  action: p => addVegPreset('lettuce', p) },
+  kimchi:     { label: '🌶️ キムチバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0xe03131, cd: 0.9,  action: p => addVegPreset('kimchi', p) },
+  corn:       { label: '🌽 コーンバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0xffd43b, cd: 0.9,  action: p => addVegPreset('corn', p) },
+  garlic:     { label: '🧄 ニンニク',      type: 'tray',   color: 0xadb5bd, fillCol: 0xe9d8a6, cd: 0.9,  action: p => addVegPreset('garlic', p) },
+  oil_salad:  { label: '🫗 油ポット(返し)',type: 'pot',    color: 0xb8c0c8, fillCol: 0xffe066, cd: 0.95, action: p => addOilPreset('salad', true, p) },
+  oil_lard:   { label: '🧈 ラード缶',      type: 'can',    color: 0xe9ecef, fillCol: 0xfff3bf, cd: 0.95, action: p => addOilPreset('lard', false, p) },
+  oil_sesame: { label: '🌰 ごま油瓶',      type: 'bottle', color: 0x9c5a14, fillCol: 0xd97706, cd: 0.85, action: p => addOilPreset('sesame', false, p) },
+  soy:        { label: '🥢 醤油さし',      type: 'bottle', color: 0x3b1e08, fillCol: 0x2b1505, cd: 0.85, action: p => addSeasoning('soy', p) },
+  sake:       { label: '🍶 料理酒瓶',      type: 'bottle', color: 0xa5d8ff, fillCol: 0xd0ebff, cd: 0.85, action: p => addSeasoning('sake', p) },
+  salt:       { label: '🧂 塩・胡椒ミル',  type: 'shaker', color: 0xf8f9fa, fillCol: 0xffffff, cd: 0.85, action: p => addSeasoning('salt', p) },
+  umami:      { label: '✨ うま味瓶',      type: 'shaker', color: 0xe03131, fillCol: 0xfff3bf, cd: 0.85, action: p => addSeasoning('umami', p) }
 };
 
-// 調理台上の10個のスロット定義 (x, y, z)
+// 調理台上の10個のスロット定義 (台天板 y=-1.90 に接地、右お玉トレイ x=6.7 と干渉しない配置)
 const COUNTER_SLOTS = [
-  { name: '左手前①', x: -7.8, y: -1.65, z: 3.2 },
-  { name: '左手前②', x: -10.5, y: -1.65, z: 3.2 },
-  { name: '左中③',   x: -7.8, y: -1.65, z: 0.2 },
-  { name: '左奥④',   x: -10.5, y: -1.65, z: -2.6 },
-  { name: '右奥⑤',   x: 7.8, y: -1.65, z: -2.6 },
-  { name: '右奥⑥',   x: 10.6, y: -1.65, z: -2.6 },
-  { name: '右中⑦',   x: 7.8, y: -1.65, z: 0.3 },
-  { name: '右中⑧',   x: 10.6, y: -1.65, z: 0.3 },
-  { name: '右手前⑨', x: 7.8, y: -1.65, z: 3.2 },
-  { name: '右手前⑩', x: 10.6, y: -1.65, z: 3.2 }
+  { name: '左手前①', x: -7.8,  y: -1.89, z: 3.4 }, { name: '左手前②', x: -10.5, y: -1.89, z: 3.4 },
+  { name: '左中③',   x: -7.8,  y: -1.89, z: 0.3 }, { name: '左奥④',   x: -10.4, y: -1.89, z: -2.6 },
+  { name: '右奥⑤',   x: 9.2,   y: -1.89, z: -2.6 }, { name: '右奥⑥',   x: 12.1,  y: -1.89, z: -2.6 },
+  { name: '右中⑦',   x: 9.2,   y: -1.89, z: 0.3 }, { name: '右中⑧',   x: 12.1,  y: -1.89, z: 0.3 },
+  { name: '右手前⑨', x: 9.2,   y: -1.89, z: 3.4 }, { name: '右手前⑩', x: 12.1,  y: -1.89, z: 3.4 }
 ];
 
 const LAYOUT_PRESETS = {
@@ -664,7 +667,7 @@ const worldRoot = new THREE.Group(); scene.add(worldRoot);
 
 // 本格厨房タイル床（VRの床と一致）
 const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ map: TexGen.createFloorTileTex(), roughness: 0.78 }));
-floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.y = -0.88; floorMesh.receiveShadow = true; floorMesh.visible = false;
+floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.y = 0.0; floorMesh.receiveShadow = true; floorMesh.visible = false;
 scene.add(floorMesh);
 
 const camOrbit = { theta: 0.0, phi: 0.72, radius: isMobile ? 15.0 : 13.5, target: new THREE.Vector3(0, 1.0, 0) };
@@ -687,6 +690,7 @@ window.addEventListener('resize', () => {
 scene.add(new THREE.HemisphereLight(0xfff5e6, 0x2a2018, 0.88));
 const mainLight = new THREE.DirectionalLight(0xfff4e0, 1.35); mainLight.position.set(6, 16, 8); mainLight.castShadow = true;
 mainLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
+mainLight.shadow.bias = -0.0015; mainLight.shadow.normalBias = 0.02;
 mainLight.shadow.camera.near = 0.1; mainLight.shadow.camera.far = 40; mainLight.shadow.camera.left = -10; mainLight.shadow.camera.right = 10; mainLight.shadow.camera.top = 10; mainLight.shadow.camera.bottom = -10;
 mainLight.target = worldRoot; worldRoot.add(mainLight);
 const fireLight = new THREE.PointLight(0xff6b1a, 1.8, 16); fireLight.position.set(0, -0.9, 0); worldRoot.add(fireLight);
@@ -694,6 +698,7 @@ const fireLight = new THREE.PointLight(0xff6b1a, 1.8, 16); fireLight.position.se
 // ==========================================
 // 4. 作り込まれた町中華の厨房空間 (四方壁・天井・冷蔵コールドテーブル・シンク・排水溝)
 // ==========================================
+const roomGroup = new THREE.Group(); worldRoot.add(roomGroup);
 const kitchenGroup = new THREE.Group(); worldRoot.add(kitchenGroup);
 const stainlessMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, metalness: 0.85, roughness: 0.28 });
 const stoveTopMat = new THREE.MeshStandardMaterial({ map: TexGen.createStoveTex(), metalness: 0.82, roughness: 0.30 });
@@ -705,37 +710,27 @@ const tileWallMat = new THREE.MeshStandardMaterial({ map: TexGen.createTileWallT
 const stoveTop = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.8, 12.6), stoveTopMat);
 stoveTop.position.set(0, -2.3, 0); stoveTop.receiveShadow = true; kitchenGroup.add(stoveTop);
 const rangeApron = new THREE.Mesh(new THREE.BoxGeometry(12.2, 4.2, 12.0), stainlessMat); rangeApron.position.set(0, -4.8, 0); kitchenGroup.add(rangeApron);
-const underShelf = new THREE.Mesh(new THREE.BoxGeometry(30, 0.3, 11.5), stainlessMat); underShelf.position.set(0, -16.5, 0); kitchenGroup.add(underShelf);
-
-// 下段のステンレス脚＆コールドテーブル冷蔵庫(右側下部)
-const fridgeBody = new THREE.Mesh(new THREE.BoxGeometry(10.0, 17.5, 11.5), stainlessMat);
-fridgeBody.position.set(11.3, -11.0, 0); kitchenGroup.add(fridgeBody);
-for (const dx of [8.8, 13.8]) {
+const underShelf = new THREE.Mesh(new THREE.BoxGeometry(32, 0.3, 11.5), stainlessMat); underShelf.position.set(0, -16.5, 0); kitchenGroup.add(underShelf);
+const fridgeBody = new THREE.Mesh(new THREE.BoxGeometry(11.0, 17.5, 11.5), stainlessMat); fridgeBody.position.set(11.8, -11.0, 0); kitchenGroup.add(fridgeBody);
+for (const dx of [9.2, 14.4]) {
   const door = new THREE.Mesh(new THREE.BoxGeometry(4.4, 15.0, 0.3), new THREE.MeshStandardMaterial({ color: 0xb0b8c0, metalness: 0.88, roughness: 0.24 }));
   door.position.set(dx, -11.2, 5.85); kitchenGroup.add(door);
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 0.4), castIronMat);
-  handle.position.set(dx - 1.6, -10.5, 6.1); kitchenGroup.add(handle);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 0.4), castIronMat); handle.position.set(dx - 1.6, -10.5, 6.1); kitchenGroup.add(handle);
 }
-// 冷蔵庫デジタル温度表示(2℃)
-const fridgeDisp = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.6), new THREE.MeshBasicMaterial({ map: TexGen.createLabelTex('2.0℃', '#0a140d') }));
-fridgeDisp.position.set(7.5, -3.5, 5.9); kitchenGroup.add(fridgeDisp);
-
-for (const lx of [-15.8, -6.2, 6.0, 16.0]) for (const lz of [-5.8, 5.8]) {
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 22, 10), stainlessMat); leg.position.set(lx, -13.5, lz); kitchenGroup.add(leg);
+const fridgeDisp = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.6), new THREE.MeshBasicMaterial({ map: TexGen.createLabelTex('2.0℃', '#0a140d') })); fridgeDisp.position.set(7.8, -3.5, 5.9); kitchenGroup.add(fridgeDisp);
+for (const lx of [-16.6, -6.2, 6.0, 17.0]) for (const lz of [-5.8, 5.8]) {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 28, 10), stainlessMat); leg.position.set(lx, -16.5, lz); kitchenGroup.add(leg);
 }
-
-// 左右のステンレス調理台天板（ここに道具や調味料を直置き）
 for (const side of [-1, 1]) {
-  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.6, 12.6), stainlessMat);
-  tableTop.position.set(side * 11.5, -2.2, 0); tableTop.receiveShadow = true; kitchenGroup.add(tableTop);
-  const bg = new THREE.Mesh(new THREE.BoxGeometry(10.6, 4.4, 0.4), stainlessMat);
-  bg.position.set(side * 11.5, 0.2, -6.1); kitchenGroup.add(bg);
+  const w = side === 1 ? 11.6 : 10.8;
+  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, 12.6), stainlessMat); tableTop.position.set(side * (6.2 + w * 0.5), -2.2, 0); tableTop.receiveShadow = true; kitchenGroup.add(tableTop);
+  const bg = new THREE.Mesh(new THREE.BoxGeometry(w, 4.4, 0.4), stainlessMat); bg.position.set(side * (6.2 + w * 0.5), 0.2, -6.1); kitchenGroup.add(bg);
 }
-
-// 左奥・簡易洗い場シンク＆ストック寸胴鍋
+const toolTray = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 7.6), new THREE.MeshStandardMaterial({ color: 0xbec5cc, metalness: 0.88, roughness: 0.22 }));
+toolTray.position.set(6.7, -1.87, 1.5); toolTray.receiveShadow = true; kitchenGroup.add(toolTray);
 const sinkRim = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.0, 4.8), stainlessMat); sinkRim.position.set(-13.8, -1.5, -3.2); kitchenGroup.add(sinkRim);
 const stockPot = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.9, 3.2, 24), stainlessMat); stockPot.position.set(-14.2, -0.4, 2.5); kitchenGroup.add(stockPot);
-kitchenGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.15, 24), stainlessMat)).position.set(-14.2, 1.25, 2.5);
+const stockPotLid = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.15, 24), stainlessMat); stockPotLid.position.set(-14.2, 1.25, 2.5); kitchenGroup.add(stockPotLid);
 
 // 五徳・汁受け・バーナー・コック・給水蛇口
 kitchenGroup.add(new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(1.1, -1.85), new THREE.Vector2(2.6, -1.82), new THREE.Vector2(3.6, -1.25), new THREE.Vector2(4.0, -1.25), new THREE.Vector2(4.0, -1.9)], 36), stainlessMat));
@@ -757,28 +752,17 @@ const backGuard = new THREE.Mesh(new THREE.BoxGeometry(12.4, 4.8, 0.6), stainles
 kitchenGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-4.5, 1.6, -5.8), new THREE.Vector3(-4.5, 2.5, -5.4), new THREE.Vector3(-4.5, 2.8, -4.0), new THREE.Vector3(-4.5, 2.2, -3.4)]), 16, 0.14, 10, false), stainlessMat));
 const faucetKnob = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 6, 12), brassMat); faucetKnob.position.set(-4.1, 1.6, -5.7); kitchenGroup.add(faucetKnob);
 
-// ★四方の厨房タイル壁＋ステンレス腰壁＋床排水溝グレーチング（VRで360度囲まれる厨房！）
 const roomW = 48, roomD = 48;
-const backWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, 36), tileWallMat); backWall.position.set(0, -4, -9.2); kitchenGroup.add(backWall);
-const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, 36), tileWallMat); leftWall.rotation.y = Math.PI / 2; leftWall.position.set(-20, -4, 14); kitchenGroup.add(leftWall);
-const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, 36), tileWallMat); rightWall.rotation.y = -Math.PI / 2; rightWall.position.set(20, -4, 14); kitchenGroup.add(rightWall);
-const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, 36), tileWallMat); frontWall.rotation.y = Math.PI; frontWall.position.set(0, -4, 34); kitchenGroup.add(frontWall);
-const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), new THREE.MeshStandardMaterial({ color: 0x3b3834, roughness: 0.9 }));
-ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, 18.5, 12); kitchenGroup.add(ceiling);
-
-// 厨房内の蛍光灯ライトバー（天井）
-for (const fx of [-8, 8]) {
-  const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 9.0), new THREE.MeshBasicMaterial({ color: 0xfff8ea }));
-  lamp.position.set(fx, 18.2, 4); kitchenGroup.add(lamp);
-}
-// 厨房床の排水グレーチング（コンロ前の足元に銀色の溝網！）
-const grate = new THREE.Mesh(new THREE.BoxGeometry(30, 0.15, 2.2), stainlessMat);
-grate.position.set(0, -24.4, 8.2); kitchenGroup.add(grate);
-
-// お品書き札 & 壁の予備鍋掛けフック
+const backWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, 42), tileWallMat); backWall.position.set(0, -8, -9.2); roomGroup.add(backWall);
+const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, 42), tileWallMat); leftWall.rotation.y = Math.PI / 2; leftWall.position.set(-20, -8, 14); roomGroup.add(leftWall);
+const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, 42), tileWallMat); rightWall.rotation.y = -Math.PI / 2; rightWall.position.set(20, -8, 14); roomGroup.add(rightWall);
+const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, 42), tileWallMat); frontWall.rotation.y = Math.PI; frontWall.position.set(0, -8, 34); roomGroup.add(frontWall);
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), new THREE.MeshStandardMaterial({ color: 0x3b3834, roughness: 0.9 })); ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0, 18.5, 12); roomGroup.add(ceiling);
+for (const fx of [-8, 8]) { const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 9.0), new THREE.MeshBasicMaterial({ color: 0xfff8ea })); lamp.position.set(fx, 18.2, 4); roomGroup.add(lamp); }
+const grate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.008, 0.09), stainlessMat); grate.position.set(0, 0.004, -0.22); floorMesh.add(grate);
 ['炒飯', '海老炒飯', '焼豚麺', '焼餃子', '麻婆豆腐', '酢豚'].forEach((txt, idx) => {
   const tag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 4.0, 0.15), new THREE.MeshStandardMaterial({ map: TexGen.createMenuTagTex(txt), roughness: 0.7 }));
-  tag.position.set(-11.5 + idx * 2.0, 8.2, -9.0); kitchenGroup.add(tag);
+  tag.position.set(-11.5 + idx * 2.0, 11.2, -9.0); roomGroup.add(tag);
 });
 
 // 頭上の大型換気フード（排気ダクト付き）
@@ -797,10 +781,10 @@ for (let i = 0; i < 16; i++) {
 // 5. 6DoF鍋・お玉モデル
 // ==========================================
 const PAN_DEFS = {
-  beijing: { name: '鉄・北京鍋', radius: 4.6, depth: 2.35, curveR: 5.65, flatR: 0, maxTemp: 285, heatRate: 1.0, stick: 1.0, toss: 1.05, color: 0x26292d, metal: 0.75, rough: 0.44, nonStick: false, gripLocal: new THREE.Vector3(0, 2.45, 7.1), alignPitch: -0.28 },
-  canton:  { name: '鉄・広東鍋', radius: 5.2, depth: 2.20, curveR: 7.25, flatR: 0, maxTemp: 270, heatRate: 0.95, stick: 0.95, toss: 0.90, color: 0x222529, metal: 0.75, rough: 0.45, nonStick: false, gripLocal: new THREE.Vector3(-5.8, 2.3, 0), alignPitch: -0.20 },
-  teflon:  { name: 'テフロン平鍋', radius: 4.3, depth: 1.45, curveR: 0, flatR: 2.8, maxTemp: 215, heatRate: 0.72, stick: 0.15, toss: 0.82, color: 0x1a1b1e, metal: 0.32, rough: 0.25, nonStick: true, gripLocal: new THREE.Vector3(0, 2.0, 6.8), alignPitch: -0.22 },
-  skillet: { name: '鉄スキレット', radius: 3.8, depth: 1.35, curveR: 0, flatR: 2.9, maxTemp: 295, heatRate: 1.15, stick: 1.05, toss: 0.55, color: 0x18191b, metal: 0.45, rough: 0.74, nonStick: false, gripLocal: new THREE.Vector3(0, 1.85, 5.6), alignPitch: -0.15 }
+  beijing: { name: '鉄・北京鍋', radius: 4.6, depth: 2.35, curveR: 5.65, flatR: 0, maxTemp: 285, heatRate: 1.0, stick: 1.0, toss: 1.05, color: 0x26292d, metal: 0.75, rough: 0.44, nonStick: false, gripLocal: new THREE.Vector3(0, 2.95, 7.1), gripStartLocal: new THREE.Vector3(0, 2.4, 4.9), alignPitch: -0.14 },
+  canton:  { name: '鉄・広東鍋', radius: 5.2, depth: 2.20, curveR: 7.25, flatR: 0, maxTemp: 270, heatRate: 0.95, stick: 0.95, toss: 0.90, color: 0x222529, metal: 0.75, rough: 0.45, nonStick: false, gripLocal: new THREE.Vector3(-6.0, 2.65, 0), gripAltLocal: new THREE.Vector3(6.0, 2.65, 0), alignPitch: -0.12 },
+  teflon:  { name: 'テフロン平鍋', radius: 4.3, depth: 1.45, curveR: 0, flatR: 2.8, maxTemp: 215, heatRate: 0.72, stick: 0.15, toss: 0.82, color: 0x1a1b1e, metal: 0.32, rough: 0.25, nonStick: true, gripLocal: new THREE.Vector3(0, 2.02, 6.6), gripStartLocal: new THREE.Vector3(0, 1.7, 4.7), alignPitch: -0.12 },
+  skillet: { name: '鉄スキレット', radius: 3.8, depth: 1.35, curveR: 0, flatR: 2.9, maxTemp: 295, heatRate: 1.15, stick: 1.05, toss: 0.55, color: 0x18191b, metal: 0.45, rough: 0.74, nonStick: false, gripLocal: new THREE.Vector3(0, 1.55, 5.5), gripStartLocal: new THREE.Vector3(0, 1.35, 3.8), alignPitch: -0.10 }
 };
 function panProfileY(panKey, r) {
   const d = PAN_DEFS[panKey];
@@ -813,18 +797,19 @@ function panProfileSlope(panKey, r) {
   const clampedR = Math.min(r, d.curveR - 0.05); return clampedR / Math.sqrt(d.curveR * d.curveR - clampedR * clampedR);
 }
 
-const panGroup = new THREE.Group(); worldRoot.add(panGroup); let panMat = null;
+const panGroup = new THREE.Group(); worldRoot.add(panGroup); let panMat = null, panHandleMat = null;
 function rebuildPanMesh(panKey) {
   while (panGroup.children.length > 0) panGroup.remove(panGroup.children[0]);
   const d = PAN_DEFS[panKey];
   panMat = new THREE.MeshStandardMaterial({ color: d.color, metalness: d.metal, roughness: d.rough, emissive: 0x000000, side: THREE.DoubleSide });
+  panHandleMat = new THREE.MeshStandardMaterial({ color: panKey === 'beijing' ? 0x734422 : (panKey === 'teflon' ? 0x151517 : d.color), metalness: panKey === 'beijing' || panKey === 'teflon' ? 0.1 : d.metal, roughness: 0.58, emissive: 0x000000 });
   if (panKey === 'skillet') {
     const body = new THREE.Mesh(GeoBuilder.createSkilletBody(d.radius, d.depth, d.flatR), panMat); body.castShadow = true; body.receiveShadow = true; panGroup.add(body);
     const endY = panProfileY(panKey, d.radius), hShape = new THREE.Shape();
     hShape.moveTo(-0.42, 0); hShape.lineTo(-0.32, 3.1); hShape.absarc(0, 3.1, 0.44, Math.PI, 0, true); hShape.lineTo(0.42, 0); hShape.closePath();
     const hole = new THREE.Path(); hole.absarc(0, 3.05, 0.19, 0, Math.PI * 2, true); hShape.holes.push(hole);
     const hGeo = new THREE.ExtrudeGeometry(hShape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03 }); hGeo.rotateX(Math.PI / 2 - 0.14);
-    const handle = new THREE.Mesh(hGeo, panMat); handle.position.set(0, endY - 0.05, d.radius - 0.1); handle.castShadow = true; panGroup.add(handle);
+    const handle = new THREE.Mesh(hGeo, panHandleMat); handle.position.set(0, endY - 0.05, d.radius - 0.1); handle.castShadow = true; panGroup.add(handle);
     const tabShape = new THREE.Shape(); tabShape.moveTo(-0.85, 0); tabShape.quadraticCurveTo(-0.7, 0.85, 0, 0.9); tabShape.quadraticCurveTo(0.7, 0.85, 0.85, 0); tabShape.closePath();
     const tabHole = new THREE.Path(); tabHole.absellipse(0, 0.42, 0.35, 0.16, 0, Math.PI * 2, true); tabShape.holes.push(tabHole);
     const tabGeo = new THREE.ExtrudeGeometry(tabShape, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02 }); tabGeo.rotateX(-Math.PI / 2);
@@ -840,17 +825,17 @@ function rebuildPanMesh(panKey) {
     const ihPlate = new THREE.Mesh(new THREE.CylinderGeometry(d.flatR * 0.9, d.flatR * 0.9, 0.05, 32), stainlessMat); ihPlate.position.y = -0.10; panGroup.add(ihPlate);
     const fg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.24, 0.9), stainlessMat); fg.position.set(0, endY + 0.12, d.radius + 0.35); fg.rotation.x = -0.22; panGroup.add(fg);
     const gripGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, endY + 0.22, d.radius + 0.7), new THREE.Vector3(0, endY + 0.55, d.radius + 2.1), new THREE.Vector3(0, endY + 0.72, d.radius + 3.6)]), 14, 0.22, 10, false); gripGeo.scale(1.25, 0.72, 1);
-    panGroup.add(new THREE.Mesh(gripGeo, new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.55 })));
+    panGroup.add(new THREE.Mesh(gripGeo, panHandleMat));
   } else if (panKey === 'canton') {
     for (const s of [-1, 1]) {
       const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 1.35), panMat); plate.position.set(s * (d.radius + 0.05), endY - 0.15, 0); plate.rotation.z = s * -0.45; panGroup.add(plate);
-      panGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * (d.radius + 0.02), endY - 0.1, -0.55), new THREE.Vector3(s * (d.radius + 0.85), endY + 0.35, -0.45), new THREE.Vector3(s * (d.radius + 0.95), endY + 0.45, 0), new THREE.Vector3(s * (d.radius + 0.85), endY + 0.35, 0.45), new THREE.Vector3(s * (d.radius + 0.02), endY - 0.1, 0.55)]), 18, 0.12, 10, false), panMat));
+      panGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * (d.radius + 0.02), endY - 0.1, -0.55), new THREE.Vector3(s * (d.radius + 0.85), endY + 0.35, -0.45), new THREE.Vector3(s * (d.radius + 0.95), endY + 0.45, 0), new THREE.Vector3(s * (d.radius + 0.85), endY + 0.35, 0.45), new THREE.Vector3(s * (d.radius + 0.02), endY - 0.1, 0.55)]), 18, 0.12, 10, false), panHandleMat));
     }
   } else {
     const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.25), panMat); bracket.position.set(0, endY - 0.1, d.radius + 0.05); panGroup.add(bracket);
     for (const rx of [-0.26, 0.26]) { const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), stainlessMat); rivet.position.set(rx, endY - 0.08, d.radius - 0.06); panGroup.add(rivet); }
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 1.3, 12), panMat); neck.rotation.x = Math.PI / 2 - 0.24; neck.position.set(0, endY + 0.18, d.radius + 0.65); panGroup.add(neck);
-    const grip = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.17, 0), new THREE.Vector2(0.24, 0.4), new THREE.Vector2(0.27, 1.4), new THREE.Vector2(0.23, 2.3), new THREE.Vector2(0.16, 2.6), new THREE.Vector2(0, 2.6)], 16), new THREE.MeshStandardMaterial({ color: 0x734422, roughness: 0.62 }));
+    const grip = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.17, 0), new THREE.Vector2(0.24, 0.4), new THREE.Vector2(0.27, 1.4), new THREE.Vector2(0.23, 2.3), new THREE.Vector2(0.16, 2.6), new THREE.Vector2(0, 2.6)], 16), panHandleMat);
     grip.rotation.x = Math.PI / 2 - 0.24; grip.position.set(0, endY + 0.34, d.radius + 1.25); panGroup.add(grip);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 8, 16), stainlessMat); ring.position.set(0, endY + 1.0, d.radius + 3.92); ring.rotation.y = Math.PI / 2; panGroup.add(ring);
   }
@@ -859,16 +844,23 @@ function rebuildPanMesh(panKey) {
 const toolGroup = new THREE.Group(); worldRoot.add(toolGroup);
 const toolInner = new THREE.Group(); toolGroup.add(toolInner);
 const toolTipMarker = new THREE.Object3D(); toolInner.add(toolTipMarker);
-const TOOL_PARK_POS = new THREE.Vector3(-5.8, -1.65, 3.8); // 直接掴むモードでお玉が置いてあるトレイ位置
+const TOOL_GRIP_LOCAL = {
+  ladle: new THREE.Vector3(0, 4.00, 4.15), spatula: new THREE.Vector3(0, 3.10, 3.15),
+  turner: new THREE.Vector3(0, 3.00, 3.15), chopsticks: new THREE.Vector3(0, 2.50, 2.35)
+};
+const TOOL_PARK_POS = new THREE.Vector3(6.7, -1.68, 4.2);
+const TOOL_PARK_QUAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.75, 0, 0));
+let toolHandleMat = null;
 
 function rebuildToolMesh(toolKey) {
   while (toolInner.children.length > 0) toolInner.remove(toolInner.children[0]);
   toolTipMarker.position.set(0, 0.15, 0); toolInner.add(toolTipMarker);
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xd5dbe3, metalness: 0.92, roughness: 0.16, side: THREE.DoubleSide }), woodMat = new THREE.MeshStandardMaterial({ color: 0xb8844c, roughness: 0.62 });
+  toolHandleMat = new THREE.MeshStandardMaterial({ color: toolKey === 'turner' ? 0x1a1a1c : (toolKey === 'chopsticks' ? 0xd9b36c : 0xb8844c), roughness: 0.56, emissive: 0x000000 });
   if (toolKey === 'ladle') {
     const cup = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0.02), new THREE.Vector2(0.28, 0.04), new THREE.Vector2(0.58, 0.22), new THREE.Vector2(0.68, 0.45), new THREE.Vector2(0.65, 0.47), new THREE.Vector2(0.54, 0.25), new THREE.Vector2(0.26, 0.07), new THREE.Vector2(0, 0.05)], 24), steelMat); cup.castShadow = true; toolInner.add(cup);
     toolInner.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.44, 0.63), new THREE.Vector3(0, 0.95, 0.85), new THREE.Vector3(0, 2.0, 2.0), new THREE.Vector3(0, 3.3, 3.4)]), 18, 0.055, 8, false), steelMat));
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.8, 12), woodMat); grip.position.set(0, 4.0, 4.15); grip.rotation.x = 0.75; toolInner.add(grip);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.8, 12), toolHandleMat); grip.position.set(0, 4.0, 4.15); grip.rotation.x = 0.75; toolInner.add(grip);
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 12, Math.PI * 1.2), steelMat); hook.position.set(0, 4.75, 4.95); hook.rotation.y = Math.PI / 2; toolInner.add(hook);
   } else if (toolKey === 'spatula') {
     const bShape = new THREE.Shape(); bShape.moveTo(-0.46, 0.0); bShape.lineTo(0.46, 0.22); bShape.lineTo(0.38, -1.15); bShape.lineTo(0.14, -1.45); bShape.lineTo(-0.14, -1.45); bShape.lineTo(-0.38, -1.15); bShape.closePath();
@@ -876,18 +868,18 @@ function rebuildToolMesh(toolKey) {
     for (let i = 0; i < pos.count; i++) { const py = pos.getY(i), pz = pos.getZ(i); if (py > -0.6) pos.setZ(i, pz * Math.max(0.18, 1 - (py + 0.6) * 0.9)); }
     bGeo.computeVertexNormals(); bGeo.rotateX(Math.PI / 2 - 0.35);
     const blade = new THREE.Mesh(bGeo, woodMat); blade.position.set(0, 0.12, 0); toolInner.add(blade);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.2, 10), woodMat); stem.position.set(0, 2.1, 2.2); stem.rotation.x = 0.75; toolInner.add(stem);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.2, 10), toolHandleMat); stem.position.set(0, 2.1, 2.2); stem.rotation.x = 0.75; toolInner.add(stem);
   } else if (toolKey === 'turner') {
     const tShape = new THREE.Shape(); tShape.moveTo(-0.56, 0.55); tShape.lineTo(0.56, 0.55); tShape.lineTo(0.50, -0.55); tShape.lineTo(-0.50, -0.55); tShape.closePath();
     for (const sx of [-0.32, -0.11, 0.11, 0.32]) { const slot = new THREE.Path(); slot.moveTo(sx - 0.04, -0.35); slot.lineTo(sx + 0.04, -0.35); slot.lineTo(sx + 0.04, 0.35); slot.lineTo(sx - 0.04, 0.35); slot.closePath(); tShape.holes.push(slot); }
     const tGeo = new THREE.ExtrudeGeometry(tShape, { depth: 0.04, bevelEnabled: false }); tGeo.rotateX(Math.PI / 2 - 0.22);
     const blade = new THREE.Mesh(tGeo, steelMat); blade.position.set(0, 0.08, 0); toolInner.add(blade);
     toolInner.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.18, 0.45), new THREE.Vector3(0, 0.65, 0.75), new THREE.Vector3(0, 2.3, 2.4)]), 12, 0.05, 6, false), steelMat));
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.7, 0.15), new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.5 })); grip.position.set(0, 3.0, 3.15); grip.rotation.x = 0.75; toolInner.add(grip);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.7, 0.15), toolHandleMat); grip.position.set(0, 3.0, 3.15); grip.rotation.x = 0.75; toolInner.add(grip);
   } else if (toolKey === 'chopsticks') {
     const cGeo = new THREE.CylinderGeometry(0.085, 0.025, 4.8, 8), bambooMat = new THREE.MeshStandardMaterial({ color: 0xd9b36c, roughness: 0.58 });
     for (const [ox, rz] of [[-0.1, -0.04], [0.1, 0.04]]) {
-      const stickGrp = new THREE.Group(), stick = new THREE.Mesh(cGeo, bambooMat); stick.position.y = 2.4; stickGrp.add(stick);
+      const stickGrp = new THREE.Group(), stick = new THREE.Mesh(cGeo, toolHandleMat); stick.position.y = 2.4; stickGrp.add(stick);
       for (let g = 0; g < 3; g++) { const groove = new THREE.Mesh(new THREE.TorusGeometry(0.032 + g * 0.002, 0.006, 6, 8), woodMat); groove.rotation.x = Math.PI / 2; groove.position.y = 0.14 + g * 0.08; stickGrp.add(groove); }
       stickGrp.position.set(ox, 0.05, 0); stickGrp.rotation.set(0.75, 0, rz); toolInner.add(stickGrp);
     }
@@ -895,7 +887,7 @@ function rebuildToolMesh(toolKey) {
   updateToolMountMode();
 }
 function updateToolMountMode() {
-  if (renderer.xr.isPresenting) { toolInner.position.set(0, -3.55, -3.65); toolInner.rotation.set(0, 0, 0); }
+  if (renderer.xr.isPresenting) { toolInner.position.copy(TOOL_GRIP_LOCAL[currentToolKey] || TOOL_GRIP_LOCAL.ladle).negate(); toolInner.rotation.set(0, 0, 0); }
   else { toolInner.position.set(0, 0, 0); toolInner.rotation.set(0, 0.6, 0); }
 }
 
@@ -905,7 +897,8 @@ function updateToolMountMode() {
 const propsGroup = new THREE.Group();
 worldRoot.add(propsGroup);
 let grabbableProps = []; // { key, slotIdx, mesh, mat, basePos, pos, quat, heldBy, pourCooldown }
-const vrPropHeld = { left: null, right: null }; // 'pan' | 'tool' | propObj | null
+const vrPropHeld = { left: null, right: null };
+let vrPanCantonSide = -1;
 
 function rebuildCounterProps() {
   while (propsGroup.children.length > 0) propsGroup.remove(propsGroup.children[0]);
@@ -943,18 +936,16 @@ function rebuildCounterProps() {
       const lid = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.98, rad * 0.98, 0.18, 14), fillMat); lid.position.y = h + 0.05; grp.add(lid);
     }
 
-    // 3Dラベル札（何の容器か一目でわかる！）
-    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.55), new THREE.MeshBasicMaterial({ map: TexGen.createLabelTex(def.label, '#1c1815') }));
-    lbl.position.set(0, 1.35, 0.85); lbl.rotation.x = -0.35; grp.add(lbl);
-
+    const lblTex = TexGen.createLabelTex(def.label, '#1c1815');
+    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.45), new THREE.MeshBasicMaterial({ map: lblTex }));
+    lbl.position.set(0, def.type === 'tray' ? 0.35 : (def.type === 'bowl' ? 0.48 : 0.95), def.type === 'tray' ? 1.28 : (def.type === 'bowl' ? 1.15 : 0.58));
+    lbl.rotation.x = -0.22; grp.add(lbl);
+    const slotTag = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.48), new THREE.MeshBasicMaterial({ map: lblTex }));
+    slotTag.position.set(slot.x, slot.y + 0.02, slot.z + 1.45); slotTag.rotation.x = -Math.PI / 2 + 0.2; propsGroup.add(slotTag);
     propsGroup.add(grp);
-    grabbableProps.push({
-      key: propKey, def, mesh: grp, mat: bodyMat,
-      basePos: new THREE.Vector3(slot.x, slot.y, slot.z),
-      pos: new THREE.Vector3(slot.x, slot.y, slot.z),
-      quat: new THREE.Quaternion(),
-      heldBy: null, pourCooldown: 0
-    });
+    const centerYOff = def.type === 'tray' ? 0.35 : (def.type === 'bowl' ? 0.45 : 1.0);
+    const pourYOff = def.type === 'bottle' ? 2.4 : (def.type === 'pot' ? 1.45 : 0.9);
+    grabbableProps.push({ key: propKey, def, mesh: grp, mat: bodyMat, basePos: new THREE.Vector3(slot.x, slot.y, slot.z), pos: new THREE.Vector3(slot.x, slot.y, slot.z), quat: new THREE.Quaternion(), grabCenterY: centerYOff, pourYOff, heldBy: null, pourCooldown: 0 });
   });
 }
 rebuildCounterProps();
@@ -996,8 +987,9 @@ function rebuildDishMesh() {
   while (dishTableGroup.children.length > 0) dishTableGroup.remove(dishTableGroup.children[0]);
   while (dishPlateGroup.children.length > 0) dishPlateGroup.remove(dishPlateGroup.children[0]);
   dishTableGroup.add(dishPlateGroup);
-  const table = new THREE.Mesh(new THREE.BoxGeometry(26, 0.8, 18), new THREE.MeshStandardMaterial({ color: 0x52311a, roughness: 0.62 }));
-  table.position.set(0, -0.7, 0); table.receiveShadow = true; dishTableGroup.add(table);
+  const woodTblMat = new THREE.MeshStandardMaterial({ color: 0x52311a, roughness: 0.62 });
+  const table = new THREE.Mesh(new THREE.BoxGeometry(26, 0.8, 18), woodTblMat); table.position.set(0, -0.7, 0); table.receiveShadow = true; dishTableGroup.add(table);
+  for (const tx of [-11.5, 11.5]) for (const tz of [-7.5, 7.5]) { const tLeg = new THREE.Mesh(new THREE.BoxGeometry(1.1, 26, 1.1), woodTblMat); tLeg.position.set(tx, -14.1, tz); dishTableGroup.add(tLeg); }
   if (currentDishKey === 'octagonal') {
     const octGeo = new THREE.LatheGeometry([new THREE.Vector2(0, 0.04), new THREE.Vector2(2.2, 0.06), new THREE.Vector2(2.8, 0.25), new THREE.Vector2(3.9, 0.62), new THREE.Vector2(4.55, 0.72), new THREE.Vector2(4.55, 0.58), new THREE.Vector2(3.85, 0.45), new THREE.Vector2(2.75, 0.08), new THREE.Vector2(2.35, -0.28), new THREE.Vector2(2.15, -0.28), new THREE.Vector2(2.1, 0.02), new THREE.Vector2(0, 0.02)], 8); octGeo.rotateY(Math.PI / 8);
     const dish = new THREE.Mesh(octGeo, new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.2 })); dish.castShadow = true; dish.receiveShadow = true; dishPlateGroup.add(dish);
@@ -1042,222 +1034,222 @@ const oilMesh = makeInstanced(new THREE.SphereGeometry(0.11, 6, 5), new THREE.Me
 const fxMesh = makeInstanced(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: TexGen.createSteamTex(), color: 0xffffff, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide }), MAX_FX);
 
 // ==========================================
-// 8. 1人称コックさんアバター (胴体・エプロン・2ボーンIK腕・5本指ハンド)
+// 8. 1人称コックさんアバター (胴体・エプロン・2ボーンIK腕・左右対称5本指ハンド)
 // ==========================================
-const avatarGroup = new THREE.Group();
-avatarGroup.visible = false;
-scene.add(avatarGroup);
-
+const avatarGroup = new THREE.Group(); avatarGroup.visible = false; scene.add(avatarGroup);
 const coatMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.78 });
 const apronMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.85 });
 const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c9a5, roughness: 0.55 });
+const torsoGroup = new THREE.Group(); avatarGroup.add(torsoGroup);
+const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.48, 12), coatMat); torso.scale.set(1.25, 1, 0.78); torsoGroup.add(torso);
+const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.18, 0.42, 12, 1, false, -1.1, 2.2), apronMat); apron.scale.set(1.26, 1, 0.82); apron.position.set(0, -0.06, -0.005); torsoGroup.add(apron);
 
-// コックコート胴体＋黒エプロン
-const torsoGroup = new THREE.Group();
-avatarGroup.add(torsoGroup);
-const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.48, 12), coatMat);
-torso.scale.set(1.25, 1, 0.78); torsoGroup.add(torso);
-const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.18, 0.42, 12, 1, false, -1.1, 2.2), apronMat);
-apron.scale.set(1.26, 1, 0.82); apron.position.set(0, -0.06, -0.005); torsoGroup.add(apron);
-
-// 左右の腕(上腕＋前腕＋肘)と5本指ハンドを作成
-function createLimb() {
+function createLimb(side) {
+  const isLeft = (side === 'left');
   const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 1, 10), coatMat);
   const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.030, 1, 10), skinMat);
   const sleeveCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.06, 10), coatMat);
   const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.043, 8, 8), coatMat);
   avatarGroup.add(upperArm, foreArm, sleeveCuff, elbow);
-
-  // 立体5本指ハンド
-  const handGrp = new THREE.Group();
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.024, 0.075), skinMat);
-  handGrp.add(palm);
+  const handGrp = new THREE.Group(); handGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.024, 0.075), skinMat));
   const fingers = [];
   for (let f = 0; f < 5; f++) {
-    const fGrp = new THREE.Group();
-    const isThumb = (f === 0);
-    fGrp.position.set(isThumb ? -0.036 : (-0.026 + (f - 1) * 0.017), 0, isThumb ? -0.01 : -0.038);
-    const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, isThumb ? 0.036 : 0.045, 6), skinMat);
-    seg1.rotation.x = Math.PI / 2; seg1.position.z = isThumb ? -0.015 : -0.022;
+    const fGrp = new THREE.Group(), isThumb = (f === 0);
+    const fx = isThumb ? (isLeft ? 0.036 : -0.036) : (isLeft ? (0.026 - (f - 1) * 0.017) : (-0.026 + (f - 1) * 0.017));
+    fGrp.position.set(fx, 0, isThumb ? -0.01 : -0.038);
+    const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, isThumb ? 0.036 : 0.045, 6), skinMat); seg1.rotation.x = Math.PI / 2; seg1.position.z = isThumb ? -0.015 : -0.022;
     const tip = new THREE.Group(); tip.position.z = isThumb ? -0.032 : -0.044;
-    const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.032, 6), skinMat);
-    seg2.rotation.x = Math.PI / 2; seg2.position.z = -0.015;
-    tip.add(seg2); fGrp.add(seg1, tip); handGrp.add(fGrp);
-    fingers.push({ base: fGrp, tip, isThumb });
+    const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.032, 6), skinMat); seg2.rotation.x = Math.PI / 2; seg2.position.z = -0.015;
+    tip.add(seg2); fGrp.add(seg1, tip); handGrp.add(fGrp); fingers.push({ base: fGrp, tip, isThumb });
   }
-  avatarGroup.add(handGrp);
-  return { upperArm, foreArm, sleeveCuff, elbow, handGrp, fingers };
+  avatarGroup.add(handGrp); return { upperArm, foreArm, sleeveCuff, elbow, handGrp, fingers };
 }
-const avatarArms = { left: createLimb(), right: createLimb() };
-
-// 2ボーンIKで肩→肘→手首を自然に繋ぐ
+const avatarArms = { left: createLimb('left'), right: createLimb('right') };
 const _ikDir = new THREE.Vector3(), _ikElbow = new THREE.Vector3(), _ikUp = new THREE.Vector3(0, 1, 0), _ikMid = new THREE.Vector3();
+const _ikBend = new THREE.Vector3(), _ikCross = new THREE.Vector3(), _ikPerp = new THREE.Vector3(), _ikSeg = new THREE.Vector3();
+const _avHeadPos = new THREE.Vector3(), _avHeadQuat = new THREE.Quaternion(), _avHeadFwd = new THREE.Vector3(), _avShoulder = new THREE.Vector3(), _avIdleWrist = new THREE.Vector3();
+const _avHandRollL = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+const _avHandRollR = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
+
 function updateAvatarLimb(limb, shoulderPos, wristPos, wristQuat, sideSign, curlAmount, isHandTrack) {
-  const L1 = 0.28, L2 = 0.27;
-  _ikDir.subVectors(wristPos, shoulderPos);
-  const d = Math.min(L1 + L2 - 0.02, Math.max(0.12, _ikDir.length()));
-  _ikDir.normalize();
-
-  const cosA = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
-  const ang = Math.acos(Math.max(-1, Math.min(1, cosA)));
-  // 肘を外下方向へ曲げるための法線ベクトル
-  const bendDir = new THREE.Vector3(sideSign * 0.65, -0.85, 0.3).applyQuaternion(torsoGroup.quaternion).normalize();
-  const perp = new THREE.Vector3().crossVectors(_ikDir, bendDir).crossVectors(
-    new THREE.Vector3().crossVectors(_ikDir, bendDir), _ikDir
-  ).negate().normalize();
-  if (perp.lengthSq() < 0.01) perp.set(sideSign, -1, 0).normalize();
-
-  _ikElbow.copy(shoulderPos).addScaledVector(_ikDir, Math.cos(ang) * L1).addScaledVector(perp, Math.sin(ang) * L1);
+  const L1 = 0.30, L2 = 0.29;
+  _ikDir.subVectors(wristPos, shoulderPos); const rawD = _ikDir.length(); if (rawD < 0.001) return;
+  const d = Math.min(L1 + L2 - 0.02, Math.max(0.12, rawD)); _ikDir.multiplyScalar(1 / rawD);
+  const ang = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  _ikBend.set(sideSign * 0.65, -0.85, 0.3).applyQuaternion(torsoGroup.quaternion).normalize();
+  _ikCross.crossVectors(_ikDir, _ikBend); _ikPerp.crossVectors(_ikCross, _ikDir).negate();
+  if (_ikPerp.lengthSq() < 0.001) _ikPerp.set(sideSign, -1, 0); _ikPerp.normalize();
+  _ikElbow.copy(shoulderPos).addScaledVector(_ikDir, Math.cos(ang) * L1).addScaledVector(_ikPerp, Math.sin(ang) * L1);
   limb.elbow.position.copy(_ikElbow);
-
-  // 上腕シリンダー
-  _ikMid.addVectors(shoulderPos, _ikElbow).multiplyScalar(0.5);
-  limb.upperArm.position.copy(_ikMid);
-  limb.upperArm.scale.set(1, shoulderPos.distanceTo(_ikElbow), 1);
-  limb.upperArm.quaternion.setFromUnitVectors(_ikUp, new THREE.Vector3().subVectors(_ikElbow, shoulderPos).normalize());
-
-  // 前腕シリンダー
-  _ikMid.addVectors(_ikElbow, wristPos).multiplyScalar(0.5);
-  limb.foreArm.position.copy(_ikMid);
-  limb.foreArm.scale.set(1, _ikElbow.distanceTo(wristPos), 1);
-  limb.foreArm.quaternion.setFromUnitVectors(_ikUp, new THREE.Vector3().subVectors(wristPos, _ikElbow).normalize());
-  limb.sleeveCuff.position.copy(_ikElbow).lerp(wristPos, 0.28);
-  limb.sleeveCuff.quaternion.copy(limb.foreArm.quaternion);
-
-  // ハンド表示（ハンドトラッキング時は関節ドットを見せるため簡易手は隠し、コントローラー時は5本指を握らせる）
+  _ikSeg.subVectors(_ikElbow, shoulderPos); const len1 = _ikSeg.length();
+  if (len1 > 0.001) { _ikMid.addVectors(shoulderPos, _ikElbow).multiplyScalar(0.5); limb.upperArm.position.copy(_ikMid); limb.upperArm.scale.set(1, len1, 1); limb.upperArm.quaternion.setFromUnitVectors(_ikUp, _ikSeg.multiplyScalar(1 / len1)); }
+  _ikSeg.subVectors(wristPos, _ikElbow); const len2 = _ikSeg.length();
+  if (len2 > 0.001) { _ikMid.addVectors(_ikElbow, wristPos).multiplyScalar(0.5); limb.foreArm.position.copy(_ikMid); limb.foreArm.scale.set(1, len2, 1); limb.foreArm.quaternion.setFromUnitVectors(_ikUp, _ikSeg.multiplyScalar(1 / len2)); limb.sleeveCuff.position.copy(_ikElbow).lerp(wristPos, 0.28); limb.sleeveCuff.quaternion.copy(limb.foreArm.quaternion); }
   limb.handGrp.visible = !isHandTrack;
   if (!isHandTrack) {
-    limb.handGrp.position.copy(wristPos);
-    limb.handGrp.quaternion.copy(wristQuat);
-    // 握り具合(0..1)に応じて指を丸める
+    limb.handGrp.position.copy(wristPos); limb.handGrp.quaternion.copy(wristQuat).multiply(sideSign < 0 ? _avHandRollL : _avHandRollR);
     limb.fingers.forEach(f => {
-      if (f.isThumb) {
-        f.base.rotation.y = sideSign > 0 ? 0.5 : -0.5;
-        f.base.rotation.x = -curlAmount * 0.6;
-        f.tip.rotation.x = -curlAmount * 0.7;
-      } else {
-        f.base.rotation.x = -curlAmount * 1.15;
-        f.tip.rotation.x = -curlAmount * 1.25;
-      }
+      if (f.isThumb) { f.base.rotation.y = sideSign > 0 ? 0.48 : -0.48; f.base.rotation.x = -curlAmount * 0.55; f.tip.rotation.x = -curlAmount * 0.65; }
+      else { f.base.rotation.x = -curlAmount * 1.15; f.tip.rotation.x = -curlAmount * 1.25; }
     });
   }
 }
-
 function updateAvatar() {
   if (!renderer.xr.isPresenting) { avatarGroup.visible = false; return; }
-  avatarGroup.visible = true;
-  const xrCam = renderer.xr.getCamera();
-  if (!xrCam) return;
-  const headPos = new THREE.Vector3(), headQuat = new THREE.Quaternion();
-  xrCam.getWorldPosition(headPos); xrCam.getWorldQuaternion(headQuat);
-  const headFwd = new THREE.Vector3(0, 0, -1).applyQuaternion(headQuat); headFwd.y = 0;
-  if (headFwd.lengthSq() < 0.001) headFwd.set(0, 0, -1); headFwd.normalize();
-  const yaw = Math.atan2(-headFwd.x, -headFwd.z);
-
-  torsoGroup.position.set(headPos.x - headFwd.x * 0.11, headPos.y - 0.42, headPos.z - headFwd.z * 0.11);
-  torsoGroup.rotation.set(0, yaw, 0);
-
+  avatarGroup.visible = true; const xrCam = renderer.xr.getCamera(); if (!xrCam) return;
+  xrCam.getWorldPosition(_avHeadPos); xrCam.getWorldQuaternion(_avHeadQuat);
+  _avHeadFwd.set(0, 0, -1).applyQuaternion(_avHeadQuat); _avHeadFwd.y = 0; if (_avHeadFwd.lengthSq() < 0.001) _avHeadFwd.set(0, 0, -1); _avHeadFwd.normalize();
+  torsoGroup.position.set(_avHeadPos.x - _avHeadFwd.x * 0.11, _avHeadPos.y - 0.42, _avHeadPos.z - _avHeadFwd.z * 0.11);
+  torsoGroup.rotation.set(0, Math.atan2(-_avHeadFwd.x, -_avHeadFwd.z), 0);
   for (const side of ['left', 'right']) {
     const hObj = xrHands[side], sign = side === 'left' ? -1 : 1;
-    const shoulder = new THREE.Vector3(sign * 0.21, 0.18, 0).applyQuaternion(torsoGroup.quaternion).add(torsoGroup.position);
-    if (hObj.active) {
-      const curl = hObj.grip || hObj.isFist ? 0.85 : (hObj.pinching ? 0.45 : 0.1);
-      updateAvatarLimb(avatarArms[side], shoulder, hObj.worldPos, hObj.worldQuat, sign, curl, hObj.usingHandTracking);
-    } else {
-      const idleWrist = new THREE.Vector3(sign * 0.26, -0.18, -0.15).applyQuaternion(torsoGroup.quaternion).add(torsoGroup.position);
-      updateAvatarLimb(avatarArms[side], shoulder, idleWrist, torsoGroup.quaternion, sign, 0.15, false);
-    }
+    _avShoulder.set(sign * 0.21, 0.18, 0).applyQuaternion(torsoGroup.quaternion).add(torsoGroup.position);
+    if (hObj.active) updateAvatarLimb(avatarArms[side], _avShoulder, hObj.worldPos, hObj.worldQuat, sign, (hObj.squeeze || hObj.isFist) ? 0.88 : ((hObj.trigger || hObj.pinching) ? 0.45 : 0.12), hObj.usingHandTracking);
+    else { _avIdleWrist.set(sign * 0.26, -0.18, -0.15).applyQuaternion(torsoGroup.quaternion).add(torsoGroup.position); updateAvatarLimb(avatarArms[side], _avShoulder, _avIdleWrist, torsoGroup.quaternion, sign, 0.15, false); }
   }
 }
 
 // ==========================================
-// 9. VRメニュー（正面スマートパネル）& 4本指ハンドトラッキング
+// 9. VRメニュー・3D厨房HUDモニター・トースト・レーザー＆ハンドトラッキング
 // ==========================================
-const vrMenuGroup = new THREE.Group();
-vrMenuGroup.position.set(0, 5.2, -5.6); vrMenuGroup.rotation.x = 0.28; vrMenuGroup.visible = false; worldRoot.add(vrMenuGroup);
+const vrMenuGroup = new THREE.Group(); vrMenuGroup.position.set(0, 5.6, -6.4); vrMenuGroup.rotation.x = 0.22; vrMenuGroup.visible = false; worldRoot.add(vrMenuGroup);
 const vrButtons = [];
+const vrHudGroup = new THREE.Group(); vrHudGroup.position.set(0, 11.4, -7.2); vrHudGroup.rotation.x = 0.28; vrHudGroup.visible = false; worldRoot.add(vrHudGroup);
+const [vrHudCanvas, vrHudCtx] = TexGen.makeCanvas(640, 260), vrHudTex = new THREE.CanvasTexture(vrHudCanvas); vrHudTex.encoding = THREE.sRGBEncoding;
+vrHudGroup.add(new THREE.Mesh(new THREE.BoxGeometry(14.8, 6.1, 0.2), new THREE.MeshStandardMaterial({ color: 0x221d18, roughness: 0.6 })));
+const vrHudScreen = new THREE.Mesh(new THREE.PlaneGeometry(14.3, 5.7), new THREE.MeshBasicMaterial({ map: vrHudTex })); vrHudScreen.position.z = 0.12; vrHudGroup.add(vrHudScreen);
+const [vrToastCanvas, vrToastCtx] = TexGen.makeCanvas(512, 96), vrToastTex = new THREE.CanvasTexture(vrToastCanvas); vrToastTex.encoding = THREE.sRGBEncoding;
+const vrToastMat = new THREE.MeshBasicMaterial({ map: vrToastTex, transparent: true, opacity: 0, depthWrite: false });
+const vrToastMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.35), vrToastMat); vrToastMesh.position.set(0, 4.1, -1.6); vrToastMesh.rotation.x = 0.25; vrToastMesh.visible = false; worldRoot.add(vrToastMesh);
+let vrToastTimer = 0, vrLastScoreData = { score: 0, rank: '-', comment: '' };
 
+function showVRToast(msg, bg = '#d9480f') {
+  if (!renderer.xr.isPresenting) return;
+  vrToastCtx.clearRect(0, 0, 512, 96); vrToastCtx.fillStyle = bg; vrToastCtx.fillRect(6, 6, 500, 84);
+  vrToastCtx.strokeStyle = '#ffd43b'; vrToastCtx.lineWidth = 4; vrToastCtx.strokeRect(6, 6, 500, 84);
+  vrToastCtx.fillStyle = '#fff'; vrToastCtx.font = 'bold 30px sans-serif'; vrToastCtx.textAlign = 'center'; vrToastCtx.textBaseline = 'middle'; vrToastCtx.fillText(msg, 256, 48);
+  vrToastTex.needsUpdate = true; vrToastTimer = 2.2; vrToastMesh.visible = true; vrToastMat.opacity = 0.96;
+}
+function updateVRHud() {
+  if (!renderer.xr.isPresenting) return;
+  const ctx = vrHudCtx; ctx.fillStyle = '#12100e'; ctx.fillRect(0, 0, 640, 260); ctx.strokeStyle = '#5c4e41'; ctx.lineWidth = 5; ctx.strokeRect(3, 3, 634, 254);
+  if (isPlateMode) {
+    ctx.fillStyle = '#ffb03b'; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`評価: ${vrLastScoreData.score}点  ${vrLastScoreData.rank}`, 320, 56);
+    ctx.fillStyle = '#f3ece4'; ctx.font = '23px sans-serif'; const text = vrLastScoreData.comment || '';
+    for (let i = 0; i < 3; i++) { const part = text.slice(i * 25, (i + 1) * 25); if (part) ctx.fillText(part, 320, 112 + i * 34); }
+    ctx.fillStyle = '#69db7c'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('💡 料理に向けてトリガー/ピンチで一口！皿を掴んで持ち上げも可！', 320, 232);
+    vrHudTex.needsUpdate = true; return;
+  }
+  const st = analyzeFood(), s1Done = (panTemp > 140 && (panOilFilm > 0.25 || PAN_DEFS[currentPanKey].nonStick));
+  const hasEgg = particles.some(p => p.type === 'egg'), hasRice = particles.some(p => p.type === 'rice');
+  const stepDone = [s1Done, hasEgg && hasRice, hasRice && st.unbond > 82, hasRice && st.unbond > 82 && (seasonings.salt > 0 || seasonings.soy > 0), false];
+  const stepNames = ['①予熱/油', '②卵・米', '③塊ほぐし', '④調味', '⑤盛付'], curIdx = stepDone.findIndex(v => !v);
+  for (let i = 0; i < 5; i++) {
+    const x = 14 + i * 124; ctx.fillStyle = stepDone[i] ? '#2b8a3e' : (i === curIdx ? '#e8590c' : '#26211c'); ctx.fillRect(x, 12, 118, 36);
+    ctx.strokeStyle = i === curIdx ? '#ffd43b' : '#494037'; ctx.lineWidth = 2; ctx.strokeRect(x, 12, 118, 36);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(stepNames[i], x + 59, 36);
+  }
+  ctx.textAlign = 'left'; ctx.font = 'bold 30px sans-serif';
+  ctx.fillStyle = panTemp > 210 ? '#ff6b6b' : '#ffa94d'; ctx.fillText(`🔥鍋:${Math.round(panTemp)}℃`, 18, 92);
+  ctx.fillStyle = '#74c0fc'; ctx.fillText(`火力:${Math.round(heatLevel)}%`, 200, 92);
+  ctx.fillStyle = panOilFilm < 0.25 && !PAN_DEFS[currentPanKey].nonStick ? '#ff8787' : '#ffe066'; ctx.fillText(`油膜:${Math.round(panOilFilm * 100)}%`, 365, 92);
+  ctx.fillStyle = '#ffd43b'; ctx.fillText(`塊:${bonds.length}`, 525, 92);
+  [['ほぐれ', `${Math.round(st.unbond)}%`, '#4dabf7'], ['パラパラ', `${Math.round(st.parapara)}%`, '#f59f00'], ['黄金卵', `${Math.round(st.egg)}%`, '#ffd43b'], ['香ばし', `${Math.round(st.cook)}%`, '#e8590c'], ['焦げ', `${Math.round(st.burn)}%`, '#ff6b6b'], ['味', st.tasteText, '#51cf66']].forEach(([k, v, col], idx) => {
+    const mx = 18 + (idx % 3) * 206, my = 136 + Math.floor(idx / 3) * 48;
+    ctx.fillStyle = '#a69b8f'; ctx.font = '20px sans-serif'; ctx.fillText(k + ':', mx, my);
+    ctx.fillStyle = col; ctx.font = 'bold 24px sans-serif'; ctx.fillText(v, mx + 86, my);
+  });
+  if (st.stuckCount > 3) { ctx.fillStyle = '#c92a2a'; ctx.fillRect(14, 210, 612, 38); ctx.fillStyle = '#fff'; ctx.font = 'bold 21px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`⚠️ 油不足で鍋肌に焦げ付き(${st.stuckCount})！お玉・ヘラでこそげ落として！`, 320, 236); }
+  else { ctx.fillStyle = '#a69b8f'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`鍋: ${PAN_DEFS[currentPanKey].name} ｜ 器具: ${TOOL_NAMES[currentToolKey]} ｜ 粒数: ${st.count}`, 320, 236); }
+  vrHudTex.needsUpdate = true;
+}
+
+const TOOL_NAMES = { ladle: '中華お玉', spatula: '木べら', turner: 'ターナー', chopsticks: '菜箸' };
+function cyclePanInVR() { const keys = Object.keys(PAN_DEFS), next = keys[(keys.indexOf(currentPanKey) + 1) % keys.length]; selectPan(next, document.querySelectorAll('#panBtns button')[keys.indexOf(next)]); refreshVRMenuTexts(); showVRToast(`🍳 ${PAN_DEFS[next].name}`, '#364fc7'); }
+function cycleToolInVR() { const keys = Object.keys(TOOL_NAMES), next = keys[(keys.indexOf(currentToolKey) + 1) % keys.length]; selectTool(next, document.querySelectorAll('#toolBtns button')[keys.indexOf(next)]); refreshVRMenuTexts(); showVRToast(`🥄 ${TOOL_NAMES[next]}`, '#364fc7'); }
 function getMenuItems() {
+  if (isPlateMode) return [
+    { label: '🐉 八角皿', fn: () => selectDish('octagonal'), col: currentDishKey === 'octagonal' ? '#e8590c' : '#2b3036' },
+    { label: '⚪ 白丸皿', fn: () => selectDish('white'), col: currentDishKey === 'white' ? '#e8590c' : '#2b3036' },
+    { label: '⬛ 黒角皿', fn: () => selectDish('black'), col: currentDishKey === 'black' ? '#e8590c' : '#2b3036' },
+    { label: '🥡 折箱', fn: () => selectDish('pack'), col: currentDishKey === 'pack' ? '#e8590c' : '#2b3036' },
+    { label: '🥣 ボウル', fn: () => selectDish('wood'), col: currentDishKey === 'wood' ? '#e8590c' : '#2b3036' },
+    { label: withSoup ? '🍲 スープON' : '🍲 スープ', fn: () => toggleSoup(), col: withSoup ? '#2b8a3e' : '#2b3036' },
+    { label: '🍴 一口食べる', fn: () => eatOneBiteVR(), col: '#d9480f' },
+    { label: '📍 目の前へ', fn: () => calibrateVRToPlayer(), col: '#1971c2' },
+    { label: '🍳 鍋に戻す', fn: () => backToCooking(), col: '#364fc7' },
+    { label: '🔄 もう一皿', fn: () => { backToCooking(); resetSim(); }, col: '#862e2e' }
+  ];
   return [
     { label: '⚡ 定番セット', fn: () => quickPrep(), col: '#d9480f' },
     { label: grabMode === 'direct' ? '🖐️ 直接掴む' : '✊ にぎる', fn: () => setGrabMode(grabMode === 'direct' ? 'classic' : 'direct'), col: '#1864ab' },
     { label: panCollisionEnabled ? '🧱 衝突:ON' : '🧱 衝突:OFF', fn: () => togglePanCollision(), col: '#364fc7' },
-    { label: '🔥 火力切替', fn: () => { heatLevel = heatLevel >= 80 ? 35 : (heatLevel >= 35 ? 0 : 90); document.getElementById('heatSlider').value = heatLevel; }, col: '#e8590c' },
-    { label: '📍 目の前へ', fn: () => calibrateVRToPlayer(), col: '#1971c2' },
+    { label: '🔥 火力切替', fn: () => { heatLevel = heatLevel >= 80 ? 35 : (heatLevel >= 35 ? 0 : 90); document.getElementById('heatSlider').value = heatLevel; showVRToast(`🔥 火力 ${heatLevel}%`, '#e8590c'); }, col: '#e8590c' },
+    { label: '📍 目の前へ', fn: () => { calibrateVRToPlayer(); showVRToast('📍 位置リセット', '#1971c2'); }, col: '#1971c2' },
+    { label: `🍳 ${PAN_DEFS[currentPanKey].name.slice(0,4)}`, fn: () => cyclePanInVR(), col: '#3b332c' },
+    { label: `🥄 ${TOOL_NAMES[currentToolKey]}`, fn: () => cycleToolInVR(), col: '#3b332c' },
     { label: '🍚 ご飯(塊)', fn: () => addRiceCluster('warm'), col: '#2b3036' },
     { label: '🥚 卵直割り', fn: () => addEggRaw(), col: '#2b3036' },
-    { label: '🫗 油返し',   fn: () => addOilPreset('salad', true), col: '#2b3036' },
-    { label: '🍽️ 盛付/戻す', fn: () => isPlateMode ? backToCooking() : enterPlateMode(), col: '#2b8a3e' },
-    { label: '🔄 洗う',     fn: () => { if (isPlateMode) backToCooking(); resetSim(); }, col: '#862e2e' }
+    { label: '🫗 油返し', fn: () => addOilPreset('salad', true), col: '#2b3036' },
+    { label: '🧂 塩・胡椒', fn: () => addSeasoning('salt'), col: '#2b3036' },
+    { label: '🥢 鍋肌醤油', fn: () => addSeasoning('soy'), col: '#2b3036' },
+    { label: '🔥 煽る補助', fn: () => tossPan(1), col: '#c94a0c' },
+    { label: '🍽️ 盛り付け', fn: () => enterPlateMode(), col: '#2b8a3e' },
+    { label: '🔄 洗う', fn: () => resetSim(), col: '#862e2e' }
   ];
 }
 function refreshVRMenuTexts() {
-  while (vrMenuGroup.children.length > 0) vrMenuGroup.remove(vrMenuGroup.children[0]);
-  vrButtons.length = 0;
-  vrMenuGroup.add(new THREE.Mesh(new THREE.BoxGeometry(14.5, 3.2, 0.22), new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.65 })));
-  getMenuItems().forEach((it, idx) => {
+  while (vrMenuGroup.children.length > 0) { const ch = vrMenuGroup.children[0]; vrMenuGroup.remove(ch); if (ch.material && ch.material.map) ch.material.map.dispose(); }
+  vrButtons.length = 0; const items = getMenuItems(), rows = Math.ceil(items.length / 5);
+  vrMenuGroup.add(new THREE.Mesh(new THREE.BoxGeometry(14.6, rows * 1.32 + 0.55, 0.22), new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.65 })));
+  items.forEach((it, idx) => {
     const col = idx % 5, row = Math.floor(idx / 5), [cv, ctx] = TexGen.makeCanvas(256, 96);
     ctx.fillStyle = it.col; ctx.fillRect(0, 0, 256, 96); ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = 4; ctx.strokeRect(4, 4, 248, 88);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.label, 128, 48);
-    const btnMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 1.15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
-    btnMesh.position.set(-5.6 + col * 2.8, 0.68 - row * 1.34, 0.14); btnMesh.userData = { action: it.fn, cooldown: 0 };
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.label, 128, 48);
+    const btnMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 1.15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xe8e8e8 }));
+    btnMesh.position.set(-5.6 + col * 2.8, (rows - 1) * 0.66 - row * 1.32, 0.14); btnMesh.userData = { action: it.fn, cooldown: 0 };
     vrMenuGroup.add(btnMesh); vrButtons.push(btnMesh);
   });
+  if (isPlateMode) { vrMenuGroup.position.set(0, 3.9, -5.8); vrHudGroup.position.set(0, 9.0, -6.4); }
+  else { vrMenuGroup.position.set(0, 5.6, -6.4); vrHudGroup.position.set(0, 11.4, -7.2); }
 }
-refreshVRMenuTexts();
 
 const xrHands = {
-  left:  { controller: null, gripSpace: null, hand: null, pinching: false, grip: false, isFist: false, usingHandTracking: false, active: false, inputSource: null, worldPos: new THREE.Vector3(), worldQuat: new THREE.Quaternion(), prevBtnA: false, prevBtnB: false },
-  right: { controller: null, gripSpace: null, hand: null, pinching: false, grip: false, isFist: false, usingHandTracking: false, active: false, inputSource: null, worldPos: new THREE.Vector3(), worldQuat: new THREE.Quaternion(), prevBtnA: false, prevBtnB: false }
+  left:  { controller: null, gripSpace: null, hand: null, line: null, trigger: false, squeeze: false, pinching: false, isFist: false, usingHandTracking: false, active: false, inputSource: null, worldPos: new THREE.Vector3(), worldQuat: new THREE.Quaternion(), prevBtnA: false, prevBtnB: false },
+  right: { controller: null, gripSpace: null, hand: null, line: null, trigger: false, squeeze: false, pinching: false, isFist: false, usingHandTracking: false, active: false, inputSource: null, worldPos: new THREE.Vector3(), worldQuat: new THREE.Quaternion(), prevBtnA: false, prevBtnB: false }
 };
 const vrRaycaster = new THREE.Raycaster(), tmpMat4 = new THREE.Matrix4();
-function checkVRMenuClick(ctrl) {
-  tmpMat4.identity().extractRotation(ctrl.matrixWorld);
-  vrRaycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld); vrRaycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat4);
+const vrCursorDot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: 0x74c0fc })); vrCursorDot.visible = false; scene.add(vrCursorDot);
+
+function checkVRMenuClick(side) {
+  const hObj = xrHands[side]; if (!hObj || !hObj.controller || !vrMenuGroup.visible || vrPropHeld[side]) return false;
+  tmpMat4.identity().extractRotation(hObj.controller.matrixWorld); vrRaycaster.ray.origin.setFromMatrixPosition(hObj.controller.matrixWorld); vrRaycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat4);
   const hits = vrRaycaster.intersectObjects(vrButtons, false);
-  if (hits.length > 0) { hits[0].object.userData.action(); Sound.clang(0.6); pulseVRHaptic('right', 0.5, 40); }
+  if (hits.length > 0 && hits[0].object.userData.cooldown <= 0) { hits[0].object.userData.cooldown = 0.42; hits[0].object.userData.action(); Sound.clang(0.6); pulseVRHaptic(side, 0.5, 40); return true; }
+  return false;
 }
 function pulseVRHaptic(side, strength, ms) {
   const src = xrHands[side].inputSource;
   if (src && src.gamepad && src.gamepad.hapticActuators && src.gamepad.hapticActuators[0]) src.gamepad.hapticActuators[0].pulse(strength, ms);
 }
-
 (function setupXR() {
-  const laserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.6)]), laserMat = new THREE.LineBasicMaterial({ color: 0x74c0fc, transparent: true, opacity: 0.72 });
+  const laserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.6)]), shortLaserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -0.18)]);
   for (let i = 0; i < 2; i++) {
-    const ctrl = renderer.xr.getController(i); scene.add(ctrl);
-    const gripSpace = renderer.xr.getControllerGrip(i); scene.add(gripSpace);
-    const hand = renderer.xr.getHand(i); scene.add(hand);
-
-    const line = new THREE.Line(laserGeo, laserMat); ctrl.add(line);
+    const ctrl = renderer.xr.getController(i); scene.add(ctrl); const gripSpace = renderer.xr.getControllerGrip(i); scene.add(gripSpace); const hand = renderer.xr.getHand(i); scene.add(hand);
+    const line = new THREE.Line(laserGeo, new THREE.LineBasicMaterial({ color: 0x74c0fc, transparent: true, opacity: 0.72 })); line.userData = { fullGeo: laserGeo, shortGeo: shortLaserGeo }; ctrl.add(line);
     const dots = []; for (let j = 0; j < 25; j++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 5), new THREE.MeshStandardMaterial({ color: 0xf2c9a5 })); m.visible = false; hand.add(m); dots.push(m); }
     hand.userData.dots = dots;
-
     ctrl.addEventListener('connected', ev => {
       const side = ev.data.handedness;
-      if (side === 'left' || side === 'right') {
-        xrHands[side].controller = ctrl; xrHands[side].gripSpace = gripSpace; xrHands[side].hand = hand;
-        xrHands[side].active = true; xrHands[side].inputSource = ev.data;
-        line.visible = (side === 'right');
-      }
+      if (side === 'left' || side === 'right') { const h = xrHands[side]; h.controller = ctrl; h.gripSpace = gripSpace; h.hand = hand; h.line = line; h.active = true; h.inputSource = ev.data; h.trigger = false; h.squeeze = false; h.pinching = false; h.isFist = false; h.usingHandTracking = !!ev.data.hand; line.visible = true; }
     });
-    ctrl.addEventListener('disconnected', () => { for (const s of ['left', 'right']) if (xrHands[s].controller === ctrl) xrHands[s].active = false; });
-    ctrl.addEventListener('selectstart', () => {
-      if (xrHands.right.controller === ctrl) { xrHands.right.pinching = true; checkVRMenuClick(ctrl); }
-      if (xrHands.left.controller === ctrl) xrHands.left.grip = true;
+    ctrl.addEventListener('disconnected', () => {
+      for (const s of ['left', 'right']) if (xrHands[s].controller === ctrl) { const h = xrHands[s]; h.active = false; h.trigger = false; h.squeeze = false; h.pinching = false; h.isFist = false; h.usingHandTracking = false; h.inputSource = null; if (h.line) h.line.visible = false; if (vrPropHeld[s] && typeof vrPropHeld[s] === 'object') vrPropHeld[s].heldBy = null; vrPropHeld[s] = null; }
     });
-    ctrl.addEventListener('selectend', () => {
-      if (xrHands.right.controller === ctrl) xrHands.right.pinching = false;
-      if (xrHands.left.controller === ctrl) xrHands.left.grip = false;
-    });
-    ctrl.addEventListener('squeezestart', () => {
-      if (xrHands.left.controller === ctrl) xrHands.left.grip = true;
-      if (xrHands.right.controller === ctrl) xrHands.right.grip = true;
-    });
-    ctrl.addEventListener('squeezeend', () => {
-      if (xrHands.left.controller === ctrl) xrHands.left.grip = false;
-      if (xrHands.right.controller === ctrl) xrHands.right.grip = false;
-    });
+    ctrl.addEventListener('selectstart', () => { for (const s of ['left', 'right']) if (xrHands[s].controller === ctrl) { xrHands[s].trigger = true; if (!checkVRMenuClick(s) && isPlateMode) eatAtRayVR(s); } });
+    ctrl.addEventListener('selectend', () => { for (const s of ['left', 'right']) if (xrHands[s].controller === ctrl) xrHands[s].trigger = false; });
+    ctrl.addEventListener('squeezestart', () => { for (const s of ['left', 'right']) if (xrHands[s].controller === ctrl) xrHands[s].squeeze = true; });
+    ctrl.addEventListener('squeezeend', () => { for (const s of ['left', 'right']) if (xrHands[s].controller === ctrl) xrHands[s].squeeze = false; });
   }
 })();
 
@@ -1265,13 +1257,11 @@ let needVRCalibrate = false;
 function calibrateVRToPlayer() {
   const xrCam = renderer.xr.getCamera(); if (!xrCam) return;
   const headPos = new THREE.Vector3(); xrCam.getWorldPosition(headPos);
-  const headDir = new THREE.Vector3(0, 0, -1).applyQuaternion(xrCam.quaternion); headDir.y = 0;
-  if (headDir.lengthSq() < 0.001) headDir.set(0, 0, -1); headDir.normalize();
+  const headDir = new THREE.Vector3(0, 0, -1).applyQuaternion(xrCam.quaternion); headDir.y = 0; if (headDir.lengthSq() < 0.001) headDir.set(0, 0, -1); headDir.normalize();
   worldRoot.rotation.set(0, Math.atan2(-headDir.x, -headDir.z), 0);
-  worldRoot.position.set(headPos.x + headDir.x * 0.52, Math.max(0.45, headPos.y - 0.66), headPos.z + headDir.z * 0.52);
-  floorMesh.position.y = Math.max(-0.02, worldRoot.position.y - 24.5 * VR_SCALE);
+  worldRoot.position.set(headPos.x + headDir.x * 0.52, Math.max(0.65, Math.min(1.15, headPos.y - 0.68)), headPos.z + headDir.z * 0.52);
+  floorMesh.position.y = 0.0;
 }
-
 async function enterVR() {
   if (!navigator.xr) { alert('WebXR非対応ブラウザです（Meta Quest Browser等をお使いください）。'); return; }
   const ok = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
@@ -1280,17 +1270,13 @@ async function enterVR() {
   const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
   session.addEventListener('end', () => {
     worldRoot.scale.setScalar(1); worldRoot.position.set(0, 0, 0); worldRoot.rotation.set(0, 0, 0);
-    vrMenuGroup.visible = false; floorMesh.visible = false; avatarGroup.visible = false;
-    vrPropHeld.left = null; vrPropHeld.right = null;
-    updateToolMountMode();
-    mainLight.shadow.camera.left = -10; mainLight.shadow.camera.right = 10; mainLight.shadow.camera.top = 10; mainLight.shadow.camera.bottom = -10; mainLight.shadow.camera.updateProjectionMatrix();
-    resetCamera();
+    vrMenuGroup.visible = false; vrHudGroup.visible = false; vrToastMesh.visible = false; vrCursorDot.visible = false; floorMesh.visible = false; avatarGroup.visible = false;
+    for (const s of ['left', 'right']) { if (vrPropHeld[s] && typeof vrPropHeld[s] === 'object') vrPropHeld[s].heldBy = null; vrPropHeld[s] = null; }
+    updateToolMountMode(); mainLight.shadow.camera.left = -10; mainLight.shadow.camera.right = 10; mainLight.shadow.camera.top = 10; mainLight.shadow.camera.bottom = -10; mainLight.shadow.camera.updateProjectionMatrix(); resetCamera();
   });
-  worldRoot.scale.setScalar(VR_SCALE); worldRoot.position.set(0, 0.92, -0.52);
-  vrMenuGroup.visible = true; floorMesh.visible = true; needVRCalibrate = true;
+  worldRoot.scale.setScalar(VR_SCALE); worldRoot.position.set(0, 0.92, -0.52); vrMenuGroup.visible = true; vrHudGroup.visible = true; floorMesh.visible = true; needVRCalibrate = true;
   mainLight.shadow.camera.left = -1.4; mainLight.shadow.camera.right = 1.4; mainLight.shadow.camera.top = 1.4; mainLight.shadow.camera.bottom = -1.4; mainLight.shadow.camera.updateProjectionMatrix();
-  await renderer.xr.setSession(session);
-  updateToolMountMode();
+  await renderer.xr.setSession(session); refreshVRMenuTexts(); updateVRHud(); updateToolMountMode();
 }
 
 // ==========================================
@@ -1309,7 +1295,7 @@ let panTargetRotX = 0, panTargetRotZ = 0, tossTimer = 0;
 const toolPos = new THREE.Vector3(0, 1.5, 0), toolPrevPos = new THREE.Vector3(0, 1.5, 0), toolVel = new THREE.Vector3(0, 0, 0);
 let toolActive = false, toolPress = false, toolJustEntered = false;
 
-rebuildPanMesh(currentPanKey); rebuildToolMesh(currentToolKey);
+rebuildPanMesh(currentPanKey); rebuildToolMesh(currentToolKey); refreshVRMenuTexts();
 
 let SH_CELL = 0.35, SH_GX = 40, SH_GY = 32, SH_GZ = 40, SH_TOTAL = 51200;
 let cellCounts, cellStarts, cellWrite;
@@ -1330,29 +1316,29 @@ function createP(type, x, y, z, gScale, extra = {}) {
   };
 }
 
-function addRiceCluster(mode) {
+function getSpawnCenter(spawnOrigin, yLift = 2.6) {
+  const maxR = PAN_DEFS[currentPanKey].radius * 0.62;
+  if (spawnOrigin) {
+    const dx = spawnOrigin.x - panPos.x, dz = spawnOrigin.z - panPos.z, d = Math.hypot(dx, dz), f = d > maxR ? maxR / d : 1.0;
+    return { x: panPos.x + dx * f, y: Math.max(panPos.y + 1.8, Math.min(panPos.y + 4.5, spawnOrigin.y)), z: panPos.z + dz * f };
+  }
+  return { x: panPos.x, y: panPos.y + yLift, z: panPos.z };
+}
+function addRiceCluster(mode, spawnOrigin = null) {
   if (isPlateMode) return;
-  const isCold = (mode === 'cold'), isTKG = (mode === 'tkg');
-  const want = Math.round((isCold ? 130 : 220) * currentQuality.riceMult), sc = currentQuality.scale;
+  const isCold = (mode === 'cold'), isTKG = (mode === 'tkg'), want = Math.round((isCold ? 130 : 220) * currentQuality.riceMult), sc = currentQuality.scale;
   const cur = particles.filter(p => p.type === 'rice').length, addN = Math.min(want, currentQuality.maxRice - cur);
-  if (addN <= 0) return;
-
-  const numClusters = Math.max(5, Math.min(12, Math.round(addN / (28 * Math.sqrt(currentQuality.riceMult)))));
-  const perCluster = Math.ceil(addN / numClusters), bondStrength = isCold ? 1.65 : (isTKG ? 0.35 : 1.0);
-  const clusterRadius = Math.max(0.45, 0.85 * Math.pow(perCluster / 32, 0.33) * sc);
-
+  if (addN <= 0) { showVRToast('🍚 ご飯がいっぱいです', '#862e2e'); return; }
+  const origin = getSpawnCenter(spawnOrigin, 2.4), numClusters = Math.max(5, Math.min(12, Math.round(addN / (28 * Math.sqrt(currentQuality.riceMult)))));
+  const perCluster = Math.ceil(addN / numClusters), bondStrength = isCold ? 1.65 : (isTKG ? 0.35 : 1.0), clusterRadius = Math.max(0.45, 0.85 * Math.pow(perCluster / 32, 0.33) * sc);
   let spawned = 0;
   for (let c = 0; c < numClusters && spawned < addN; c++) {
-    const cAng = (c / numClusters) * Math.PI * 2 + Math.random() * 0.5, cDist = (c === 0 ? 0 : 0.7 + Math.random() * 1.4);
-    const cx = panPos.x + Math.cos(cAng) * cDist, cy = panPos.y + 2.4 + (c % 3) * 0.55, cz = panPos.z + Math.sin(cAng) * cDist;
-    const clusterList = [];
+    const cAng = (c / numClusters) * Math.PI * 2 + Math.random() * 0.5, cDist = spawnOrigin ? Math.random() * 0.8 : (c === 0 ? 0 : 0.7 + Math.random() * 1.4);
+    const cx = origin.x + Math.cos(cAng) * cDist, cy = origin.y + (c % 3) * 0.45, cz = origin.z + Math.sin(cAng) * cDist, clusterList = [];
     for (let k = 0; k < perCluster && spawned < addN; k++) {
       const u = Math.random(), v = Math.random(), theta = u * 2 * Math.PI, phi = Math.acos(2 * v - 1), r = clusterRadius * Math.cbrt(Math.random());
-      const p = createP('rice', cx + r * Math.sin(phi) * Math.cos(theta), cy + r * Math.cos(phi) * 0.75, cz + r * Math.sin(phi) * Math.sin(theta), sc, {
-        r: 0.16 * sc, vx: (Math.random() - 0.5) * 0.15, vy: -1.5, vz: (Math.random() - 0.5) * 0.15,
-        moisture: isCold ? 0.54 : 0.74, temp: isCold ? 10 : 48, eggCoat: isTKG ? 0.72 : 0.0, oil: isTKG ? 0.25 : 0.0
-      });
-      particles.push(p); clusterList.push(p); spawned++;
+      const q = createP('rice', cx + r * Math.sin(phi) * Math.cos(theta), cy + r * Math.cos(phi) * 0.75, cz + r * Math.sin(phi) * Math.sin(theta), sc, { r: 0.16 * sc, vx: (Math.random() - 0.5) * 0.15, vy: -1.5, vz: (Math.random() - 0.5) * 0.15, moisture: isCold ? 0.54 : 0.74, temp: isCold ? 10 : 48, eggCoat: isTKG ? 0.72 : 0.0, oil: isTKG ? 0.25 : 0.0 });
+      particles.push(q); clusterList.push(q); spawned++;
     }
     const maxDistSq = (0.54 * sc) ** 2;
     for (let i = 0; i < clusterList.length; i++) {
@@ -1363,71 +1349,74 @@ function addRiceCluster(mode) {
       }
     }
   }
+  showVRToast(isCold ? '❄️ 冷やご飯投入！塊を叩きほぐそう' : (isTKG ? '🥣 TKGご飯投入！' : '🍚 ご飯投入！塊をほぐそう'), '#2b8a3e');
 }
-
-function addEggRaw() {
+function addEggRaw(spawnOrigin = null) {
   if (isPlateMode) return;
-  const sc = 0.35 + currentQuality.scale * 0.65, want = Math.round(76 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'egg').length;
-  const addN = Math.min(want, MAX_EGG - cur), cx = panPos.x + (Math.random() - 0.5) * 1.2, cz = panPos.z + (Math.random() - 0.5) * 1.2;
-  for (let i = 0; i < addN; i++) {
-    const isYolk = i < addN * 0.38, rad = isYolk ? Math.random() * 0.38 : 0.38 + Math.random() * 0.75, ang = Math.random() * 6.28;
-    particles.push(createP('egg', cx + Math.cos(ang) * rad, panPos.y + 2.6 + (isYolk ? 0.25 : 0), cz + Math.sin(ang) * rad, sc, { r: 0.145 * sc, moisture: isYolk ? 0.65 : 0.88, temp: 16, eggPart: isYolk ? 'yolk' : 'white' }));
-  }
+  const sc = 0.35 + currentQuality.scale * 0.65, want = Math.round(76 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'egg').length, addN = Math.min(want, MAX_EGG - cur), origin = getSpawnCenter(spawnOrigin, 2.6), cx = origin.x + (Math.random() - 0.5) * 0.8, cz = origin.z + (Math.random() - 0.5) * 0.8;
+  for (let i = 0; i < addN; i++) { const isYolk = i < addN * 0.38, rad = isYolk ? Math.random() * 0.38 : 0.38 + Math.random() * 0.75, ang = Math.random() * 6.28; particles.push(createP('egg', cx + Math.cos(ang) * rad, origin.y + (isYolk ? 0.25 : 0), cz + Math.sin(ang) * rad, sc, { r: 0.145 * sc, moisture: isYolk ? 0.65 : 0.88, temp: 16, eggPart: isYolk ? 'yolk' : 'white' })); }
+  showVRToast('🥚 生卵投入！手早く混ぜよう', '#e67700');
 }
-function addEggBeaten() {
+function addEggBeaten(spawnOrigin = null) {
   if (isPlateMode) return;
-  const sc = 0.35 + currentQuality.scale * 0.65, want = Math.round(76 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'egg').length;
-  for (let i = 0; i < Math.min(want, MAX_EGG - cur); i++) {
-    const a = Math.random() * 6.28, rad = Math.random() * 1.3;
-    particles.push(createP('egg', panPos.x + Math.cos(a) * rad, panPos.y + 2.8 + Math.random() * 0.8, panPos.z + Math.sin(a) * rad, sc, { r: 0.145 * sc, moisture: 0.82, temp: 16, eggPart: 'beaten' }));
-  }
+  const sc = 0.35 + currentQuality.scale * 0.65, want = Math.round(76 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'egg').length, origin = getSpawnCenter(spawnOrigin, 2.8);
+  for (let i = 0; i < Math.min(want, MAX_EGG - cur); i++) { const a = Math.random() * 6.28, rad = Math.random() * 1.1; particles.push(createP('egg', origin.x + Math.cos(a) * rad, origin.y + Math.random() * 0.6, origin.z + Math.sin(a) * rad, sc, { r: 0.145 * sc, moisture: 0.82, temp: 16, eggPart: 'beaten' })); }
+  showVRToast('🥣 溶き卵投入！', '#e67700');
 }
-function addNegiPreset() {
+function addNegiPreset(spawnOrigin = null) {
   if (isPlateMode) return;
-  const sc = 0.45 + currentQuality.scale * 0.55, want = Math.round(55 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'negi').length;
+  const sc = 0.45 + currentQuality.scale * 0.55, want = Math.round(55 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'negi').length, origin = getSpawnCenter(spawnOrigin, 2.8);
   if (panOilFilm > 0.2 && panTemp > 140) seasonings.aromaOil++;
-  for (let i = 0; i < Math.min(want, MAX_NEGI - cur); i++) particles.push(createP('negi', panPos.x + (Math.random() - 0.5) * 2.5, panPos.y + 2.8 + Math.random() * 0.9, panPos.z + (Math.random() - 0.5) * 2.5, sc, { r: 0.15 * sc, moisture: 0.86 }));
+  for (let i = 0; i < Math.min(want, MAX_NEGI - cur); i++) particles.push(createP('negi', origin.x + (Math.random() - 0.5) * 2.0, origin.y + Math.random() * 0.8, origin.z + (Math.random() - 0.5) * 2.0, sc, { r: 0.15 * sc, moisture: 0.86 }));
+  showVRToast('🥬 刻みネギ投入！', '#2b8a3e');
 }
-function addChashuPreset() {
+function addChashuPreset(spawnOrigin = null) {
   if (isPlateMode) return;
-  const sc = 0.55 + currentQuality.scale * 0.45, want = Math.round(26 * currentQuality.ingMult), cur = particles.filter(p => p.type === 'chashu').length;
-  for (let i = 0; i < Math.min(want, MAX_CHASHU - cur); i++) particles.push(createP('chashu', panPos.x + (Math.random() - 0.5) * 2.5, panPos.y + 2.9 + Math.random() * 0.8, panPos.z + (Math.random() - 0.5) * 2.5, sc, { r: 0.21 * sc, moisture: 0.45 }));
+  const sc = 0.55 + currentQuality.scale * 0.45, want = Math.round(26 * currentQuality.ingMult), cur = particles.filter(p => p.type === 'chashu').length, origin = getSpawnCenter(spawnOrigin, 2.9);
+  for (let i = 0; i < Math.min(want, MAX_CHASHU - cur); i++) particles.push(createP('chashu', origin.x + (Math.random() - 0.5) * 2.0, origin.y + Math.random() * 0.7, origin.z + (Math.random() - 0.5) * 2.0, sc, { r: 0.21 * sc, moisture: 0.45 }));
+  showVRToast('🍖 焼豚投入！', '#a6522e');
 }
-function addShrimpPreset() {
+function addShrimpPreset(spawnOrigin = null) {
   if (isPlateMode) return;
-  const sc = 0.68 + currentQuality.scale * 0.32, want = Math.round(10 * Math.max(1, currentQuality.ingMult * 0.7)), cur = particles.filter(p => p.type === 'shrimp').length;
-  for (let i = 0; i < Math.min(want, MAX_SHRIMP - cur); i++) particles.push(createP('shrimp', panPos.x + (Math.random() - 0.5) * 2.5, panPos.y + 3.0 + Math.random() * 0.8, panPos.z + (Math.random() - 0.5) * 2.5, sc, { r: 0.25 * sc, moisture: 0.78 }));
+  const sc = 0.68 + currentQuality.scale * 0.32, want = Math.round(10 * Math.max(1, currentQuality.ingMult * 0.7)), cur = particles.filter(p => p.type === 'shrimp').length, origin = getSpawnCenter(spawnOrigin, 3.0);
+  for (let i = 0; i < Math.min(want, MAX_SHRIMP - cur); i++) particles.push(createP('shrimp', origin.x + (Math.random() - 0.5) * 2.0, origin.y + Math.random() * 0.7, origin.z + (Math.random() - 0.5) * 2.0, sc, { r: 0.25 * sc, moisture: 0.78 }));
+  showVRToast('🍤 エビ投入！', '#d9480f');
 }
-function addVegPreset(subType) {
+function addVegPreset(subType, spawnOrigin = null) {
   if (isPlateMode) return;
-  const sc = 0.5 + currentQuality.scale * 0.5, want = Math.round((subType === 'corn' ? 40 : 30) * currentQuality.ingMult), cur = particles.filter(p => p.type === 'veg').length;
+  const sc = 0.5 + currentQuality.scale * 0.5, want = Math.round((subType === 'corn' ? 40 : 30) * currentQuality.ingMult), cur = particles.filter(p => p.type === 'veg').length, origin = getSpawnCenter(spawnOrigin, 2.9);
   if (subType === 'garlic' && panOilFilm > 0.2 && panTemp > 140) seasonings.aromaOil++;
   const mVal = (subType === 'lettuce' || subType === 'kimchi') ? 0.96 : (subType === 'garlic' ? 0.15 : 0.72);
-  for (let i = 0; i < Math.min(want, MAX_VEG - cur); i++) particles.push(createP('veg', panPos.x + (Math.random() - 0.5) * 2.6, panPos.y + 2.9 + Math.random() * 0.9, panPos.z + (Math.random() - 0.5) * 2.6, sc, { subType, r: (subType === 'lettuce' ? 0.22 : 0.15) * sc, moisture: mVal }));
+  for (let i = 0; i < Math.min(want, MAX_VEG - cur); i++) particles.push(createP('veg', origin.x + (Math.random() - 0.5) * 2.0, origin.y + Math.random() * 0.8, origin.z + (Math.random() - 0.5) * 2.0, sc, { subType, r: (subType === 'lettuce' ? 0.22 : 0.15) * sc, moisture: mVal }));
+  const names = { lettuce: '🥗 レタス', kimchi: '🌶️ キムチ', corn: '🌽 コーン', garlic: '🧄 ニンニク' }; showVRToast((names[subType] || '具材') + '投入！', '#2b8a3e');
 }
-function addOilPreset(oilKind, isSeasonPan = false) {
+function addOilPreset(oilKind, isSeasonPan = false, spawnOrigin = null) {
   if (isPlateMode) return;
   if (oilKind === 'lard') seasonings.lard++; if (oilKind === 'sesame') seasonings.sesame++;
   panOilFilm = Math.min(1.0, panOilFilm + (isSeasonPan ? 0.65 : 0.42));
   if (panTemp > 150) spawnFX(panPos.x, panPos.y + 0.5, panPos.z, 10, 0xfff3bf, 0.8);
-  for (const p of particles) { if (p.stuck && Math.random() < 0.45) p.stuck = false; }
-  const sc = 0.45 + currentQuality.scale * 0.55, want = Math.round(36 * currentQuality.ingMult), cur = particles.filter(p => p.type === 'oil').length;
-  for (let i = 0; i < Math.min(want, MAX_OIL - cur); i++) particles.push(createP('oil', panPos.x + (Math.random() - 0.5) * 2.2, panPos.y + 2.5 + Math.random() * 0.8, panPos.z + (Math.random() - 0.5) * 2.2, sc, { r: 0.11 * sc, moisture: 0, oil: 1.0, oilKind }));
+  for (const q of particles) if (q.stuck && Math.random() < 0.45) q.stuck = false;
+  const sc = 0.45 + currentQuality.scale * 0.55, want = Math.round(36 * currentQuality.ingMult), cur = particles.filter(q => q.type === 'oil').length, origin = getSpawnCenter(spawnOrigin, 2.5);
+  for (let i = 0; i < Math.min(want, MAX_OIL - cur); i++) particles.push(createP('oil', origin.x + (Math.random() - 0.5) * 1.8, origin.y + Math.random() * 0.7, origin.z + (Math.random() - 0.5) * 1.8, sc, { r: 0.11 * sc, moisture: 0, oil: 1.0, oilKind }));
+  showVRToast(isSeasonPan ? `🫗 油返し！油膜 ${Math.round(panOilFilm * 100)}%` : (oilKind === 'lard' ? '🧈 ラード投入！' : '🌰 ごま油投入！'), '#d97706');
 }
-function addSeasoning(kind) {
+function addSeasoning(kind, spawnOrigin = null) {
   if (isPlateMode) return;
+  const origin = getSpawnCenter(spawnOrigin, 3.3);
   if (kind === 'salt') seasonings.salt++; if (kind === 'umami') seasonings.umami++;
   if (kind === 'sake') {
     seasonings.sake++; Sound.toss(); spawnFX(panPos.x, panPos.y + 0.8, panPos.z, 32, 0xffffff, 1.15);
     for (let i = bonds.length - 1; i >= 0; i--) { bonds[i].strength *= 0.62; if (bonds[i].strength < 0.14) { bonds[i] = bonds[bonds.length - 1]; bonds.pop(); } }
-    return;
+    showVRToast('🍶 料理酒！塊がほぐれやすく！', '#1971c2'); return;
   }
   if (kind === 'soy') {
-    seasonings.soy++; particles.forEach(p => { if (Math.random() < 0.75) p.soy = Math.min(1, p.soy + 0.35); });
-    spawnFX(panPos.x + (Math.random() - 0.5) * 2.5, panPos.y + 1.2, panPos.z - 2.2, 20, 0xd9a86c, 0.8);
+    seasonings.soy++; particles.forEach(q => { if (Math.random() < 0.75) q.soy = Math.min(1, q.soy + 0.35); });
+    spawnFX(origin.x, panPos.y + 1.2, origin.z - 1.2, 20, 0xd9a86c, 0.8); showVRToast('🥢 鍋肌醤油！香ばしさUP', '#854d0e');
   } else {
     const col = kind === 'salt' ? 0xffffff : 0xfff3bf;
-    for (let i = 0; i < 24 && effects.length < MAX_FX; i++) effects.push({ x: panPos.x + (Math.random() - 0.5) * 3.0, y: panPos.y + 3.4, z: panPos.z + (Math.random() - 0.5) * 3.0, vx: (Math.random() - 0.5) * 0.6, vy: -7.5, vz: (Math.random() - 0.5) * 0.6, scale: 0.25, color: col, life: 0.45, maxLife: 0.45 });
+    for (let i = 0; i < 24 && effects.length < MAX_FX; i++) effects.push({ x: origin.x + (Math.random() - 0.5) * 2.2, y: origin.y, z: origin.z + (Math.random() - 0.5) * 2.2, vx: (Math.random() - 0.5) * 0.6, vy: -7.5, vz: (Math.random() - 0.5) * 0.6, scale: 0.25, color: col, life: 0.45, maxLife: 0.45 });
+    if (kind === 'salt') showVRToast(seasonings.salt > 3 ? '⚠️ 塩入れすぎ注意！(しょっぱい)' : `🧂 塩・胡椒 (${seasonings.salt}/3)`, seasonings.salt > 3 ? '#c92a2a' : '#2b8a3e');
+    else showVRToast('✨ うま味調味料投入！', '#e67700');
   }
 }
 function spawnFX(x, y, z, count, colorHex = 0xffffff, maxLife = 1.0) {
@@ -1544,288 +1533,171 @@ function eatAtPointer(e) {
   if (ate) Sound.toss();
 }
 
-// ★ハンドトラッキング：正確な手のひら姿勢計算 ＋ 4本指握り判定（Fist/Curl）
-const vrLocalTmp = new THREE.Vector3(), vrQuatTmp = new THREE.Quaternion(), wrQuatInv = new THREE.Quaternion();
+// ★ハンドトラッキング：グリップ基底(+Y=親指側, -Z=指先方向) ＋ 4/3本指握り判定 ＋ 直接掴み
+const vrLocalTmp = new THREE.Vector3(), vrLocalTmp2 = new THREE.Vector3(), vrQuatTmp = new THREE.Quaternion(), wrQuatInv = new THREE.Quaternion();
 const vrGripAlign = new THREE.Quaternion(), vrBtnWorldPos = new THREE.Vector3(), vrTipWorldPos = new THREE.Vector3();
+const vrSegA = new THREE.Vector3(), vrSegB = new THREE.Vector3(), vrSegClosest = new THREE.Vector3(), vrRayDir = new THREE.Vector3(), vrRayOrig = new THREE.Vector3();
+const vrDishGrabOffset = new THREE.Vector3(), vrDishGrabRelQuat = new THREE.Quaternion();
+let wasToolActiveLast = false, vrEatCooldown = 0;
 const hMat4 = new THREE.Matrix4(), hFwd = new THREE.Vector3(), hRight = new THREE.Vector3(), hUp = new THREE.Vector3(), hZ = new THREE.Vector3(), hPalm = new THREE.Vector3();
 
+function distPointToSeg(pt, a, b) {
+  vrSegB.subVectors(b, a); const lenSq = vrSegB.lengthSq(); if (lenSq < 1e-6) return pt.distanceTo(a);
+  const t = Math.max(0, Math.min(1, vrSegClosest.subVectors(pt, a).dot(vrSegB) / lenSq));
+  vrSegClosest.copy(a).addScaledVector(vrSegB, t); return pt.distanceTo(vrSegClosest);
+}
 function computeHandPoseAndGrip(side, hObj) {
-  const joints = hObj.hand && hObj.hand.joints;
-  const wrist = joints && joints['wrist'];
-  const midMeta = joints && joints['middle-finger-metacarpal'];
-  const idxMeta = joints && joints['index-finger-metacarpal'];
-  const pkyMeta = joints && joints['pinky-finger-metacarpal'];
-
+  const joints = hObj.hand && hObj.hand.joints, wrist = joints && joints['wrist'], midMeta = joints && joints['middle-finger-metacarpal'], idxMeta = joints && joints['index-finger-metacarpal'], pkyMeta = joints && joints['pinky-finger-metacarpal'];
   if (wrist && wrist.visible && midMeta && idxMeta && pkyMeta) {
-    hObj.usingHandTracking = true;
-    // 手のひら中心＝中手骨と手首の間
-    hPalm.copy(midMeta.position).lerp(wrist.position, 0.35);
-    hObj.worldPos.copy(hPalm);
-
-    // ★正確な右手系基底（Z軸=+手首側、X軸=+右、Y軸=+手の甲）を構築してハンド向きの狂いを完全修正！
-    hFwd.subVectors(midMeta.position, wrist.position).normalize(); // -Z方向
-    if (side === 'right') hRight.subVectors(pkyMeta.position, idxMeta.position).normalize();
-    else hRight.subVectors(idxMeta.position, pkyMeta.position).normalize();
-    hZ.copy(hFwd).negate();
-    hUp.crossVectors(hZ, hRight).normalize();
-    hRight.crossVectors(hUp, hZ).normalize();
-    hMat4.makeBasis(hRight, hUp, hZ);
-    hObj.worldQuat.setFromRotationMatrix(hMat4);
-
-    // 関節ドット表示更新
-    const dots = hObj.hand.userData.dots;
-    let jIdx = 0;
-    for (const name in joints) { const j = joints[name]; if (j && dots[jIdx]) { dots[jIdx].visible = j.visible; dots[jIdx].position.copy(j.position); } jIdx++; }
-
-    // ★4本指と手のひらで丸めて掴む判定（平均指先距離のヒステリシス付き）
-    const tips = ['index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip'];
-    let sumD = 0, cnt = 0;
-    for (const tName of tips) {
-      if (joints[tName] && joints[tName].visible) { sumD += joints[tName].position.distanceTo(hPalm); cnt++; }
-    }
-    if (cnt === 4) {
-      const avgD = sumD / 4;
-      if (avgD < 0.068) hObj.isFist = true;
-      else if (avgD > 0.088) hObj.isFist = false;
-    }
-
-    // 親指・人差し指ピンチ（メニュー押下等にも使用）
-    if (joints['index-finger-tip'] && joints['thumb-tip']) {
-      const dPinch = joints['index-finger-tip'].position.distanceTo(joints['thumb-tip'].position);
-      const wasPinch = hObj.pinching;
-      if (dPinch < 0.025) { hObj.pinching = true; if (side === 'right' && !wasPinch && hObj.controller) checkVRMenuClick(hObj.controller); }
-      else if (dPinch > 0.038) hObj.pinching = false;
-    }
+    hObj.usingHandTracking = true; hPalm.copy(midMeta.position).lerp(wrist.position, 0.35); hObj.worldPos.copy(hPalm);
+    hFwd.subVectors(midMeta.position, wrist.position); if (hFwd.lengthSq() > 1e-6) hFwd.normalize(); else hFwd.set(0, 0, -1);
+    hZ.copy(hFwd).negate(); hUp.subVectors(idxMeta.position, pkyMeta.position); if (hUp.lengthSq() > 1e-6) hUp.normalize(); else hUp.set(0, 1, 0);
+    hRight.crossVectors(hUp, hZ); if (hRight.lengthSq() > 1e-6) hRight.normalize(); else hRight.set(1, 0, 0);
+    hUp.crossVectors(hZ, hRight).normalize(); hMat4.makeBasis(hRight, hUp, hZ); hObj.worldQuat.setFromRotationMatrix(hMat4);
+    const dots = hObj.hand.userData.dots; let jIdx = 0;
+    for (const name in joints) { const j = joints[name]; if (j && dots[jIdx]) { dots[jIdx].visible = j.visible; dots[jIdx].position.copy(j.position); dots[jIdx].scale.setScalar((j.jointRadius || 0.008) / 0.009); } jIdx++; }
+    const tips4 = ['index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip']; let sum4 = 0, cnt4 = 0, sum3 = 0, cnt3 = 0;
+    for (let k = 0; k < 4; k++) { const jt = joints[tips4[k]]; if (jt && jt.visible) { const d = jt.position.distanceTo(hPalm); sum4 += d; cnt4++; if (k > 0) { sum3 += d; cnt3++; } } }
+    if (cnt4 === 4 || cnt3 === 3) { const avg4 = cnt4 === 4 ? sum4 / 4 : 1, avg3 = cnt3 === 3 ? sum3 / 3 : 1; if (avg4 < 0.072 || avg3 < 0.068) hObj.isFist = true; else if (avg4 > 0.090 && avg3 > 0.086) hObj.isFist = false; }
+    if (joints['index-finger-tip'] && joints['thumb-tip']) { const dPinch = joints['index-finger-tip'].position.distanceTo(joints['thumb-tip'].position); if (dPinch < 0.024) hObj.pinching = true; else if (dPinch > 0.036) hObj.pinching = false; }
   } else {
-    hObj.usingHandTracking = false;
-    hObj.isFist = false;
+    hObj.usingHandTracking = false; hObj.isFist = false; hObj.pinching = false;
     if (hObj.hand && hObj.hand.userData.dots) hObj.hand.userData.dots.forEach(d => d.visible = false);
-    // ★コントローラー時はレイではなく gripSpace（実際の握り棒の姿勢）を使用！
-    const srcSpace = hObj.gripSpace || hObj.controller;
-    if (srcSpace) {
-      srcSpace.getWorldPosition(hObj.worldPos);
-      srcSpace.getWorldQuaternion(hObj.worldQuat);
-    }
+    const srcSpace = hObj.gripSpace || hObj.controller; if (srcSpace) { srcSpace.getWorldPosition(hObj.worldPos); srcSpace.getWorldQuaternion(hObj.worldQuat); }
   }
 }
 
 function updateXRInputs(dt) {
   if (!renderer.xr.isPresenting) return;
   if (needVRCalibrate) { needVRCalibrate = false; calibrateVRToPlayer(); }
-  worldRoot.getWorldQuaternion(wrQuatInv).invert();
-
-  // 1. 両手の位置・向き・4本指握り更新
+  worldRoot.getWorldQuaternion(wrQuatInv).invert(); if (vrEatCooldown > 0) vrEatCooldown -= dt;
+  for (const side of ['left', 'right']) if (xrHands[side].active) computeHandPoseAndGrip(side, xrHands[side]);
   for (const side of ['left', 'right']) {
-    const hObj = xrHands[side];
-    if (!hObj.active) continue;
-    computeHandPoseAndGrip(side, hObj);
-  }
-
-  // 2. スティック＆ボタン処理
-  for (const side of ['left', 'right']) {
-    const src = xrHands[side].inputSource;
-    if (!src || !src.gamepad) continue;
-    const gp = src.gamepad;
+    const src = xrHands[side].inputSource; if (!src || !src.gamepad) continue; const gp = src.gamepad;
     if (gp.axes && gp.axes.length >= 4) {
       const axX = gp.axes[2], axY = gp.axes[3];
       if (side === 'left') {
-        if (Math.abs(axY) > 0.22) {
-          worldRoot.position.y = Math.max(0.35, Math.min(1.45, worldRoot.position.y - axY * 0.45 * dt));
-          floorMesh.position.y = Math.max(-0.02, worldRoot.position.y - 24.5 * VR_SCALE);
-        }
-        if (Math.abs(axX) > 0.25) {
-          const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(worldRoot.quaternion);
-          worldRoot.position.addScaledVector(fwd, axX * 0.4 * dt);
-        }
+        if (Math.abs(axY) > 0.22) worldRoot.position.addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(worldRoot.quaternion), -axY * 0.45 * dt);
+        if (Math.abs(axX) > 0.22) worldRoot.position.addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(worldRoot.quaternion), -axX * 0.45 * dt);
       } else if (side === 'right') {
-        if (Math.abs(axY) > 0.2) {
-          heatLevel = Math.max(0, Math.min(100, heatLevel - axY * 65 * dt));
-          document.getElementById('heatSlider').value = Math.round(heatLevel);
-        }
+        if (Math.abs(axY) > 0.2) { heatLevel = Math.max(0, Math.min(100, heatLevel - axY * 65 * dt)); document.getElementById('heatSlider').value = Math.round(heatLevel); }
+        if (Math.abs(axX) > 0.25) worldRoot.position.y = Math.max(0.55, Math.min(1.25, worldRoot.position.y - axX * 0.35 * dt));
       }
     }
     if (gp.buttons && gp.buttons.length >= 6) {
       const btnA = gp.buttons[4].pressed, btnB = gp.buttons[5].pressed;
       if (btnA && !xrHands[side].prevBtnA) { if (isPlateMode) backToCooking(); else enterPlateMode(); Sound.clang(0.5); }
-      if (btnB && !xrHands[side].prevBtnB) { calibrateVRToPlayer(); Sound.toss(); }
+      if (btnB && !xrHands[side].prevBtnB) { calibrateVRToPlayer(); Sound.toss(); showVRToast('📍 位置リセット', '#1971c2'); }
       xrHands[side].prevBtnA = btnA; xrHands[side].prevBtnB = btnB;
     }
   }
-
-  // 3. 正面パネルへの直接タッチ判定
-  for (const btn of vrButtons) if (btn.userData.cooldown > 0) btn.userData.cooldown -= dt;
+  for (const btn of vrButtons) { if (btn.userData.cooldown > 0) btn.userData.cooldown -= dt; btn.material.color.setHex(0xe8e8e8); btn.scale.setScalar(1.0); }
+  vrCursorDot.visible = false;
   for (const side of ['right', 'left']) {
-    if (!xrHands[side].active || !vrMenuGroup.visible) continue;
-    for (const btn of vrButtons) {
-      if (btn.userData.cooldown > 0) continue;
-      btn.getWorldPosition(vrBtnWorldPos);
-      if (xrHands[side].worldPos.distanceTo(vrBtnWorldPos) < 0.085) {
-        btn.userData.cooldown = 0.48; btn.userData.action(); Sound.clang(0.6); pulseVRHaptic(side, 0.45, 35); break;
-      }
+    const hObj = xrHands[side]; if (!hObj.active) continue; let hitMenu = false;
+    if (hObj.controller && vrMenuGroup.visible && !vrPropHeld[side]) {
+      tmpMat4.identity().extractRotation(hObj.controller.matrixWorld); vrRaycaster.ray.origin.setFromMatrixPosition(hObj.controller.matrixWorld); vrRaycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat4);
+      const hits = vrRaycaster.intersectObjects(vrButtons, false);
+      if (hits.length > 0) { hitMenu = true; hits[0].object.material.color.setHex(0xffffff); hits[0].object.scale.setScalar(1.05); if (!vrCursorDot.visible) { vrCursorDot.position.copy(hits[0].point); vrCursorDot.visible = true; } }
+    }
+    if (hObj.line) {
+      if (hObj.usingHandTracking) hObj.line.visible = hitMenu || isPlateMode;
+      else { hObj.line.visible = !vrPropHeld[side] && (hitMenu || isPlateMode || side === 'right'); hObj.line.geometry = (hitMenu || isPlateMode) ? hObj.line.userData.fullGeo : hObj.line.userData.shortGeo; hObj.line.material.opacity = (hitMenu || isPlateMode) ? 0.85 : 0.25; }
+    }
+    if (vrMenuGroup.visible && !vrPropHeld[side]) for (const btn of vrButtons) {
+      if (btn.userData.cooldown > 0) continue; btn.getWorldPosition(vrBtnWorldPos);
+      if (hObj.worldPos.distanceTo(vrBtnWorldPos) < 0.045) { btn.userData.cooldown = 0.48; btn.userData.action(); Sound.clang(0.6); pulseVRHaptic(side, 0.45, 35); break; }
     }
   }
-
-  // 4. 調理台上のプロップのハイライトリセット
-  for (const pr of grabbableProps) {
-    pr.mat.emissive.setHex(0x000000);
-    if (pr.pourCooldown > 0) pr.pourCooldown -= dt;
-  }
-
-  // 5. 「直接掴む」モード vs 「にぎる」モードの掴み処理
-  const panDef = PAN_DEFS[currentPanKey];
-  const panGripWorldLocal = panDef.gripLocal.clone().applyQuaternion(panQuat).add(panPos);
+  for (const pr of grabbableProps) { pr.mat.emissive.setHex(0x000000); if (pr.pourCooldown > 0) pr.pourCooldown -= dt; }
+  if (panHandleMat) panHandleMat.emissive.setHex(0x000000); if (toolHandleMat) toolHandleMat.emissive.setHex(0x000000);
+  const panDef = PAN_DEFS[currentPanKey], panGripEnd = panDef.gripLocal.clone().applyQuaternion(panQuat).add(panPos), panGripStart = (panDef.gripStartLocal || panDef.gripLocal).clone().applyQuaternion(panQuat).add(panPos), panGripAlt = panDef.gripAltLocal ? panDef.gripAltLocal.clone().applyQuaternion(panQuat).add(panPos) : null;
 
   if (isPlateMode) {
-    // 盛り付けモード：どちらの手でもお皿に近づけて掴める
     let dishHeld = false;
     for (const side of ['left', 'right']) {
-      const hObj = xrHands[side];
-      if (!hObj.active) continue;
-      const grab = hObj.grip || hObj.isFist;
-      if (grab) {
-        vrLocalTmp.copy(hObj.worldPos); worldRoot.worldToLocal(vrLocalTmp);
-        if (grabMode === 'classic' || vrLocalTmp.distanceTo(dishPos) < 5.5) {
-          dishPos.lerp(vrLocalTmp, 0.45);
-          dishQuat.copy(wrQuatInv).multiply(hObj.worldQuat);
-          dishHeld = true; break;
-        }
+      const hObj = xrHands[side]; if (!hObj.active) continue; const grab = hObj.squeeze || hObj.isFist;
+      vrLocalTmp.copy(hObj.worldPos); worldRoot.worldToLocal(vrLocalTmp);
+      if ((hObj.trigger || hObj.pinching) && !grab && vrEatCooldown <= 0) {
+        const relPt = vrLocalTmp.clone().sub(dishPos).applyQuaternion(dishQuat.clone().invert());
+        if (Math.hypot(relPt.x, relPt.z) < 3.2 && relPt.y > -0.5 && relPt.y < 3.0) { vrEatCooldown = 0.35; eatAtLocalDishPoint(relPt); pulseVRHaptic(side, 0.35, 30); }
       }
+      if (grab) {
+        if (vrPropHeld[side] !== 'dish' && (grabMode === 'classic' || vrLocalTmp.distanceTo(dishPos) < 5.5)) { vrPropHeld[side] = 'dish'; vrDishGrabOffset.copy(dishPos).sub(vrLocalTmp); vrQuatTmp.copy(wrQuatInv).multiply(hObj.worldQuat).invert(); vrDishGrabRelQuat.copy(vrQuatTmp).multiply(dishQuat); pulseVRHaptic(side, 0.3, 25); }
+        if (vrPropHeld[side] === 'dish') { vrQuatTmp.copy(wrQuatInv).multiply(hObj.worldQuat); dishQuat.copy(vrQuatTmp).multiply(vrDishGrabRelQuat); dishPos.copy(vrLocalTmp).add(vrDishGrabOffset); dishHeld = true; break; }
+      } else if (vrPropHeld[side] === 'dish') vrPropHeld[side] = null;
     }
     if (!dishHeld) { dishPos.lerp(new THREE.Vector3(0, 0, 0), 0.14); dishQuat.slerp(new THREE.Quaternion(), 0.14); }
-    dishPlateGroup.position.copy(dishPos); dishPlateGroup.quaternion.copy(dishQuat);
-    return;
+    dishPlateGroup.position.copy(dishPos); dishPlateGroup.quaternion.copy(dishQuat); return;
   }
 
   if (grabMode === 'classic') {
-    // 【にぎるモード】：どこからでも左グリップ/握りで鍋、右手に常時お玉
     const lh = xrHands.left;
-    if (lh.active && (lh.grip || lh.isFist)) {
+    if (lh.active && (lh.squeeze || lh.trigger || lh.isFist)) {
       vrLocalTmp.copy(lh.worldPos); worldRoot.worldToLocal(vrLocalTmp);
-      vrGripAlign.setFromEuler(new THREE.Euler(panDef.alignPitch, currentPanKey === 'canton' ? -Math.PI / 2 : 0, 0));
-      panTargetQuat.copy(wrQuatInv).multiply(lh.worldQuat).multiply(vrGripAlign);
-      panTargetPos.copy(vrLocalTmp).sub(panDef.gripLocal.clone().applyQuaternion(panTargetQuat));
-    } else {
-      panTargetPos.set(0, 0, 0); panTargetQuat.set(0, 0, 0, 1);
-    }
-
+      vrGripAlign.setFromEuler(new THREE.Euler(lh.usingHandTracking ? 0.0 : panDef.alignPitch, currentPanKey === 'canton' ? -Math.PI / 2 : 0, 0));
+      panTargetQuat.copy(wrQuatInv).multiply(lh.worldQuat).multiply(vrGripAlign); panTargetPos.copy(vrLocalTmp).sub(panDef.gripLocal.clone().applyQuaternion(panTargetQuat));
+    } else { panTargetPos.set(0, 0, 0); panTargetQuat.set(0, 0, 0, 1); }
     const rh = xrHands.right;
     if (rh.active) {
-      toolActive = true; toolPress = rh.pinching || rh.grip || rh.isFist;
-      vrLocalTmp.copy(rh.worldPos); worldRoot.worldToLocal(vrLocalTmp);
-      vrGripAlign.setFromEuler(new THREE.Euler(-0.35, 0, 0));
-      toolGroup.position.copy(vrLocalTmp);
-      toolGroup.quaternion.copy(wrQuatInv).multiply(rh.worldQuat).multiply(vrGripAlign);
-      toolTipMarker.getWorldPosition(vrTipWorldPos); worldRoot.worldToLocal(vrTipWorldPos);
-      toolPos.copy(vrTipWorldPos);
-    }
+      toolActive = true; toolPress = rh.trigger || rh.squeeze || rh.pinching || rh.isFist;
+      vrLocalTmp.copy(rh.worldPos); worldRoot.worldToLocal(vrLocalTmp); vrGripAlign.setFromEuler(new THREE.Euler(rh.usingHandTracking ? 0.08 : 0.0, 0, 0));
+      toolGroup.position.copy(vrLocalTmp); toolGroup.quaternion.copy(wrQuatInv).multiply(rh.worldQuat).multiply(vrGripAlign); toolGroup.updateMatrixWorld(true);
+      toolTipMarker.getWorldPosition(vrTipWorldPos); worldRoot.worldToLocal(vrTipWorldPos); toolPos.copy(vrTipWorldPos);
+      if (!wasToolActiveLast) { toolPrevPos.copy(toolPos); wasToolActiveLast = true; }
+    } else { toolActive = false; wasToolActiveLast = false; }
   } else {
-    // 【直接掴むモード】：手（両手どちらも）を近づけて握った対象を物理的に掴む！
     let panIsHeld = false, toolIsHeld = false;
-
     for (const side of ['left', 'right']) {
-      const hObj = xrHands[side];
-      if (!hObj.active) continue;
-      vrLocalTmp.copy(hObj.worldPos); worldRoot.worldToLocal(vrLocalTmp);
-      const isGrabbing = hObj.grip || hObj.isFist;
-
-      // 今何か掴んでいて離した？
-      if (!isGrabbing) {
-        if (vrPropHeld[side] && typeof vrPropHeld[side] === 'object') {
-          vrPropHeld[side].heldBy = null;
-        }
-        vrPropHeld[side] = null;
-
-        // 手が近づいている対象をハイライト表示
-        let bestProp = null, bestD = 3.2;
-        for (const pr of grabbableProps) {
-          if (pr.heldBy) continue;
-          const d = vrLocalTmp.distanceTo(pr.pos);
-          if (d < bestD) { bestD = d; bestProp = pr; }
-        }
-        if (bestProp) bestProp.mat.emissive.setHex(0x663300);
-        continue;
-      }
-
-      // 握り始めた瞬間：何が一番近いか探す
+      const hObj = xrHands[side]; if (!hObj.active) continue; vrLocalTmp.copy(hObj.worldPos); worldRoot.worldToLocal(vrLocalTmp);
+      const isFistOrSqueeze = hObj.squeeze || hObj.isFist, isPinchGrab = hObj.usingHandTracking && hObj.pinching;
+      let dPan = distPointToSeg(vrLocalTmp, panGripStart, panGripEnd), cantonSide = -1;
+      if (panGripAlt) { const dAlt = vrLocalTmp.distanceTo(panGripAlt); if (dAlt < dPan) { dPan = dAlt; cantonSide = 1; } }
+      vrLocalTmp2.copy(toolTipMarker.position).add(toolInner.position).applyQuaternion(toolGroup.quaternion).add(toolGroup.position);
+      const dTool = distPointToSeg(vrLocalTmp, toolGroup.position, vrLocalTmp2);
+      let bestProp = null, bestPropD = 3.2;
+      for (const pr of grabbableProps) { if (pr.heldBy) continue; vrSegA.set(pr.pos.x, pr.pos.y + pr.grabCenterY, pr.pos.z); const d = vrLocalTmp.distanceTo(vrSegA); if (d < bestPropD) { bestPropD = d; bestProp = pr; } }
       if (!vrPropHeld[side]) {
-        const dPan = vrLocalTmp.distanceTo(panGripWorldLocal);
-        const toolGripLocalPos = toolGroup.position.clone(); // VR時ツール原点=グリップ位置
-        const dTool = vrLocalTmp.distanceTo(toolGripLocalPos);
-
-        let bestProp = null, bestPropD = 3.4;
-        for (const pr of grabbableProps) {
-          if (pr.heldBy) continue;
-          const d = vrLocalTmp.distanceTo(pr.pos);
-          if (d < bestPropD) { bestPropD = d; bestProp = pr; }
+        if (dPan <= 4.0 && dPan <= dTool && dPan <= bestPropD) { if (panHandleMat) panHandleMat.emissive.setHex(0x663300); }
+        else if (dTool <= 3.6 && dTool <= bestPropD) { if (toolHandleMat) toolHandleMat.emissive.setHex(0x663300); }
+        else if (bestProp) bestProp.mat.emissive.setHex(0x663300);
+        const wantSmall = bestProp && ['bottle', 'shaker', 'can'].includes(bestProp.def.type);
+        if (isFistOrSqueeze || (wantSmall && isPinchGrab)) {
+          if (dPan <= 4.0 && dPan <= dTool && dPan <= bestPropD) { vrPropHeld[side] = 'pan'; vrPanCantonSide = cantonSide; pulseVRHaptic(side, 0.35, 25); }
+          else if (dTool <= 3.6 && dTool <= bestPropD) { vrPropHeld[side] = 'tool'; pulseVRHaptic(side, 0.35, 25); }
+          else if (bestProp) { vrPropHeld[side] = bestProp; bestProp.heldBy = side; pulseVRHaptic(side, 0.35, 25); }
         }
-
-        if (dPan <= 4.2 && dPan <= dTool && dPan <= bestPropD) {
-          vrPropHeld[side] = 'pan'; pulseVRHaptic(side, 0.35, 25);
-        } else if (dTool <= 3.8 && dTool <= bestPropD) {
-          vrPropHeld[side] = 'tool'; pulseVRHaptic(side, 0.35, 25);
-        } else if (bestProp) {
-          vrPropHeld[side] = bestProp; bestProp.heldBy = side; pulseVRHaptic(side, 0.35, 25);
-        }
+      } else {
+        const prHeld = vrPropHeld[side], isSmall = typeof prHeld === 'object' && prHeld && ['bottle', 'shaker', 'can'].includes(prHeld.def.type);
+        if (!(isFistOrSqueeze || (isSmall && isPinchGrab))) { if (typeof prHeld === 'object' && prHeld) prHeld.heldBy = null; vrPropHeld[side] = null; continue; }
       }
-
-      // 掴んでいるオブジェクトを手に追従させる
       if (vrPropHeld[side] === 'pan') {
         panIsHeld = true;
-        vrGripAlign.setFromEuler(new THREE.Euler(panDef.alignPitch, currentPanKey === 'canton' ? -Math.PI / 2 : 0, 0));
+        vrGripAlign.setFromEuler(new THREE.Euler(hObj.usingHandTracking ? 0.0 : panDef.alignPitch, currentPanKey === 'canton' ? (vrPanCantonSide < 0 ? -Math.PI / 2 : Math.PI / 2) : 0, 0));
         panTargetQuat.copy(wrQuatInv).multiply(hObj.worldQuat).multiply(vrGripAlign);
-        panTargetPos.copy(vrLocalTmp).sub(panDef.gripLocal.clone().applyQuaternion(panTargetQuat));
+        panTargetPos.copy(vrLocalTmp).sub(((currentPanKey === 'canton' && vrPanCantonSide > 0 && panDef.gripAltLocal) ? panDef.gripAltLocal : panDef.gripLocal).clone().applyQuaternion(panTargetQuat));
       } else if (vrPropHeld[side] === 'tool') {
-        toolIsHeld = true; toolActive = true; toolPress = hObj.pinching;
-        vrGripAlign.setFromEuler(new THREE.Euler(-0.35, 0, 0));
-        toolGroup.position.copy(vrLocalTmp);
-        toolGroup.quaternion.copy(wrQuatInv).multiply(hObj.worldQuat).multiply(vrGripAlign);
-        toolTipMarker.getWorldPosition(vrTipWorldPos); worldRoot.worldToLocal(vrTipWorldPos);
-        toolPos.copy(vrTipWorldPos);
+        toolIsHeld = true; toolActive = true; toolPress = hObj.trigger || (hObj.usingHandTracking && hObj.pinching);
+        vrGripAlign.setFromEuler(new THREE.Euler(hObj.usingHandTracking ? 0.08 : 0.0, 0, 0));
+        toolGroup.position.copy(vrLocalTmp); toolGroup.quaternion.copy(wrQuatInv).multiply(hObj.worldQuat).multiply(vrGripAlign); toolGroup.updateMatrixWorld(true);
+        toolTipMarker.getWorldPosition(vrTipWorldPos); worldRoot.worldToLocal(vrTipWorldPos); toolPos.copy(vrTipWorldPos);
+        if (!wasToolActiveLast) { toolPrevPos.copy(toolPos); wasToolActiveLast = true; }
       } else if (vrPropHeld[side] && typeof vrPropHeld[side] === 'object') {
-        const pr = vrPropHeld[side];
-        pr.pos.copy(vrLocalTmp);
-        pr.quat.copy(wrQuatInv).multiply(hObj.worldQuat);
-        pr.mat.emissive.setHex(0x442200);
-
-        // ★容器が鍋の上空で傾けられた（またはトリガー/ピンチされた）ら具材・調味料を鍋へ投入！
-        const upVec = new THREE.Vector3(0, 1, 0).applyQuaternion(pr.quat);
-        const overPan = Math.hypot(pr.pos.x - panPos.x, pr.pos.z - panPos.z) < 4.8 && pr.pos.y > panPos.y + 0.5;
-        if (overPan && (upVec.y < 0.42 || hObj.pinching) && pr.pourCooldown <= 0) {
-          pr.pourCooldown = 0.65;
-          pr.def.action();
-          Sound.toss();
-          pulseVRHaptic(side, 0.55, 45);
-        }
+        const pr = vrPropHeld[side]; pr.pos.set(vrLocalTmp.x, vrLocalTmp.y - pr.grabCenterY * 0.5, vrLocalTmp.z); pr.quat.copy(wrQuatInv).multiply(hObj.worldQuat); pr.mat.emissive.setHex(0x442200);
+        vrSegA.set(0, 1, 0).applyQuaternion(pr.quat); vrSegB.set(0, pr.pourYOff, 0).applyQuaternion(pr.quat).add(pr.pos);
+        const overPan = Math.hypot(vrSegB.x - panPos.x, vrSegB.z - panPos.z) < (panDef.radius + 0.5) && vrSegB.y > panPos.y + 0.4;
+        if (overPan && (vrSegA.y < 0.52 || hObj.trigger) && pr.pourCooldown <= 0) { pr.pourCooldown = pr.def.cd || 0.9; pr.def.action(vrSegB); Sound.toss(); pulseVRHaptic(side, 0.55, 45); }
       }
     }
-
-    // 掴まれていない鍋の着地（五徳の近くなら五徳へ、左右作業台上なら作業台へ置かれる）
     if (!panIsHeld) {
-      const distToBurner = Math.hypot(panPos.x, panPos.z);
-      if (distToBurner < 4.2) {
-        panTargetPos.set(0, 0, 0);
-      } else {
-        panTargetPos.set(panPos.x, -1.78, panPos.z);
-      }
+      if (Math.hypot(panPos.x, panPos.z) < 5.2 && panPos.z < 5.5) panTargetPos.set(0, 0, 0);
+      else if (Math.abs(panPos.x) >= 6.4 && Math.abs(panPos.x) <= 15.8 && Math.abs(panPos.z) <= 5.4) panTargetPos.set(panPos.x, -1.78, panPos.z);
+      else panTargetPos.set(0, 0, 0);
       panTargetQuat.set(0, 0, 0, 1);
     }
-    // 掴まれていないお玉は作業台トレイ位置へ戻る
-    if (!toolIsHeld) {
-      toolActive = false;
-      toolGroup.position.lerp(TOOL_PARK_POS, 0.25);
-      toolGroup.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.65, 0.3, 0)), 0.25);
-    }
+    if (!toolIsHeld) { toolActive = false; wasToolActiveLast = false; toolGroup.position.lerp(TOOL_PARK_POS, 0.25); toolGroup.quaternion.slerp(TOOL_PARK_QUAT, 0.25); }
   }
-
-  // 離されたプロップを元のスロットへスッと戻す
-  for (const pr of grabbableProps) {
-    if (!pr.heldBy) {
-      pr.pos.lerp(pr.basePos, 0.22);
-      pr.quat.slerp(new THREE.Quaternion(), 0.22);
-    }
-    pr.mesh.position.copy(pr.pos);
-    pr.mesh.quaternion.copy(pr.quat);
-  }
+  for (const pr of grabbableProps) { if (!pr.heldBy) { pr.pos.lerp(pr.basePos, 0.22); pr.quat.slerp(new THREE.Quaternion(), 0.22); } pr.mesh.position.copy(pr.pos); pr.mesh.quaternion.copy(pr.quat); }
 }
 
 // ==========================================
@@ -1840,48 +1712,35 @@ const TOOL_STATS = {
 
 const tmpV1 = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const tmpLocalP = new THREE.Vector3(), tmpLocalN = new THREE.Vector3(), tmpWorldN = new THREE.Vector3();
-const dqQuat = new THREE.Quaternion(), subPanPos = new THREE.Vector3(), subPanQuat = new THREE.Quaternion(), subPanQuatInv = new THREE.Quaternion();
+const dqQuat = new THREE.Quaternion(), subPanPos = new THREE.Vector3(), subPanQuat = new THREE.Quaternion(), subPanQuatInv = new THREE.Quaternion(), subToolPos = new THREE.Vector3();
 
-// ★鍋のコンロ・作業台・壁との剛体衝突解決
-const PAN_CHECK_PTS = [
-  new THREE.Vector3(0, -0.09, 0),
-  new THREE.Vector3(2.4, 0.32, 0), new THREE.Vector3(-2.4, 0.32, 0),
-  new THREE.Vector3(0, 0.32, 2.4), new THREE.Vector3(0, 0.32, -2.4),
-  new THREE.Vector3(4.2, 1.8, 0), new THREE.Vector3(-4.2, 1.8, 0),
-  new THREE.Vector3(0, 1.8, 4.2), new THREE.Vector3(0, 1.8, -4.2)
-];
 let lastEnvClang = 0;
-
 function resolvePanEnvironmentCollision() {
   if (!panCollisionEnabled) return;
-  let hitStrength = 0;
-  for (const pt of PAN_CHECK_PTS) {
-    tmpV1.copy(pt).applyQuaternion(panQuat).add(panPos);
-
-    // 1. 奥のバックガード壁 (z < -5.8)
-    if (tmpV1.z < -5.8 && tmpV1.y < 3.0) {
-      const pen = -5.8 - tmpV1.z;
-      panPos.z += pen;
-      hitStrength = Math.max(hitStrength, pen);
-    }
-    // 2. コンロ五徳・作業台天板の高さ制限
-    const rCenter = Math.hypot(tmpV1.x, tmpV1.z);
-    let minY = -1.92; // 作業台＆コンロ天板高さ
-    if (rCenter < 3.3 && rCenter > 1.7) minY = -0.35; // 五徳の爪リング高さ
-    else if (rCenter <= 1.7) minY = -0.15; // 鍋底受け
-
-    if (tmpV1.y < minY) {
-      const pen = minY - tmpV1.y;
-      panPos.y += pen;
-      hitStrength = Math.max(hitStrength, pen);
-    }
+  const d = PAN_DEFS[currentPanKey], rMid = d.radius * 0.54, yMid = panProfileY(currentPanKey, rMid) - 0.08, rRim = d.radius * 0.96, yRim = panProfileY(currentPanKey, rRim) - 0.04;
+  const checkPts = [[0, -0.09, 0], [rMid, yMid, 0], [-rMid, yMid, 0], [0, yMid, rMid], [0, yMid, -rMid], [rRim, yRim, 0], [-rRim, yRim, 0], [0, yRim, rRim], [0, yRim, -rRim]];
+  let maxPushZ = 0, maxPushX = 0;
+  for (const pt of checkPts) {
+    tmpV1.set(pt[0], pt[1], pt[2]).applyQuaternion(panQuat).add(panPos);
+    const minZ = tmpV1.y < 2.9 ? -5.75 : -9.0; if (tmpV1.z < minZ) maxPushZ = Math.max(maxPushZ, minZ - tmpV1.z);
+    if (tmpV1.x < -12.0 && tmpV1.z > 0.3 && tmpV1.y < 1.35) maxPushX = Math.max(maxPushX, -12.0 - tmpV1.x);
   }
-  if (hitStrength > 0.08 && panVel.length() > 2.0) {
+  if (maxPushX > 0) panPos.x += maxPushX; if (maxPushZ > 0) panPos.z += maxPushZ;
+  let maxPushY = 0;
+  for (const pt of checkPts) {
+    tmpV1.set(pt[0], pt[1], pt[2]).applyQuaternion(panQuat).add(panPos);
+    const rCenter = Math.hypot(tmpV1.x, tmpV1.z); let minY = -1.89;
+    if (rCenter < 3.35 && rCenter > 1.65) minY = -0.35; else if (rCenter <= 1.65) minY = -0.14;
+    if (tmpV1.y < minY) maxPushY = Math.max(maxPushY, minY - tmpV1.y);
+  }
+  if (maxPushY > 0) panPos.y += maxPushY;
+  const hitStrength = Math.max(maxPushX, maxPushY, maxPushZ);
+  if (hitStrength > 0.10 && panPos.distanceTo(panPrevPos) > 0.08) {
     const now = performance.now();
-    if (now - lastEnvClang > 140) {
-      lastEnvClang = now;
-      Sound.clang(Math.min(1, panVel.length() / 14));
-      if (renderer.xr.isPresenting) pulseVRHaptic('left', 0.35, 30);
+    if (now - lastEnvClang > 160) {
+      lastEnvClang = now; Sound.clang(Math.min(1, hitStrength * 2.5));
+      if (renderer.xr.isPresenting && vrPropHeld.left === 'pan') pulseVRHaptic('left', 0.35, 30);
+      if (renderer.xr.isPresenting && vrPropHeld.right === 'pan') pulseVRHaptic('right', 0.35, 30);
     }
   }
 }
@@ -1896,25 +1755,26 @@ function stepPhysics3D(dt) {
   }
 
   panPrevPos.copy(panPos); panPrevQuat.copy(panQuat);
-  const lerpK = isVR ? Math.min(1, safeDt * 34) : Math.min(1, safeDt * 18);
+  const panHeldNow = isVR && (vrPropHeld.left === 'pan' || vrPropHeld.right === 'pan' || (grabMode === 'classic' && xrHands.left.active && (xrHands.left.squeeze || xrHands.left.trigger || xrHands.left.isFist)));
+  const lerpK = isVR ? Math.min(1, safeDt * (panHeldNow ? 40 : 14)) : Math.min(1, safeDt * 18);
   panPos.lerp(panTargetPos, lerpK);
   panQuat.slerp(panTargetQuat, lerpK);
   resolvePanEnvironmentCollision(); // ★鍋と壁・コンロの衝突処理
   panQuatInv.copy(panQuat).invert();
 
-  panVel.subVectors(panPos, panPrevPos).divideScalar(safeDt).clampLength(0, 28);
+  panVel.subVectors(panPos, panPrevPos).divideScalar(safeDt).clampLength(0, 38);
   dqQuat.copy(panQuat).multiply(panPrevQuat.clone().invert());
   if (dqQuat.w < 0) dqQuat.set(-dqQuat.x, -dqQuat.y, -dqQuat.z, -dqQuat.w);
   const halfAng = Math.acos(Math.min(1, Math.max(-1, dqQuat.w)));
   if (halfAng > 0.0001) {
-    const s = Math.sin(halfAng); panAngVel.set(dqQuat.x / s, dqQuat.y / s, dqQuat.z / s).multiplyScalar((2 * halfAng) / safeDt).clampLength(0, 14);
+    const s = Math.sin(halfAng); panAngVel.set(dqQuat.x / s, dqQuat.y / s, dqQuat.z / s).multiplyScalar((2 * halfAng) / safeDt).clampLength(0, 16);
   } else panAngVel.set(0, 0, 0);
 
   panGroup.position.copy(panPos); panGroup.quaternion.copy(panQuat);
 
   if (!isVR) { toolGroup.position.copy(toolPos); toolGroup.rotation.set(0, 0, 0); }
-  toolVel.subVectors(toolPos, toolPrevPos).divideScalar(safeDt).clampLength(0, 16);
-  toolPrevPos.copy(toolPos);
+  const toolMoveDist = toolPos.distanceTo(toolPrevPos);
+  toolVel.subVectors(toolPos, toolPrevPos).divideScalar(safeDt).clampLength(0, 20);
   toolGroup.visible = (!isVR || grabMode === 'direct' || (toolActive && !isPlateMode));
   if (isPlateMode) toolGroup.visible = false;
   else if (!isVR && !toolActive) toolGroup.visible = false;
@@ -1941,8 +1801,8 @@ function stepPhysics3D(dt) {
   let sizzleAccum = 0;
   // VRで鍋を速く動かした時は自動でサブステップを増やして貫通を完全阻止
   const panMoveDist = panPos.distanceTo(panPrevPos);
-  const subSteps = Math.max(currentQuality.subSteps, panMoveDist > 0.35 ? 6 : currentQuality.subSteps);
-  const sDt = safeDt / subSteps, gravity = isVR ? 145.0 : 92.0;
+  const subSteps = Math.max(currentQuality.subSteps, (panMoveDist > 0.25 || toolMoveDist > 0.45) ? 6 : currentQuality.subSteps);
+  const sDt = safeDt / subSteps, gravity = isVR ? 112.0 : 92.0;
   const invCell = 1.0 / SH_CELL, gxLim = SH_GX, gyLim = SH_GY, gzLim = SH_GZ;
   const heatFactor = 1.0 / Math.max(0.55, Math.sqrt(currentQuality.scale)), toolSpeed = toolVel.length();
 
@@ -1952,11 +1812,13 @@ function stepPhysics3D(dt) {
     subPanPos.copy(panPrevPos).lerp(panPos, frac);
     subPanQuat.copy(panPrevQuat).slerp(panQuat, frac);
     subPanQuatInv.copy(subPanQuat).invert();
+    subToolPos.copy(toolPrevPos).lerp(toolPos, frac);
 
     const N = particles.length;
+    const hOffX = -subPanPos.x + 7.5, hOffY = -subPanPos.y + 2.0, hOffZ = -subPanPos.z + 7.5;
     cellCounts.fill(0);
     for (let i = 0; i < N; i++) {
-      const p = particles[i], gx = ((p.x + 7.5) * invCell) | 0, gy = ((p.y + 2.0) * invCell) | 0, gz = ((p.z + 7.5) * invCell) | 0;
+      const p = particles[i], gx = ((p.x + hOffX) * invCell) | 0, gy = ((p.y + hOffY) * invCell) | 0, gz = ((p.z + hOffZ) * invCell) | 0;
       if (gx >= 0 && gx < gxLim && gy >= 0 && gy < gyLim && gz >= 0 && gz < gzLim) { const c = (gy * gzLim + gz) * gxLim + gx; pCell[i] = c; cellCounts[c]++; }
       else pCell[i] = -1;
     }
@@ -1966,7 +1828,7 @@ function stepPhysics3D(dt) {
 
     for (let i = 0; i < N; i++) {
       const a = particles[i];
-      const gx = ((a.x + 7.5) * invCell) | 0, gy = ((a.y + 2.0) * invCell) | 0, gz = ((a.z + 7.5) * invCell) | 0;
+      const gx = ((a.x + hOffX) * invCell) | 0, gy = ((a.y + hOffY) * invCell) | 0, gz = ((a.z + hOffZ) * invCell) | 0;
       if (gx < 0 || gx >= gxLim || gy < 0 || gy >= gyLim || gz < 0 || gz >= gzLim) continue;
       const yMin = gy > 0 ? gy - 1 : 0, yMax = gy + 1 < gyLim ? gy + 1 : gyLim - 1;
       const zMin = gz > 0 ? gz - 1 : 0, zMax = gz + 1 < gzLim ? gz + 1 : gzLim - 1;
@@ -1999,8 +1861,9 @@ function stepPhysics3D(dt) {
                   else if (b.type === 'oil' && a.type !== 'oil') { a.oil = Math.min(1, a.oil + 0.16); b.oil -= 0.06; }
                   if (a.type === 'egg' && b.type === 'egg' && a.eggPart !== b.eggPart) { a.eggPart = 'beaten'; b.eggPart = 'beaten'; }
                   const eggBoost = (a.eggPart === 'yolk' || b.eggPart === 'yolk') ? 1.45 : ((a.eggPart === 'white' || b.eggPart === 'white') ? 0.55 : 1.0);
-                  if (a.type === 'egg' && a.cookedEgg < 0.72 && b.type === 'rice') { b.eggCoat = Math.min(1, b.eggCoat + 0.11 * eggBoost); a.moisture = Math.max(0.2, a.moisture - 0.012); }
-                  else if (b.type === 'egg' && b.cookedEgg < 0.72 && a.type === 'rice') { a.eggCoat = Math.min(1, a.eggCoat + 0.11 * eggBoost); b.moisture = Math.max(0.2, b.moisture - 0.012); }
+                  if (a.type === 'egg' && a.cookedEgg < 0.90 && b.type === 'rice') { b.eggCoat = Math.min(1, b.eggCoat + 0.13 * (1 - a.cookedEgg * 0.65) * eggBoost); a.moisture = Math.max(0.2, a.moisture - 0.012); }
+                  else if (b.type === 'egg' && b.cookedEgg < 0.90 && a.type === 'rice') { a.eggCoat = Math.min(1, a.eggCoat + 0.13 * (1 - b.cookedEgg * 0.65) * eggBoost); b.moisture = Math.max(0.2, b.moisture - 0.012); }
+                  else if (a.type === 'rice' && b.type === 'rice') { const diffCoat = a.eggCoat - b.eggCoat; if (Math.abs(diffCoat) > 0.08) { const tr = diffCoat * 0.025; a.eggCoat -= tr; b.eggCoat += tr; } }
                   if (a.type === 'veg' && (a.subType === 'lettuce' || a.subType === 'kimchi') && a.temp > 75 && a.moisture > 0.3 && b.type === 'rice') {
                     const leak = 0.012 * sDt; a.moisture -= leak; b.moisture = Math.min(0.85, b.moisture + leak * 1.4);
                   } else if (b.type === 'veg' && (b.subType === 'lettuce' || b.subType === 'kimchi') && b.temp > 75 && b.moisture > 0.3 && a.type === 'rice') {
@@ -2021,8 +1884,8 @@ function stepPhysics3D(dt) {
       if (dist > bd.rest * 2.5) { bonds[i] = bonds[bonds.length - 1]; bonds.pop(); continue; }
       if (toolActive) {
         const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5, mz = (a.z + b.z) * 0.5;
-        if (Math.hypot(mx - toolPos.x, my - toolPos.y, mz - toolPos.z) < toolStat.radius + 0.32) {
-          bd.strength -= (toolPress ? 3.2 : 1.1) * toolStat.crush * (0.6 + toolSpeed * 0.25) * sDt;
+        if (Math.hypot(mx - subToolPos.x, my - subToolPos.y, mz - subToolPos.z) < toolStat.radius + 0.36) {
+          bd.strength -= (toolPress ? 3.4 : (toolSpeed > 3.5 ? 2.6 : 1.45)) * toolStat.crush * (0.65 + toolSpeed * 0.28) * sDt;
         }
       }
       if (s === 0) {
@@ -2046,7 +1909,7 @@ function stepPhysics3D(dt) {
         tmpV1.set(p.slx, p.sly, p.slz).applyQuaternion(subPanQuat);
         p.x = subPanPos.x + tmpV1.x; p.y = subPanPos.y + tmpV1.y; p.z = subPanPos.z + tmpV1.z;
         p.vx = panVel.x; p.vy = panVel.y; p.vz = panVel.z;
-        if (toolActive && Math.hypot(p.x - toolPos.x, p.y - toolPos.y, p.z - toolPos.z) < toolR + 0.38) {
+        if (toolActive && Math.hypot(p.x - subToolPos.x, p.y - subToolPos.y, p.z - subToolPos.z) < toolR + 0.42) {
           if (toolPress || toolSpeed > 1.8) { if (Math.random() < 0.35 * toolStat.scrape) { p.stuck = false; p.vy += 2.2; p.vx += toolVel.x * 0.25; p.vz += toolVel.z * 0.25; } }
         }
         if (s === 0) {
@@ -2059,7 +1922,7 @@ function stepPhysics3D(dt) {
 
       p.vy -= gravity * sDt; p.vx *= (1 - 0.6 * sDt); p.vy *= (1 - 0.25 * sDt); p.vz *= (1 - 0.6 * sDt);
       if (toolActive) {
-        const dx = p.x - toolPos.x, dy = p.y - toolPos.y, dz = p.z - toolPos.z, dSq = dx * dx + dy * dy + dz * dz, hitR = toolR + p.r;
+        const dx = p.x - subToolPos.x, dy = p.y - subToolPos.y, dz = p.z - subToolPos.z, dSq = dx * dx + dy * dy + dz * dz, hitR = toolR + p.r;
         if (dSq < hitR * hitR && dSq > 0.0001) {
           const d = Math.sqrt(dSq), nx = dx / d, ny = dy / d, nz = dz / d, pen = hitR - d;
           p.x += nx * pen * 0.45; p.y += ny * pen * 0.35; p.z += nz * pen * 0.45;
@@ -2071,7 +1934,7 @@ function stepPhysics3D(dt) {
         }
       }
       const spdSq = p.vx * p.vx + p.vy * p.vy + p.vz * p.vz;
-      if (spdSq > 26 * 26) { const f = 26 / Math.sqrt(spdSq); p.vx *= f; p.vy *= f; p.vz *= f; }
+      if (spdSq > 34 * 34) { const f = 34 / Math.sqrt(spdSq); p.vx *= f; p.vy *= f; p.vz *= f; }
       p.x += p.vx * sDt; p.y += p.vy * sDt; p.z += p.vz * sDt; p.rx += p.avx * sDt; p.ry += p.avy * sDt; p.avx *= 0.96; p.avy *= 0.96;
 
       // ★補間済み鍋座標との衝突判定＋貫通防止 (wasInPan救済！)
@@ -2080,41 +1943,38 @@ function stepPhysics3D(dt) {
       const rHoriz = Math.hypot(tmpLocalP.x, tmpLocalP.z);
       let touchingPan = false;
 
-      if (rHoriz <= panDef.radius + 0.14) {
-        const floorY = panProfileY(currentPanKey, Math.min(rHoriz, panDef.radius));
-        // 鍋内にいた粒(wasInPan)なら底から-4.0まで貫通を救済する！
-        const minAllowY = p.wasInPan ? (floorY - 4.0) : (floorY - 1.2);
-        if (tmpLocalP.y >= floorY - 0.15 && tmpLocalP.y <= panDef.depth + 2.5) {
-          p.wasInPan = true;
-        }
-        if (tmpLocalP.y < floorY + p.r && tmpLocalP.y > minAllowY) {
-          touchingPan = true; p.wasInPan = true;
-          const slope = panProfileSlope(currentPanKey, Math.min(rHoriz, panDef.radius)), invR = rHoriz > 0.001 ? 1 / rHoriz : 0;
-          tmpLocalN.set(-slope * tmpLocalP.x * invR, 1.0, -slope * tmpLocalP.z * invR).normalize();
-          const pen = (floorY + p.r) - tmpLocalP.y;
-          tmpWorldN.copy(tmpLocalN).applyQuaternion(subPanQuat);
-          p.x += tmpWorldN.x * pen; p.y += tmpWorldN.y * pen; p.z += tmpWorldN.z * pen;
-
-          tmpV2.crossVectors(panAngVel, tmpV1).add(panVel);
-          const vn = (p.vx - tmpV2.x) * tmpWorldN.x + (p.vy - tmpV2.y) * tmpWorldN.y + (p.vz - tmpV2.z) * tmpWorldN.z;
-          if (vn < 0) {
-            p.vx -= 1.06 * vn * tmpWorldN.x; p.vy -= 1.06 * vn * tmpWorldN.y; p.vz -= 1.06 * vn * tmpWorldN.z;
-            const fric = 0.08 + (1 - Math.max(p.oil, panOilFilm * 0.7)) * 0.22 * panDef.stick;
-            p.vx = tmpV2.x + (p.vx - tmpV2.x) * (1 - fric); p.vy = tmpV2.y + (p.vy - tmpV2.y) * (1 - fric); p.vz = tmpV2.z + (p.vz - tmpV2.z) * (1 - fric);
-          }
-
-          if (s === 0 && !panDef.nonStick && (p.type === 'rice' || p.type === 'egg')) {
-            const oilProtect = Math.max(panOilFilm, p.oil), relSpd = Math.hypot(p.vx - tmpV2.x, p.vz - tmpV2.z);
-            if (oilProtect < 0.22 && relSpd < 0.65 && p.temp > 85 && Math.random() < (0.26 - oilProtect) * 0.12) {
-              p.stuck = true;
-              tmpLocalP.set(p.x - subPanPos.x, p.y - subPanPos.y, p.z - subPanPos.z).applyQuaternion(subPanQuatInv);
-              p.slx = tmpLocalP.x; p.sly = tmpLocalP.y; p.slz = tmpLocalP.z;
+      if (rHoriz <= panDef.radius + 1.6) {
+        const clampR = Math.min(rHoriz, panDef.radius), floorY = panProfileY(currentPanKey, clampR);
+        if (rHoriz <= panDef.radius + 0.12 && tmpLocalP.y >= floorY - 0.15 && tmpLocalP.y <= panDef.depth + 2.5) p.wasInPan = true;
+        if (rHoriz <= panDef.radius + 0.10) {
+          const minAllowY = p.wasInPan ? (floorY - 4.5) : (floorY - 1.2);
+          if (tmpLocalP.y < floorY + p.r && tmpLocalP.y > minAllowY) {
+            touchingPan = true; p.wasInPan = true;
+            const slope = panProfileSlope(currentPanKey, clampR), invR = rHoriz > 0.001 ? 1 / rHoriz : 0;
+            tmpLocalN.set(-slope * tmpLocalP.x * invR, 1.0, -slope * tmpLocalP.z * invR).normalize();
+            const pen = (floorY + p.r) - tmpLocalP.y; tmpWorldN.copy(tmpLocalN).applyQuaternion(subPanQuat);
+            p.x += tmpWorldN.x * pen; p.y += tmpWorldN.y * pen; p.z += tmpWorldN.z * pen;
+            tmpV2.crossVectors(panAngVel, tmpV1).add(panVel);
+            const vn = (p.vx - tmpV2.x) * tmpWorldN.x + (p.vy - tmpV2.y) * tmpWorldN.y + (p.vz - tmpV2.z) * tmpWorldN.z;
+            if (vn < 0) {
+              p.vx -= 1.06 * vn * tmpWorldN.x; p.vy -= 1.06 * vn * tmpWorldN.y; p.vz -= 1.06 * vn * tmpWorldN.z;
+              const fric = 0.08 + (1 - Math.max(p.oil, panOilFilm * 0.7)) * 0.22 * panDef.stick;
+              p.vx = tmpV2.x + (p.vx - tmpV2.x) * (1 - fric); p.vy = tmpV2.y + (p.vy - tmpV2.y) * (1 - fric); p.vz = tmpV2.z + (p.vz - tmpV2.z) * (1 - fric);
+            }
+            if (s === 0 && !panDef.nonStick && (p.type === 'rice' || p.type === 'egg')) {
+              const oilProtect = Math.max(panOilFilm, p.oil), relSpd = Math.hypot(p.vx - tmpV2.x, p.vz - tmpV2.z);
+              if (oilProtect < 0.22 && relSpd < 0.65 && p.temp > 85 && Math.random() < (0.26 - oilProtect) * 0.12) { p.stuck = true; tmpLocalP.set(p.x - subPanPos.x, p.y - subPanPos.y, p.z - subPanPos.z).applyQuaternion(subPanQuatInv); p.slx = tmpLocalP.x; p.sly = tmpLocalP.y; p.slz = tmpLocalP.z; }
             }
           }
+        } else if (p.wasInPan && tmpLocalP.y < panDef.depth + p.r && tmpLocalP.y > -2.5) {
+          touchingPan = true; const invR = 1.0 / rHoriz, wallR = panDef.radius - p.r * 0.85, targetY = Math.max(tmpLocalP.y, panProfileY(currentPanKey, wallR) + p.r * 0.45);
+          tmpLocalN.set(-tmpLocalP.x * invR, 0.25, -tmpLocalP.z * invR).normalize(); tmpWorldN.copy(tmpLocalN).applyQuaternion(subPanQuat);
+          tmpV2.set(tmpLocalP.x * invR * wallR, targetY, tmpLocalP.z * invR * wallR).applyQuaternion(subPanQuat).add(subPanPos);
+          p.x = tmpV2.x; p.y = tmpV2.y; p.z = tmpV2.z; tmpV2.crossVectors(panAngVel, tmpV1).add(panVel);
+          const vn = (p.vx - tmpV2.x) * tmpWorldN.x + (p.vy - tmpV2.y) * tmpWorldN.y + (p.vz - tmpV2.z) * tmpWorldN.z;
+          if (vn < 0) { p.vx -= 1.08 * vn * tmpWorldN.x; p.vy -= 1.08 * vn * tmpWorldN.y; p.vz -= 1.08 * vn * tmpWorldN.z; }
         }
-      } else {
-        p.wasInPan = false;
-      }
+      } else p.wasInPan = false;
 
       if (s === 0) {
         if (touchingPan) {
@@ -2136,15 +1996,16 @@ function stepPhysics3D(dt) {
         }
         if (p.type === 'oil' && p.oil <= 0.14) { panOilFilm = Math.min(1.0, panOilFilm + 0.008); p.dead = true; particles.splice(i, 1); continue; }
       }
-      if (p.y < -3.0 || Math.hypot(p.x, p.z) > 12) { if (p.type !== 'oil') spilledCount++; p.dead = true; particles.splice(i, 1); }
+      if (p.y < -3.2 || Math.hypot(p.x - subPanPos.x, p.z - subPanPos.z) > 14) { if (p.type !== 'oil') spilledCount++; p.dead = true; particles.splice(i, 1); }
     }
   }
 
+  toolPrevPos.copy(toolPos);
   if (toolActive && toolSpeed > 4.5 && currentToolKey !== 'chopsticks' && currentToolKey !== 'spatula') {
     tmpLocalP.set(toolPos.x - panPos.x, toolPos.y - panPos.y, toolPos.z - panPos.z).applyQuaternion(panQuatInv);
     const r = Math.hypot(tmpLocalP.x, tmpLocalP.z);
     if (r <= panDef.radius && tmpLocalP.y <= panProfileY(currentPanKey, r) + 0.35) {
-      Sound.clang(toolSpeed / 12); if (isVR) pulseVRHaptic('right', 0.28, 25);
+      Sound.clang(toolSpeed / 12); if (isVR) { if (vrPropHeld.right === 'tool') pulseVRHaptic('right', 0.28, 25); else if (vrPropHeld.left === 'tool') pulseVRHaptic('left', 0.28, 25); }
     }
   }
   for (let i = effects.length - 1; i >= 0; i--) { const e = effects[i]; e.life -= safeDt; e.x += e.vx * safeDt; e.y += e.vy * safeDt; e.z += e.vz * safeDt; if (e.life <= 0) effects.splice(i, 1); }
@@ -2184,6 +2045,7 @@ function computeColor(p, target) {
   } else if (p.type === 'oil') { target.setHex(p.oilKind === 'sesame' ? 0xb56d1e : 0xffe875); }
 }
 
+const fxBillQuat = new THREE.Quaternion(), fxCamWorldQuat = new THREE.Quaternion();
 function syncInstances() {
   let cRice = 0, cEgg = 0, cChashu = 0, cShrimp = 0, cNegi = 0, cVeg = 0, cOil = 0;
   for (let i = 0; i < particles.length; i++) {
@@ -2208,10 +2070,11 @@ function syncInstances() {
   for (const [m, cnt] of [[riceMesh, cRice], [eggMesh, cEgg], [chashuMesh, cChashu], [shrimpMesh, cShrimp], [negiMesh, cNegi], [vegMesh, cVeg], [oilMesh, cOil]]) {
     m.count = cnt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
+  if (renderer.xr.isPresenting) { renderer.xr.getCamera().getWorldQuaternion(fxCamWorldQuat); worldRoot.getWorldQuaternion(wrQuatInv).invert(); fxBillQuat.copy(wrQuatInv).multiply(fxCamWorldQuat); } else fxBillQuat.copy(camera.quaternion);
   let cFx = 0;
   for (let i = 0; i < effects.length && cFx < MAX_FX; i++) {
     const e = effects[i], progress = 1 - e.life / e.maxLife;
-    dummy.position.set(e.x, e.y, e.z); dummy.quaternion.copy(camera.quaternion); dummy.scale.setScalar(e.scale * (1 + progress * 1.9));
+    dummy.position.set(e.x, e.y, e.z); dummy.quaternion.copy(fxBillQuat); dummy.scale.setScalar(e.scale * (1 + progress * 1.9));
     dummy.updateMatrix(); fxMesh.setMatrixAt(cFx, dummy.matrix);
     tmpColor.setHex(e.color).multiplyScalar(Math.max(0.12, e.life / e.maxLife)); fxMesh.setColorAt(cFx, tmpColor); cFx++;
   }
@@ -2260,60 +2123,78 @@ function updateHUD() {
     const el = document.getElementById('step' + (i + 1)); el.classList.remove('done', 'current');
     if (steps[i]) el.classList.add('done'); else if (!foundCur) { el.classList.add('current'); foundCur = true; }
   }
+  updateVRHud();
+}
+
+function eatAtLocalDishPoint(relPt) {
+  let ate = false;
+  for (const q of particles) { if (q.eaten || q.type === 'oil') continue; if (Math.hypot(q.plx - relPt.x, q.ply - relPt.y, q.plz - relPt.z) < 0.85) { q.eaten = true; ate = true; } }
+  if (ate) { Sound.toss(); showVRToast('😋 パクッ！美味しい！', '#2b8a3e'); } return ate;
+}
+function eatOneBiteVR() {
+  const cands = particles.filter(q => !q.eaten && q.type !== 'oil'); if (cands.length === 0) { showVRToast('🍽️ 完食！ごちそうさま！', '#d9480f'); return; }
+  const t = cands[Math.floor(Math.random() * cands.length)]; eatAtLocalDishPoint({ x: t.plx, y: t.ply, z: t.plz });
+}
+function eatAtRayVR(side) {
+  const hObj = xrHands[side]; if (!hObj || !hObj.controller) return;
+  tmpMat4.identity().extractRotation(hObj.controller.matrixWorld); vrRayOrig.setFromMatrixPosition(hObj.controller.matrixWorld); vrRayDir.set(0, 0, -1).applyMatrix4(tmpMat4); vrRaycaster.ray.set(vrRayOrig, vrRayDir);
+  const closest = new THREE.Vector3(); let ate = false;
+  for (const q of particles) { if (q.eaten || q.type === 'oil') continue; tmpPlateV.set(q.plx, q.ply, q.plz).applyQuaternion(dishQuat).add(dishPos); worldRoot.localToWorld(tmpPlateV); vrRaycaster.ray.closestPointToPoint(tmpPlateV, closest); if (closest.distanceTo(tmpPlateV) < 0.032) { q.eaten = true; ate = true; } }
+  if (ate) { Sound.toss(); pulseVRHaptic(side, 0.35, 30); showVRToast('😋 レンゲで一口！', '#2b8a3e'); }
 }
 
 let savedCookState = [];
 function enterPlateMode() {
-  const riceCount = particles.filter(p => p.type === 'rice').length;
-  if (riceCount < 10) { if (!renderer.xr.isPresenting) alert('まずはご飯を入れて炒めましょう！（「⚡定番」ボタンですぐ試せます）'); return; }
+  const riceCount = particles.filter(q => q.type === 'rice').length;
+  if (riceCount < 10) { if (renderer.xr.isPresenting) showVRToast('⚠️ まずご飯を入れて炒めよう！', '#c92a2a'); else alert('まずはご飯を入れて炒めましょう！（「⚡定番」ボタンですぐ試せます）'); return; }
   isPlateMode = true; Sound.update(0, 0);
+  for (const s of ['left', 'right']) { if (vrPropHeld[s] && typeof vrPropHeld[s] === 'object') vrPropHeld[s].heldBy = null; vrPropHeld[s] = null; }
   dishPos.set(0, 0, 0); dishQuat.set(0, 0, 0, 1); dishPlateGroup.position.set(0, 0, 0); dishPlateGroup.quaternion.set(0, 0, 0, 1);
-  savedCookState = particles.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, stuck: p.stuck, eaten: p.eaten }));
-  const st = analyzeFood(), spread = 0.78 + (st.parapara / 100) * 0.35, edible = particles.filter(p => p.type !== 'oil');
-  edible.forEach((p, idx) => {
-    const t = idx / Math.max(1, edible.length), maxR = 2.55 * spread;
-    const rad = Math.sqrt(t) * maxR * (0.85 + Math.random() * 0.25), ang = idx * 2.39996 + (Math.random() - 0.5) * 0.4;
-    const domeH = Math.max(0, 1 - (rad / maxR) ** 2) * (1.85 - (st.parapara / 100) * 0.35);
-    p.plx = Math.cos(ang) * rad; p.plz = Math.sin(ang) * rad; p.ply = 0.22 + domeH * (0.35 + Math.random() * 0.65);
-    p.x = p.plx; p.y = p.ply; p.z = p.plz; p.eaten = false; p.stuck = false;
+  savedCookState = particles.map(q => ({ x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, stuck: q.stuck, eaten: q.eaten }));
+  const st = analyzeFood(), spread = 0.78 + (st.parapara / 100) * 0.35, edible = particles.filter(q => q.type !== 'oil');
+  edible.forEach((q, idx) => {
+    const t = idx / Math.max(1, edible.length), maxR = 2.55 * spread, rad = Math.sqrt(t) * maxR * (0.85 + Math.random() * 0.25), ang = idx * 2.39996 + (Math.random() - 0.5) * 0.4, domeH = Math.max(0, 1 - (rad / maxR) ** 2) * (1.85 - (st.parapara / 100) * 0.35);
+    q.plx = Math.cos(ang) * rad; q.plz = Math.sin(ang) * rad; q.ply = 0.22 + domeH * (0.35 + Math.random() * 0.65); q.x = q.plx; q.y = q.ply; q.z = q.plz; q.eaten = false; q.stuck = false;
   });
-  kitchenGroup.visible = false; panGroup.visible = false; toolGroup.visible = false; propsGroup.visible = false; dishTableGroup.visible = true;
+  kitchenGroup.visible = false; panGroup.visible = false; toolGroup.visible = false; propsGroup.visible = false; dishTableGroup.visible = true; roomGroup.visible = true;
   rebuildDishMesh(); document.getElementById('cookActions').style.display = 'none'; document.getElementById('platePanel').classList.add('show'); resetCamera();
-
-  const hasNegi = particles.some(p => p.type === 'negi'), hasMeat = particles.some(p => p.type === 'chashu' || p.type === 'shrimp');
+  const hasNegi = particles.some(q => q.type === 'negi'), hasMeat = particles.some(q => q.type === 'chashu' || q.type === 'shrimp');
   let score = st.unbond * 0.22 + st.parapara * 0.26 + st.egg * 0.16 + st.cook * 0.14 + st.tasteScore * 0.20 + (hasNegi ? 4 : 0) + (hasMeat ? 4 : 0) - st.burn * 0.65 - Math.min(10, spilledCount * 0.3);
-  score = Math.max(5, Math.min(100, Math.round(score)));
-  document.getElementById('finalScore').textContent = score + '点';
+  score = Math.max(5, Math.min(100, Math.round(score))); document.getElementById('finalScore').textContent = score + '点';
   let rank = '修行中見習い', comment = 'まずはご飯の塊を叩きほぐし、水分を飛ばしてパラパラを目指しましょう。';
   if (score >= 90) { rank = '👑 伝説の特級厨師'; comment = '完璧な工程！ダマ一切なし、一粒ずつ黄金に輝き、香味油とメイラード反応が極まった絶品チャーハンです！'; }
   else if (score >= 75) { rank = '🏮 行列のできる町中華'; comment = '塊も見事にほぐれ、卵の香りと香ばしさが抜群！レンゲが止まらない名店の味です。'; }
   else if (st.unbond < 65) { rank = '🍙 ダマ残りチャーハン'; comment = 'まだご飯の塊（ダマ）が残っています！お玉を押し当てて叩きほぐすか、料理酒を垂らして煽ってみましょう。'; }
   else if (st.burn > 25) { rank = '🔥 焦げ付き注意報'; comment = '油膜が足りずに鍋肌に焦げ付いてしまいました！最初に「油返し」をすると劇的に変わります。'; }
   else if (score >= 55) { rank = '🍳 家庭の美味しいチャーハン'; comment = 'よくほぐれています！香味油と鍋肌醤油を取り入れると一気にプロの味になります！'; }
-  document.getElementById('finalRank').textContent = rank; document.getElementById('chefComment').textContent = comment; updateHUD();
+  document.getElementById('finalRank').textContent = rank; document.getElementById('chefComment').textContent = comment;
+  vrLastScoreData = { score, rank, comment }; refreshVRMenuTexts(); updateHUD(); showVRToast(`🍽️ 盛り付け完了！ ${score}点`, '#2b8a3e');
 }
-
 function backToCooking() {
-  isPlateMode = false;
-  particles.forEach((p, idx) => { if (savedCookState[idx]) { Object.assign(p, savedCookState[idx]); p.eaten = false; } });
+  isPlateMode = false; for (const s of ['left', 'right']) if (vrPropHeld[s] === 'dish') vrPropHeld[s] = null;
+  particles.forEach((q, idx) => { if (savedCookState[idx]) { Object.assign(q, savedCookState[idx]); q.eaten = false; } });
   kitchenGroup.visible = true; panGroup.visible = true; propsGroup.visible = true; dishTableGroup.visible = false;
-  document.getElementById('cookActions').style.display = 'flex'; document.getElementById('platePanel').classList.remove('show'); resetCamera(); updateHUD();
+  document.getElementById('cookActions').style.display = 'flex'; document.getElementById('platePanel').classList.remove('show');
+  refreshVRMenuTexts(); resetCamera(); updateHUD();
 }
 function selectDish(key, btn) {
-  currentDishKey = key; btn.parentElement.querySelectorAll('button').forEach(b => { if (!b.textContent.includes('スープ')) b.classList.remove('active'); });
-  btn.classList.add('active'); rebuildDishMesh();
+  currentDishKey = key; const btns = document.querySelectorAll('#platePanel .grid-2 button');
+  if (btns.length) { btns.forEach(b => { if (!b.textContent.includes('スープ')) b.classList.remove('active'); }); const tb = btn || Array.from(btns).find(b => (b.getAttribute('onclick') || '').includes(`'${key}'`)); if (tb) tb.classList.add('active'); }
+  rebuildDishMesh(); if (isPlateMode) refreshVRMenuTexts();
 }
-function toggleSoup(btn) { withSoup = !withSoup; btn.classList.toggle('active', withSoup); rebuildDishMesh(); }
+function toggleSoup(btn) {
+  withSoup = !withSoup; const tb = btn || Array.from(document.querySelectorAll('#platePanel .grid-2 button')).find(b => b.textContent.includes('スープ'));
+  if (tb) tb.classList.toggle('active', withSoup); rebuildDishMesh(); if (isPlateMode) refreshVRMenuTexts();
+}
 
 let lastTime = performance.now(), hudAcc = 0, fpsFrames = 0, fpsAcc = 0;
 renderer.setAnimationLoop(now => {
-  const dt = Math.min(0.032, (now - lastTime) / 1000); lastTime = now;
-  fpsFrames++; fpsAcc += dt;
+  const dt = Math.min(0.032, (now - lastTime) / 1000); lastTime = now; fpsFrames++; fpsAcc += dt;
   if (fpsAcc >= 0.5) {
     const fps = Math.round(fpsFrames / fpsAcc), fpsEl = document.getElementById('hudFps');
-    fpsEl.textContent = fps + ' FPS'; fpsEl.style.color = fps >= 50 ? '#51cf66' : (fps >= 30 ? '#fcc419' : '#ff6b6b');
-    fpsFrames = 0; fpsAcc = 0;
+    fpsEl.textContent = fps + ' FPS'; fpsEl.style.color = fps >= 50 ? '#51cf66' : (fps >= 30 ? '#fcc419' : '#ff6b6b'); fpsFrames = 0; fpsAcc = 0;
   }
+  if (vrToastTimer > 0) { vrToastTimer -= dt; if (vrToastTimer <= 0) vrToastMesh.visible = false; else if (vrToastTimer < 0.4) vrToastMat.opacity = (vrToastTimer / 0.4) * 0.96; }
   updateXRInputs(dt);
   updateAvatar();
   if (!isPlateMode) {
