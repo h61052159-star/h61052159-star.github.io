@@ -57,7 +57,6 @@
   .score-box { text-align: center; background: #12100e; padding: 8px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px; }
   .score-num { font-size: 1.9rem; font-weight: bold; color: #ffb03b; line-height: 1.1; }
 
-  /* カスタム配置モーダル */
   #layoutModal {
     display: none; position: fixed; inset: 0; background: rgba(10,8,7,0.86); z-index: 50;
     align-items: center; justify-content: center; padding: 16px;
@@ -101,7 +100,7 @@
 </div>
 
 <header>
-  <h1>🍳 町中華VR厨房 <span class="badge">リアル物理</span> <span class="badge vr">1人称VR</span></h1>
+  <h1>🍳 町中華VR厨房 <span class="badge">リアル流体物理</span> <span class="badge vr">1人称VR</span></h1>
   <div class="header-controls">
     <select id="qualitySelect" onchange="setQuality(this.value)">
       <option value="low">🟢 軽量(900粒)</option>
@@ -166,8 +165,8 @@
         <button onclick="addRiceCluster('warm')">🍚 炊きたて(塊)</button>
         <button onclick="addRiceCluster('cold')">❄️ 冷やご飯(硬塊)</button>
         <button onclick="addRiceCluster('tkg')">🥣 事前TKGご飯</button>
-        <button onclick="addEggRaw()">🥚 卵直割り(白+黄)</button>
-        <button onclick="addEggBeaten()">🥣 溶き卵</button>
+        <button onclick="triggerAutoPour('egg_raw')">🥚 卵直割り(白+黄)</button>
+        <button onclick="triggerAutoPour('egg_beaten')">🥣 溶き卵(注ぐ)</button>
         <button onclick="addNegiPreset()">🥬 中空刻みネギ</button>
       </div>
     </div>
@@ -185,15 +184,15 @@
     </div>
 
     <div class="section" data-tab="seasoning">
-      <div class="section-title">🫗 油ならし・調味料</div>
+      <div class="section-title">🫗 油ならし・液体調味料</div>
       <div class="grid-2">
-        <button onclick="addOilPreset('salad', true)">🫗 油返し(油膜UP)</button>
-        <button onclick="addOilPreset('lard', false)">🧈 ラード</button>
-        <button onclick="addOilPreset('sesame', false)">🌰 ごま油</button>
-        <button onclick="addSeasoning('sake')">🍶 鍋肌料理酒</button>
-        <button onclick="addSeasoning('salt')">🧂 塩・胡椒</button>
-        <button onclick="addSeasoning('soy')">🥢 鍋肌醤油</button>
-        <button onclick="addSeasoning('umami')">✨ うま味調味料</button>
+        <button onclick="triggerAutoPour('oil_salad')">🫗 油返し(液塊)</button>
+        <button onclick="triggerAutoPour('oil_lard')">🧈 ラード(溶ける)</button>
+        <button onclick="triggerAutoPour('oil_sesame')">🌰 ごま油(注ぐ)</button>
+        <button onclick="triggerAutoPour('sake')">🍶 鍋肌料理酒</button>
+        <button onclick="triggerAutoPour('salt')">🧂 塩・胡椒</button>
+        <button onclick="triggerAutoPour('soy')">🥢 鍋肌醤油</button>
+        <button onclick="triggerAutoPour('umami')">✨ うま味調味料</button>
       </div>
     </div>
   </aside>
@@ -276,18 +275,16 @@
     </div>
 
     <div class="section" data-tab="stats">
-      <div class="section-title">🥽 VR操作（直接掴む / にぎる）</div>
+      <div class="section-title">🥽 VR操作（直接掴む / 傾け注ぎ）</div>
       <div class="help-text">
-        ・<strong>直接掴むモード</strong>：鍋の柄（左右耳含む）、右トレイのお玉等、調理台の食材・調味料に<strong>手を近づけて</strong>（光ったら）<strong>グリップ</strong>または<strong>指を握る</strong>（小瓶はピンチも可）と掴めます！<br>
-        ・<strong>投入</strong>：容器を鍋の上で<strong>傾ける（or トリガー）</strong>と中身が鍋へ落ちます！<br>
-        ・<strong>にぎるモード</strong>：左握りで鍋／右手に常時お玉（トリガーで押し当て）。<br>
-        ・<strong>スティック/ボタン</strong>：左＝立ち位置前後左右／右上下＝火力／右左右＝台高さ／A＝盛付切替／B＝目の前再配置
+        ・<strong>直接掴むモード</strong>：鍋の柄、お玉、調理台の瓶やボウルに<strong>手を近づけて</strong>（光ったら）<strong>グリップ/握る</strong>で掴めます！<br>
+        ・<strong>傾けて液を注ぐ</strong>：油ポット・醤油さし・酒瓶・溶き卵ボウルを掴んで<strong>注ぎ口を下に向ける</strong>と、液体がスジになって流れ出ます！<br>
+        ・<strong>スティック/ボタン</strong>：左＝移動／右上下＝火力／右左右＝台高さ／A＝盛付切替／B＝目の前再配置
       </div>
     </div>
   </aside>
 </div>
 
-<!-- 調理台カスタム配置モーダル -->
 <div id="layoutModal">
   <div class="modal-box">
     <div class="section-title" style="font-size:0.9rem; color:#fff;">
@@ -314,7 +311,7 @@ if (typeof THREE === 'undefined') {
 // ==========================================
 // 0. 操作設定・品質プリセット・カスタム配置
 // ==========================================
-let grabMode = 'direct'; // 'direct' | 'classic'
+let grabMode = 'direct';
 let panCollisionEnabled = true;
 
 function setGrabMode(mode) {
@@ -340,28 +337,27 @@ function togglePanCollision() {
 
 const PROP_CATALOG = {
   none:       { label: '（空き）',         type: 'none' },
-  rice_warm:  { label: '🍚 炊きたてご飯',  type: 'bowl',   color: 0xf4f1ea, fillCol: 0xfbf9f2, cd: 1.0,  action: p => addRiceCluster('warm', p) },
-  rice_cold:  { label: '❄️ 冷やご飯',      type: 'bowl',   color: 0xd0ebff, fillCol: 0xeef4fa, cd: 1.0,  action: p => addRiceCluster('cold', p) },
-  rice_tkg:   { label: '🥣 TKGご飯',       type: 'bowl',   color: 0xffe8a3, fillCol: 0xffd43b, cd: 1.0,  action: p => addRiceCluster('tkg', p) },
-  egg_raw:    { label: '🥚 生卵ケース',    type: 'tray',   color: 0xc9b38c, fillCol: 0xf59f00, cd: 0.95, action: p => addEggRaw(p) },
-  egg_beaten: { label: '🥣 溶き卵',        type: 'bowl',   color: 0xfff3bf, fillCol: 0xfab005, cd: 0.95, action: p => addEggBeaten(p) },
-  negi:       { label: '🥬 刻みネギ',      type: 'tray',   color: 0xadb5bd, fillCol: 0x40c057, cd: 0.9,  action: p => addNegiPreset(p) },
-  chashu:     { label: '🍖 焼豚バット',    type: 'tray',   color: 0xadb5bd, fillCol: 0xa6522e, cd: 0.9,  action: p => addChashuPreset(p) },
-  shrimp:     { label: '🍤 エビバット',    type: 'tray',   color: 0xadb5bd, fillCol: 0xff8787, cd: 0.9,  action: p => addShrimpPreset(p) },
-  lettuce:    { label: '🥗 レタスバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0x8ce99a, cd: 0.9,  action: p => addVegPreset('lettuce', p) },
-  kimchi:     { label: '🌶️ キムチバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0xe03131, cd: 0.9,  action: p => addVegPreset('kimchi', p) },
-  corn:       { label: '🌽 コーンバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0xffd43b, cd: 0.9,  action: p => addVegPreset('corn', p) },
-  garlic:     { label: '🧄 ニンニク',      type: 'tray',   color: 0xadb5bd, fillCol: 0xe9d8a6, cd: 0.9,  action: p => addVegPreset('garlic', p) },
-  oil_salad:  { label: '🫗 油ポット(返し)',type: 'pot',    color: 0xb8c0c8, fillCol: 0xffe066, cd: 0.95, action: p => addOilPreset('salad', true, p) },
-  oil_lard:   { label: '🧈 ラード缶',      type: 'can',    color: 0xe9ecef, fillCol: 0xfff3bf, cd: 0.95, action: p => addOilPreset('lard', false, p) },
-  oil_sesame: { label: '🌰 ごま油瓶',      type: 'bottle', color: 0x9c5a14, fillCol: 0xd97706, cd: 0.85, action: p => addOilPreset('sesame', false, p) },
-  soy:        { label: '🥢 醤油さし',      type: 'bottle', color: 0x3b1e08, fillCol: 0x2b1505, cd: 0.85, action: p => addSeasoning('soy', p) },
-  sake:       { label: '🍶 料理酒瓶',      type: 'bottle', color: 0xa5d8ff, fillCol: 0xd0ebff, cd: 0.85, action: p => addSeasoning('sake', p) },
-  salt:       { label: '🧂 塩・胡椒ミル',  type: 'shaker', color: 0xf8f9fa, fillCol: 0xffffff, cd: 0.85, action: p => addSeasoning('salt', p) },
-  umami:      { label: '✨ うま味瓶',      type: 'shaker', color: 0xe03131, fillCol: 0xfff3bf, cd: 0.85, action: p => addSeasoning('umami', p) }
+  rice_warm:  { label: '🍚 炊きたてご飯',  type: 'bowl',   color: 0xf4f1ea, fillCol: 0xfbf9f2, pourKind: 'rice_warm',  pourStyle: 'solid' },
+  rice_cold:  { label: '❄️ 冷やご飯',      type: 'bowl',   color: 0xd0ebff, fillCol: 0xeef4fa, pourKind: 'rice_cold',  pourStyle: 'solid' },
+  rice_tkg:   { label: '🥣 TKGご飯',       type: 'bowl',   color: 0xffe8a3, fillCol: 0xffd43b, pourKind: 'rice_tkg',   pourStyle: 'solid' },
+  egg_raw:    { label: '🥚 生卵ケース',    type: 'tray',   color: 0xc9b38c, fillCol: 0xf59f00, pourKind: 'egg_raw',    pourStyle: 'egg_raw' },
+  egg_beaten: { label: '🥣 溶き卵',        type: 'bowl',   color: 0xfff3bf, fillCol: 0xfab005, pourKind: 'egg_beaten', pourStyle: 'stream' },
+  negi:       { label: '🥬 刻みネギ',      type: 'tray',   color: 0xadb5bd, fillCol: 0x40c057, pourKind: 'negi',       pourStyle: 'solid' },
+  chashu:     { label: '🍖 焼豚バット',    type: 'tray',   color: 0xadb5bd, fillCol: 0xa6522e, pourKind: 'chashu',     pourStyle: 'solid' },
+  shrimp:     { label: '🍤 エビバット',    type: 'tray',   color: 0xadb5bd, fillCol: 0xff8787, pourKind: 'shrimp',     pourStyle: 'solid' },
+  lettuce:    { label: '🥗 レタスバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0x8ce99a, pourKind: 'lettuce',    pourStyle: 'solid' },
+  kimchi:     { label: '🌶️ キムチバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0xe03131, pourKind: 'kimchi',     pourStyle: 'solid' },
+  corn:       { label: '🌽 コーンバット',  type: 'tray',   color: 0xadb5bd, fillCol: 0xffd43b, pourKind: 'corn',       pourStyle: 'solid' },
+  garlic:     { label: '🧄 ニンニク',      type: 'tray',   color: 0xadb5bd, fillCol: 0xe9d8a6, pourKind: 'garlic',     pourStyle: 'solid' },
+  oil_salad:  { label: '🫗 油ポット(返し)',type: 'pot',    color: 0xb8c0c8, fillCol: 0xffe066, pourKind: 'oil_salad',  pourStyle: 'stream' },
+  oil_lard:   { label: '🧈 ラード缶',      type: 'can',    color: 0xe9ecef, fillCol: 0xfbf8ee, pourKind: 'oil_lard',   pourStyle: 'solid' },
+  oil_sesame: { label: '🌰 ごま油瓶',      type: 'bottle', color: 0x9c5a14, fillCol: 0xd97706, pourKind: 'oil_sesame', pourStyle: 'stream' },
+  soy:        { label: '🥢 醤油さし',      type: 'bottle', color: 0x3b1e08, fillCol: 0x2b1505, pourKind: 'soy',        pourStyle: 'stream' },
+  sake:       { label: '🍶 料理酒瓶',      type: 'bottle', color: 0xa5d8ff, fillCol: 0xd0ebff, pourKind: 'sake',       pourStyle: 'stream' },
+  salt:       { label: '🧂 塩・胡椒ミル',  type: 'shaker', color: 0xf8f9fa, fillCol: 0xffffff, pourKind: 'salt',       pourStyle: 'spice' },
+  umami:      { label: '✨ うま味瓶',      type: 'shaker', color: 0xe03131, fillCol: 0xfff3bf, pourKind: 'umami',      pourStyle: 'spice' }
 };
 
-// 調理台上の10個のスロット定義 (台天板 y=-1.90 に接地、右お玉トレイ x=6.7 と干渉しない配置)
 const COUNTER_SLOTS = [
   { name: '左手前①', x: -7.8,  y: -1.89, z: 3.4 }, { name: '左手前②', x: -10.5, y: -1.89, z: 3.4 },
   { name: '左中③',   x: -7.8,  y: -1.89, z: 0.3 }, { name: '左奥④',   x: -10.4, y: -1.89, z: -2.6 },
@@ -371,9 +367,9 @@ const COUNTER_SLOTS = [
 ];
 
 const LAYOUT_PRESETS = {
-  rightHand:  ['rice_warm', 'egg_raw', 'chashu', 'negi', 'shrimp', 'lettuce', 'oil_salad', 'oil_lard', 'soy', 'salt'],
-  leftHand:   ['soy', 'salt', 'oil_salad', 'oil_lard', 'shrimp', 'lettuce', 'chashu', 'negi', 'rice_warm', 'egg_raw'],
-  frontFocus: ['rice_warm', 'salt', 'egg_raw', 'sake', 'chashu', 'shrimp', 'negi', 'oil_lard', 'oil_salad', 'soy']
+  rightHand:  ['rice_warm', 'egg_beaten', 'chashu', 'negi', 'shrimp', 'sake', 'oil_salad', 'oil_lard', 'soy', 'salt'],
+  leftHand:   ['soy', 'salt', 'oil_salad', 'oil_lard', 'shrimp', 'sake', 'chashu', 'negi', 'rice_warm', 'egg_beaten'],
+  frontFocus: ['rice_warm', 'salt', 'egg_beaten', 'sake', 'chashu', 'shrimp', 'negi', 'oil_lard', 'oil_salad', 'soy']
 };
 
 let currentSlotAssignment = [...LAYOUT_PRESETS.rightHand];
@@ -411,7 +407,8 @@ function setQuality(key) {
     else if (p.type === 'chashu') { p.gScale = 0.55 + sc * 0.45; p.r = 0.21 * p.gScale; }
     else if (p.type === 'shrimp') { p.gScale = 0.68 + sc * 0.32; p.r = 0.25 * p.gScale; }
     else if (p.type === 'veg') { p.gScale = 0.5 + sc * 0.5; p.r = (p.subType === 'lettuce' ? 0.22 : 0.15) * p.gScale; }
-    else if (p.type === 'oil') { p.gScale = 0.45 + sc * 0.55; p.r = 0.11 * p.gScale; }
+    else if (p.type === 'oil') { p.gScale = 0.48 + sc * 0.52; p.r = 0.125 * p.gScale; }
+    else if (p.type === 'liquid') { p.gScale = 0.45 + sc * 0.55; p.r = 0.105 * p.gScale; }
   }
   updateQualityLabel();
 }
@@ -422,7 +419,7 @@ function updateQualityLabel() {
 updateQualityLabel();
 
 // ==========================================
-// 1. UI & 音響
+// 1. UI & 高精細音響エンジン
 // ==========================================
 let touchMode = 'stir';
 function switchMobileTab(tabName, btn) {
@@ -440,55 +437,173 @@ function toggleTouchMode() {
   btn.classList.toggle('active', touchMode === 'stir');
 }
 
+const PAN_MODAL_FREQS = {
+  beijing: { freqs: [435, 795, 1265, 2040], baseDecay: 0.24, metalBoost: 1.0 },
+  canton:  { freqs: [355, 650, 1045, 1690], baseDecay: 0.28, metalBoost: 1.0 },
+  teflon:  { freqs: [490, 880, 1410],       baseDecay: 0.08, metalBoost: 0.45 },
+  skillet: { freqs: [280, 535, 955, 1520],  baseDecay: 0.16, metalBoost: 0.75 }
+};
+
 const Sound = {
-  ctx: null, enabled: false, sizzleGain: null, sizzleFilter: null, burnerGain: null, lastClang: 0,
+  ctx: null, enabled: false, noiseBuf: null,
+  sizzleGain: null, sizzleFilter: null, burnerGain: null, jetGain: null,
+  pourGain: null, pourFilter: null,
+  lastClang: 0, lastScrape: 0, lastSplash: 0, lastStoveHit: 0, lastCrackle: 0,
+
   init() {
     if (this.ctx) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC();
       const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate), ch = buf.getChannelData(0);
       for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      this.noiseBuf = buf;
+
       const sSrc = this.ctx.createBufferSource(); sSrc.buffer = buf; sSrc.loop = true;
-      this.sizzleFilter = this.ctx.createBiquadFilter(); this.sizzleFilter.type = 'bandpass'; this.sizzleFilter.frequency.value = 3600; this.sizzleFilter.Q.value = 1.1;
+      this.sizzleFilter = this.ctx.createBiquadFilter(); this.sizzleFilter.type = 'bandpass'; this.sizzleFilter.frequency.value = 3800; this.sizzleFilter.Q.value = 0.9;
       this.sizzleGain = this.ctx.createGain(); this.sizzleGain.gain.value = 0;
       sSrc.connect(this.sizzleFilter); this.sizzleFilter.connect(this.sizzleGain); this.sizzleGain.connect(this.ctx.destination); sSrc.start();
+
       const bSrc = this.ctx.createBufferSource(); bSrc.buffer = buf; bSrc.loop = true;
-      const bFilt = this.ctx.createBiquadFilter(); bFilt.type = 'lowpass'; bFilt.frequency.value = 240;
+      const bFilt = this.ctx.createBiquadFilter(); bFilt.type = 'lowpass'; bFilt.frequency.value = 230;
       this.burnerGain = this.ctx.createGain(); this.burnerGain.gain.value = 0;
       bSrc.connect(bFilt); bFilt.connect(this.burnerGain); this.burnerGain.connect(this.ctx.destination); bSrc.start();
+
+      const jSrc = this.ctx.createBufferSource(); jSrc.buffer = buf; jSrc.loop = true;
+      const jFilt = this.ctx.createBiquadFilter(); jFilt.type = 'bandpass'; jFilt.frequency.value = 820; jFilt.Q.value = 1.6;
+      this.jetGain = this.ctx.createGain(); this.jetGain.gain.value = 0;
+      jSrc.connect(jFilt); jFilt.connect(this.jetGain); this.jetGain.connect(this.ctx.destination); jSrc.start();
+
+      const pSrc = this.ctx.createBufferSource(); pSrc.buffer = buf; pSrc.loop = true;
+      this.pourFilter = this.ctx.createBiquadFilter(); this.pourFilter.type = 'bandpass'; this.pourFilter.frequency.value = 950; this.pourFilter.Q.value = 2.4;
+      const lfo = this.ctx.createOscillator(); lfo.frequency.value = 14;
+      const lfoG = this.ctx.createGain(); lfoG.gain.value = 380;
+      lfo.connect(lfoG); lfoG.connect(this.pourFilter.frequency); lfo.start();
+      this.pourGain = this.ctx.createGain(); this.pourGain.gain.value = 0;
+      pSrc.connect(this.pourFilter); this.pourFilter.connect(this.pourGain); this.pourGain.connect(this.ctx.destination); pSrc.start();
     } catch(e) {}
   },
-  update(heatNorm, sizzle) {
+
+  update(heatNorm, sizzle, pourLevel = 0) {
     if (!this.enabled || !this.ctx) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();
     const t = this.ctx.currentTime;
-    this.burnerGain.gain.setTargetAtTime(heatNorm * 0.14, t, 0.08);
-    this.sizzleGain.gain.setTargetAtTime(Math.min(0.28, sizzle * 0.24), t, 0.05);
-    this.sizzleFilter.frequency.setTargetAtTime(2800 + sizzle * 2500, t, 0.1);
+    this.burnerGain.gain.setTargetAtTime(heatNorm * 0.16, t, 0.08);
+    this.jetGain.gain.setTargetAtTime(Math.pow(heatNorm, 1.5) * 0.045, t, 0.08);
+    this.sizzleGain.gain.setTargetAtTime(Math.min(0.28, sizzle * 0.25), t, 0.05);
+    this.sizzleFilter.frequency.setTargetAtTime(3000 + sizzle * 2600, t, 0.1);
+    this.pourGain.gain.setTargetAtTime(pourLevel * 0.085, t, 0.04);
+    if (sizzle > 0.2 && Math.random() < sizzle * 0.35) this.crackle(sizzle);
   },
-  clang(str = 0.5) {
+
+  crackle(intensity) {
+    if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+    const now = performance.now(); if (now - this.lastCrackle < 45) return; this.lastCrackle = now;
+    const t = this.ctx.currentTime, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4200 + Math.random() * 2800;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(Math.min(0.11, intensity * 0.08) * (0.5 + Math.random() * 0.5), t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+    src.connect(hp); hp.connect(g); g.connect(this.ctx.destination);
+    src.start(t, Math.random() * 1.5, 0.025);
+  },
+
+  clang(str = 0.5, panKey = 'beijing', fillRatio = 0.2) {
     if (!this.enabled || !this.ctx) return;
-    const now = performance.now(); if (now - this.lastClang < 95) return; this.lastClang = now;
-    const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(880 + Math.random() * 240, t); osc.frequency.exponentialRampToValueAtTime(420, t + 0.09);
-    g.gain.setValueAtTime(Math.min(0.15, str * 0.12), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.11);
+    const now = performance.now(); if (now - this.lastClang < 75) return; this.lastClang = now;
+    const t = this.ctx.currentTime;
+    const spec = PAN_MODAL_FREQS[panKey] || PAN_MODAL_FREQS.beijing;
+    const damp = 1.0 - Math.min(0.65, fillRatio * 0.65);
+    const vol = Math.min(0.24, Math.max(0.03, str * 0.16));
+
+    if (this.noiseBuf) {
+      const nSrc = this.ctx.createBufferSource(); nSrc.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2800 * spec.metalBoost; bp.Q.value = 1.4;
+      const ng = this.ctx.createGain(); ng.gain.setValueAtTime(vol * 0.85, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+      nSrc.connect(bp); bp.connect(ng); ng.connect(this.ctx.destination); nSrc.start(t, Math.random(), 0.03);
+    }
+    spec.freqs.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f * (0.985 + Math.random() * 0.03), t);
+      const decay = spec.baseDecay * damp / (1 + idx * 0.45);
+      const modeAmp = (vol * 0.55) / (1 + idx * 0.7);
+      g.gain.setValueAtTime(modeAmp, t); g.gain.exponentialRampToValueAtTime(0.0008, t + decay);
+      osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + decay + 0.01);
+    });
   },
+
+  stoveHit(str = 0.5) {
+    if (!this.enabled || !this.ctx) return;
+    const now = performance.now(); if (now - this.lastStoveHit < 140) return; this.lastStoveHit = now;
+    const t = this.ctx.currentTime, vol = Math.min(0.26, str * 0.18);
+    [138, 252, 515].forEach((f, idx) => {
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle'; osc.frequency.setValueAtTime(f * (0.97 + Math.random() * 0.06), t);
+      const dec = 0.14 / (1 + idx * 0.4);
+      g.gain.setValueAtTime(vol / (1 + idx * 0.8), t); g.gain.exponentialRampToValueAtTime(0.001, t + dec);
+      osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + dec + 0.01);
+    });
+  },
+
+  scrape(speed = 1.0) {
+    if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+    const now = performance.now(); if (now - this.lastScrape < 65) return; this.lastScrape = now;
+    const t = this.ctx.currentTime, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1850 + Math.min(1800, speed * 140); bp.Q.value = 2.2;
+    const g = this.ctx.createGain(), vol = Math.min(0.11, speed * 0.012);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    src.connect(bp); bp.connect(g); g.connect(this.ctx.destination); src.start(t, Math.random() * 1.4, 0.06);
+  },
+
+  splashSizzle(str = 0.8) {
+    if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+    const now = performance.now(); if (now - this.lastSplash < 120) return; this.lastSplash = now;
+    const t = this.ctx.currentTime, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(4800, t); bp.frequency.exponentialRampToValueAtTime(2400, t + 0.45); bp.Q.value = 0.8;
+    const g = this.ctx.createGain(), vol = Math.min(0.24, str * 0.19);
+    g.gain.setValueAtTime(0.01, t); g.gain.linearRampToValueAtTime(vol, t + 0.025); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+    src.connect(bp); bp.connect(g); g.connect(this.ctx.destination); src.start(t, Math.random() * 0.8, 0.58);
+  },
+
+  eggCrack() {
+    if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+    const t = this.ctx.currentTime;
+    [0, 0.055].forEach((off, idx) => {
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = idx === 0 ? 3200 : 1900; bp.Q.value = 2.0;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.16, t + off); g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.028);
+      src.connect(bp); bp.connect(g); g.connect(this.ctx.destination); src.start(t + off, Math.random(), 0.035);
+    });
+  },
+
+  eatBite() {
+    if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+    const t = this.ctx.currentTime, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(750, t + 0.08);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    src.connect(bp); bp.connect(g); g.connect(this.ctx.destination); src.start(t, Math.random(), 0.1);
+  },
+
   toss() {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime, buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.16, this.ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    const src = this.ctx.createBufferSource(); src.buffer = buf;
-    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(850, t); f.frequency.exponentialRampToValueAtTime(2100, t + 0.14);
-    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.16);
-    src.connect(f); f.connect(g); g.connect(this.ctx.destination); src.start(t);
+    if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+    const t = this.ctx.currentTime, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(650, t); f.frequency.exponentialRampToValueAtTime(2200, t + 0.14);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.008, t + 0.17);
+    src.connect(f); f.connect(g); g.connect(this.ctx.destination); src.start(t, Math.random(), 0.18);
   }
 };
 function toggleAudio() {
   Sound.init(); Sound.enabled = !Sound.enabled;
   const btn = document.getElementById('btnAudio');
   if (Sound.enabled) { if (Sound.ctx && Sound.ctx.state === 'suspended') Sound.ctx.resume(); btn.textContent = '🔊 音ON'; btn.classList.add('active'); }
-  else { if (Sound.burnerGain) Sound.burnerGain.gain.value = 0; if (Sound.sizzleGain) Sound.sizzleGain.gain.value = 0; btn.textContent = '🔇 音'; btn.classList.remove('active'); }
+  else {
+    if (Sound.burnerGain) Sound.burnerGain.gain.value = 0;
+    if (Sound.jetGain) Sound.jetGain.gain.value = 0;
+    if (Sound.sizzleGain) Sound.sizzleGain.gain.value = 0;
+    if (Sound.pourGain) Sound.pourGain.gain.value = 0;
+    btn.textContent = '🔇 音'; btn.classList.remove('active');
+  }
 }
 
 // ==========================================
@@ -665,7 +780,6 @@ scene.environment = TexGen.createKitchenEnvMap(renderer);
 const VR_SCALE = 0.036;
 const worldRoot = new THREE.Group(); scene.add(worldRoot);
 
-// 本格厨房タイル床（VRの床と一致）
 const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ map: TexGen.createFloorTileTex(), roughness: 0.78 }));
 floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.y = 0.0; floorMesh.receiveShadow = true; floorMesh.visible = false;
 scene.add(floorMesh);
@@ -696,7 +810,7 @@ mainLight.target = worldRoot; worldRoot.add(mainLight);
 const fireLight = new THREE.PointLight(0xff6b1a, 1.8, 16); fireLight.position.set(0, -0.9, 0); worldRoot.add(fireLight);
 
 // ==========================================
-// 4. 作り込まれた町中華の厨房空間 (四方壁・天井・冷蔵コールドテーブル・シンク・排水溝)
+// 4. 厨房空間 & 炎・強火フランベ
 // ==========================================
 const roomGroup = new THREE.Group(); worldRoot.add(roomGroup);
 const kitchenGroup = new THREE.Group(); worldRoot.add(kitchenGroup);
@@ -706,7 +820,6 @@ const castIronMat = new THREE.MeshStandardMaterial({ color: 0x222427, metalness:
 const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a84f, metalness: 0.88, roughness: 0.25 });
 const tileWallMat = new THREE.MeshStandardMaterial({ map: TexGen.createTileWallTex(), roughness: 0.55 });
 
-// コンロ天板・操作盤・五徳・バーナー
 const stoveTop = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.8, 12.6), stoveTopMat);
 stoveTop.position.set(0, -2.3, 0); stoveTop.receiveShadow = true; kitchenGroup.add(stoveTop);
 const rangeApron = new THREE.Mesh(new THREE.BoxGeometry(12.2, 4.2, 12.0), stainlessMat); rangeApron.position.set(0, -4.8, 0); kitchenGroup.add(rangeApron);
@@ -732,7 +845,6 @@ const sinkRim = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.0, 4.8), stainlessMa
 const stockPot = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.9, 3.2, 24), stainlessMat); stockPot.position.set(-14.2, -0.4, 2.5); kitchenGroup.add(stockPot);
 const stockPotLid = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.15, 24), stainlessMat); stockPotLid.position.set(-14.2, 1.25, 2.5); kitchenGroup.add(stockPotLid);
 
-// 五徳・汁受け・バーナー・コック・給水蛇口
 kitchenGroup.add(new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(1.1, -1.85), new THREE.Vector2(2.6, -1.82), new THREE.Vector2(3.6, -1.25), new THREE.Vector2(4.0, -1.25), new THREE.Vector2(4.0, -1.9)], 36), stainlessMat));
 kitchenGroup.add(new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(2.9, -1.25), new THREE.Vector2(3.15, -0.45), new THREE.Vector2(3.25, -0.45), new THREE.Vector2(3.35, -1.25)], 36), castIronMat));
 
@@ -765,17 +877,28 @@ const grate = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.008, 0.09), stainlessM
   tag.position.set(-11.5 + idx * 2.0, 11.2, -9.0); roomGroup.add(tag);
 });
 
-// 頭上の大型換気フード（排気ダクト付き）
 const hood = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 9.5, 4.0, 4), stainlessMat); hood.rotation.y = Math.PI / 4; hood.position.set(0, 15.2, -2.5); kitchenGroup.add(hood);
 const duct = new THREE.Mesh(new THREE.BoxGeometry(5.0, 6.0, 5.0), stainlessMat); duct.position.set(0, 18.5, -2.5); kitchenGroup.add(duct);
 
-// ガス炎
 const flameGroup = new THREE.Group(); flameGroup.position.set(0, -1.35, 0); kitchenGroup.add(flameGroup);
 const flameMeshes = [], flameMatBlue = new THREE.MeshBasicMaterial({ color: 0x339af0, transparent: true, opacity: 0.84 }), flameMatTip = new THREE.MeshBasicMaterial({ color: 0xff922b, transparent: true, opacity: 0.58 });
 for (let i = 0; i < 16; i++) {
   const ang = (i / 16) * Math.PI * 2, cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 7), i % 3 === 0 ? flameMatTip : flameMatBlue);
   cone.position.set(Math.cos(ang) * 1.32, 0.35, Math.sin(ang) * 1.32); cone.userData = { phase: i * 0.7 }; flameGroup.add(cone); flameMeshes.push(cone);
 }
+
+const flambeGroup = new THREE.Group(); flambeGroup.visible = false; worldRoot.add(flambeGroup);
+const flambeMat = new THREE.MeshBasicMaterial({ color: 0xff8811, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const flambeTongues = [];
+for (let i = 0; i < 7; i++) {
+  const fg = new THREE.ConeGeometry(0.85 + Math.random() * 0.5, 3.6 + Math.random() * 1.5, 7);
+  const fm = new THREE.Mesh(fg, flambeMat);
+  const ang = -Math.PI * 0.8 + (i / 6) * Math.PI * 0.6;
+  fm.position.set(Math.cos(ang) * 2.2, 2.0, Math.sin(ang) * 2.2);
+  fm.rotation.set(-0.25, 0, (Math.random() - 0.5) * 0.4);
+  flambeGroup.add(fm); flambeTongues.push(fm);
+}
+let flambeTimer = 0;
 
 // ==========================================
 // 5. 6DoF鍋・お玉モデル
@@ -854,7 +977,7 @@ let toolHandleMat = null;
 
 function rebuildToolMesh(toolKey) {
   while (toolInner.children.length > 0) toolInner.remove(toolInner.children[0]);
-  toolTipMarker.position.set(0, 0.15, 0); toolInner.add(toolTipMarker);
+  toolTipMarker.position.set(0, 0.12, 0); toolInner.add(toolTipMarker);
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xd5dbe3, metalness: 0.92, roughness: 0.16, side: THREE.DoubleSide }), woodMat = new THREE.MeshStandardMaterial({ color: 0xb8844c, roughness: 0.62 });
   toolHandleMat = new THREE.MeshStandardMaterial({ color: toolKey === 'turner' ? 0x1a1a1c : (toolKey === 'chopsticks' ? 0xd9b36c : 0xb8844c), roughness: 0.56, emissive: 0x000000 });
   if (toolKey === 'ladle') {
@@ -877,7 +1000,7 @@ function rebuildToolMesh(toolKey) {
     toolInner.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.18, 0.45), new THREE.Vector3(0, 0.65, 0.75), new THREE.Vector3(0, 2.3, 2.4)]), 12, 0.05, 6, false), steelMat));
     const grip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.7, 0.15), toolHandleMat); grip.position.set(0, 3.0, 3.15); grip.rotation.x = 0.75; toolInner.add(grip);
   } else if (toolKey === 'chopsticks') {
-    const cGeo = new THREE.CylinderGeometry(0.085, 0.025, 4.8, 8), bambooMat = new THREE.MeshStandardMaterial({ color: 0xd9b36c, roughness: 0.58 });
+    const cGeo = new THREE.CylinderGeometry(0.085, 0.025, 4.8, 8);
     for (const [ox, rz] of [[-0.1, -0.04], [0.1, 0.04]]) {
       const stickGrp = new THREE.Group(), stick = new THREE.Mesh(cGeo, toolHandleMat); stick.position.y = 2.4; stickGrp.add(stick);
       for (let g = 0; g < 3; g++) { const groove = new THREE.Mesh(new THREE.TorusGeometry(0.032 + g * 0.002, 0.006, 6, 8), woodMat); groove.rotation.x = Math.PI / 2; groove.position.y = 0.14 + g * 0.08; stickGrp.add(groove); }
@@ -892,68 +1015,337 @@ function updateToolMountMode() {
 }
 
 // ==========================================
-// 6. 調理台の上の掴める調味料＆食材バット（カスタム配置連動！）
+// 6. 容器3D造形・プロップ・リアルタイム注ぎシステム
 // ==========================================
-const propsGroup = new THREE.Group();
-worldRoot.add(propsGroup);
-let grabbableProps = []; // { key, slotIdx, mesh, mat, basePos, pos, quat, heldBy, pourCooldown }
+function buildContainerMesh(propKey) {
+  const def = PROP_CATALOG[propKey], grp = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: def.color, roughness: def.type === 'bottle' ? 0.15 : 0.35,
+    metalness: def.type === 'tray' || def.type === 'pot' ? 0.8 : 0.1,
+    transparent: propKey === 'sake' || propKey === 'oil_sesame', opacity: propKey === 'sake' ? 0.72 : (propKey === 'oil_sesame' ? 0.86 : 1.0),
+    emissive: 0x000000
+  });
+  const fillMat = new THREE.MeshStandardMaterial({ color: def.fillCol, roughness: 0.45 });
+
+  if (def.type === 'bowl') {
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.85, 0.05), new THREE.Vector2(1.25, 0.85), new THREE.Vector2(1.18, 0.85), new THREE.Vector2(0.8, 0.12), new THREE.Vector2(0, 0.1)], 18), bodyMat);
+    grp.add(bowl);
+    if (propKey === 'egg_beaten') {
+      const liq = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 0.88, 0.25, 18), new THREE.MeshStandardMaterial({ color: 0xfab005, roughness: 0.12 }));
+      liq.position.y = 0.48; grp.add(liq);
+    } else {
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), fillMat);
+      mound.position.y = 0.38; mound.scale.set(1, 0.72, 1); grp.add(mound);
+    }
+  } else if (def.type === 'tray') {
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 2.5), bodyMat); tray.position.y = 0.28; grp.add(tray);
+    if (propKey === 'egg_raw') {
+      const eggMat = new THREE.MeshStandardMaterial({ color: 0xf5e3c8, roughness: 0.45 });
+      for (const ex of [-0.48, 0.48]) for (const ez of [-0.55, 0.55]) {
+        const egg = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), eggMat);
+        egg.scale.set(0.85, 1.15, 0.85); egg.position.set(ex, 0.62, ez); grp.add(egg);
+      }
+    } else {
+      const fill = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.28, 2.2), fillMat); fill.position.y = 0.52; grp.add(fill);
+    }
+  } else if (def.type === 'pot') {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 1.8, 16), bodyMat); pot.position.y = 0.9; grp.add(pot);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.67, 0.67, 0.14, 16), bodyMat); lid.position.y = 1.85; grp.add(lid);
+    const spoutCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.55, -0.62), new THREE.Vector3(0, 1.15, -0.95), new THREE.Vector3(0, 1.75, -1.25)]);
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(spoutCurve, 12, 0.09, 8, false), bodyMat));
+    const ear = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 6, 12, Math.PI), bodyMat); ear.position.set(0, 1.0, 0.68); ear.rotation.y = Math.PI / 2; grp.add(ear);
+  } else if (def.type === 'bottle') {
+    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.46, 1.85, 14), bodyMat); bot.position.y = 0.92; grp.add(bot);
+    const liqIn = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.41, 1.35, 12), fillMat); liqIn.position.y = 0.72; grp.add(liqIn);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.35, 0.5, 12), bodyMat); neck.position.y = 2.05; grp.add(neck);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.25, 10), new THREE.MeshStandardMaterial({ color: propKey === 'soy' ? 0xc92a2a : 0x339af0 })); cap.position.y = 2.38; grp.add(cap);
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.36, 8), new THREE.MeshStandardMaterial({ color: 0xe9ecef }));
+    nozzle.position.set(0, 2.52, -0.14); nozzle.rotation.x = -0.55; grp.add(nozzle);
+  } else if (def.type === 'can' || def.type === 'shaker') {
+    const rad = def.type === 'can' ? 0.75 : 0.36, h = def.type === 'can' ? 1.45 : 1.5;
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, h, 14), bodyMat); can.position.y = h * 0.5; grp.add(can);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.98, rad * 0.98, 0.18, 14), fillMat); lid.position.y = h + 0.05; grp.add(lid);
+  }
+
+  const lblTex = TexGen.createLabelTex(def.label, '#1c1815');
+  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.45), new THREE.MeshBasicMaterial({ map: lblTex }));
+  lbl.position.set(0, def.type === 'tray' ? 0.35 : (def.type === 'bowl' ? 0.48 : 0.95), def.type === 'tray' ? 1.28 : (def.type === 'bowl' ? 1.15 : 0.58));
+  lbl.rotation.x = -0.22; grp.add(lbl);
+
+  return { grp, bodyMat, lblTex };
+}
+
+const propsGroup = new THREE.Group(); worldRoot.add(propsGroup);
+let grabbableProps = [];
 const vrPropHeld = { left: null, right: null };
 let vrPanCantonSide = -1;
 
 function rebuildCounterProps() {
   while (propsGroup.children.length > 0) propsGroup.remove(propsGroup.children[0]);
   grabbableProps = [];
-
   currentSlotAssignment.forEach((propKey, idx) => {
-    const def = PROP_CATALOG[propKey];
-    if (!def || def.type === 'none') return;
+    const def = PROP_CATALOG[propKey]; if (!def || def.type === 'none') return;
     const slot = COUNTER_SLOTS[idx];
-    const grp = new THREE.Group();
+    const { grp, bodyMat, lblTex } = buildContainerMesh(propKey);
     grp.position.set(slot.x, slot.y, slot.z);
-
-    const bodyMat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35, metalness: def.type === 'tray' || def.type === 'pot' ? 0.8 : 0.1, emissive: 0x000000 });
-    const fillMat = new THREE.MeshStandardMaterial({ color: def.fillCol, roughness: 0.5 });
-
-    if (def.type === 'bowl') {
-      const bowl = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.85, 0.05), new THREE.Vector2(1.25, 0.85), new THREE.Vector2(1.18, 0.85), new THREE.Vector2(0.8, 0.12), new THREE.Vector2(0, 0.1)], 18), bodyMat);
-      grp.add(bowl);
-      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), fillMat);
-      mound.position.y = 0.38; mound.scale.set(1, 0.72, 1); grp.add(mound);
-    } else if (def.type === 'tray') {
-      const tray = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 2.5), bodyMat); tray.position.y = 0.28; grp.add(tray);
-      const fill = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.28, 2.2), fillMat); fill.position.y = 0.52; grp.add(fill);
-    } else if (def.type === 'pot') {
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 1.8, 16), bodyMat); pot.position.y = 0.9; grp.add(pot);
-      const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.9, 8), bodyMat); spout.position.set(0, 1.2, -0.7); spout.rotation.x = -0.6; grp.add(spout);
-      const ear = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 6, 12, Math.PI), bodyMat); ear.position.set(0, 1.0, 0.68); ear.rotation.y = Math.PI / 2; grp.add(ear);
-    } else if (def.type === 'bottle') {
-      const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 1.9, 14), bodyMat); bot.position.y = 0.95; grp.add(bot);
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 0.5, 12), bodyMat); neck.position.y = 2.05; grp.add(neck);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0xe03131 })); cap.position.y = 2.4; grp.add(cap);
-    } else if (def.type === 'can' || def.type === 'shaker') {
-      const rad = def.type === 'can' ? 0.75 : 0.36, h = def.type === 'can' ? 1.45 : 1.5;
-      const can = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, h, 14), bodyMat); can.position.y = h * 0.5; grp.add(can);
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.98, rad * 0.98, 0.18, 14), fillMat); lid.position.y = h + 0.05; grp.add(lid);
-    }
-
-    const lblTex = TexGen.createLabelTex(def.label, '#1c1815');
-    const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.45), new THREE.MeshBasicMaterial({ map: lblTex }));
-    lbl.position.set(0, def.type === 'tray' ? 0.35 : (def.type === 'bowl' ? 0.48 : 0.95), def.type === 'tray' ? 1.28 : (def.type === 'bowl' ? 1.15 : 0.58));
-    lbl.rotation.x = -0.22; grp.add(lbl);
     const slotTag = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.48), new THREE.MeshBasicMaterial({ map: lblTex }));
     slotTag.position.set(slot.x, slot.y + 0.02, slot.z + 1.45); slotTag.rotation.x = -Math.PI / 2 + 0.2; propsGroup.add(slotTag);
     propsGroup.add(grp);
     const centerYOff = def.type === 'tray' ? 0.35 : (def.type === 'bowl' ? 0.45 : 1.0);
-    const pourYOff = def.type === 'bottle' ? 2.4 : (def.type === 'pot' ? 1.45 : 0.9);
-    grabbableProps.push({ key: propKey, def, mesh: grp, mat: bodyMat, basePos: new THREE.Vector3(slot.x, slot.y, slot.z), pos: new THREE.Vector3(slot.x, slot.y, slot.z), quat: new THREE.Quaternion(), grabCenterY: centerYOff, pourYOff, heldBy: null, pourCooldown: 0 });
+    grabbableProps.push({
+      key: propKey, def, mesh: grp, mat: bodyMat,
+      basePos: new THREE.Vector3(slot.x, slot.y, slot.z), pos: new THREE.Vector3(slot.x, slot.y, slot.z), quat: new THREE.Quaternion(),
+      grabCenterY: centerYOff, heldBy: null, pourQuota: 0, pourWait: 0, emitAcc: 0
+    });
   });
 }
 rebuildCounterProps();
 
-// カスタム配置モーダル操作
+const pourVisualGroup = new THREE.Group(); worldRoot.add(pourVisualGroup);
+let activeAutoPours = [];
+
+function createCrackingEggVisual() {
+  const grp = new THREE.Group();
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0xf4e3cc, roughness: 0.45, side: THREE.DoubleSide });
+  const topHalf = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), shellMat);
+  const botHalf = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), shellMat);
+  topHalf.scale.set(0.85, 1.1, 0.85); botHalf.scale.set(0.85, 1.1, 0.85);
+  grp.add(topHalf, botHalf);
+  return { grp, topHalf, botHalf };
+}
+
+function triggerAutoPour(kind) {
+  if (isPlateMode) return;
+  if (activeAutoPours.filter(a => a.kind === kind).length >= 2) return;
+
+  const isEdgePour = (kind === 'soy' || kind === 'sake');
+  const panR = PAN_DEFS[currentPanKey].radius;
+  const ang = isEdgePour ? (-Math.PI * 0.55 + (Math.random() - 0.5) * 0.8) : (Math.random() * Math.PI * 2);
+  const dist = isEdgePour ? panR * 0.68 : (Math.random() * 0.65);
+  const targetX = panPos.x + Math.cos(ang) * dist;
+  const targetZ = panPos.z + Math.sin(ang) * dist;
+  const targetY = panPos.y + (isEdgePour ? 3.4 : 3.9);
+
+  if (kind === 'egg_raw') {
+    const eggVis = createCrackingEggVisual();
+    eggVis.grp.position.set(targetX, targetY, targetZ);
+    pourVisualGroup.add(eggVis.grp);
+    Sound.eggCrack();
+    activeAutoPours.push({ kind, mesh: eggVis.grp, isEggShell: true, eggVis, elapsed: 0, duration: 0.95, targetPos: new THREE.Vector3(targetX, targetY, targetZ), emitAcc: 0, emitted: 0, maxEmit: Math.round(76 * currentQuality.ingMult * 1.35) });
+    showVRToast('🥚 卵を割って注ぎ中…', '#e67700');
+    return;
+  }
+
+  if (!PROP_CATALOG[kind]) return;
+  const { grp } = buildContainerMesh(kind);
+  grp.position.set(targetX + 1.4, targetY + 0.8, targetZ + 0.8);
+  pourVisualGroup.add(grp);
+
+  let maxEmit = 36;
+  if (kind === 'oil_salad' || kind === 'oil_lard' || kind === 'oil_sesame') maxEmit = Math.round(38 * currentQuality.ingMult);
+  else if (kind === 'soy' || kind === 'sake') maxEmit = Math.round(28 * currentQuality.ingMult);
+  else if (kind === 'egg_beaten') maxEmit = Math.round(76 * currentQuality.ingMult * 1.35);
+  else if (kind === 'salt' || kind === 'umami') maxEmit = 24;
+
+  if (kind === 'oil_salad') { panOilFilm = Math.min(1.0, panOilFilm + 0.58); for (const q of particles) if (q.stuck && Math.random() < 0.45) q.stuck = false; }
+  else if (kind === 'oil_lard') { seasonings.lard++; panOilFilm = Math.min(1.0, panOilFilm + 0.48); }
+  else if (kind === 'oil_sesame') { seasonings.sesame++; panOilFilm = Math.min(1.0, panOilFilm + 0.36); }
+  else if (kind === 'soy') seasonings.soy++;
+  else if (kind === 'sake') seasonings.sake++;
+  else if (kind === 'salt') seasonings.salt++;
+  else if (kind === 'umami') seasonings.umami++;
+
+  activeAutoPours.push({
+    kind, mesh: grp, def: PROP_CATALOG[kind], isEggShell: false,
+    elapsed: 0, duration: (kind === 'salt' || kind === 'umami') ? 0.75 : 1.05,
+    targetPos: new THREE.Vector3(targetX, targetY, targetZ),
+    emitAcc: 0, emitted: 0, maxEmit, sideSign: targetX >= panPos.x ? 1 : -1
+  });
+
+  const toastMap = {
+    oil_salad: '🫗 油を注いでいます（液塊形成）', oil_lard: '🧈 ラード投入！熱で溶けます',
+    oil_sesame: '🌰 ごま油を注いでいます', soy: '🥢 鍋肌へ醤油を回しかけ！',
+    sake: '🍶 鍋肌料理酒！', egg_beaten: '🥣 溶き卵をトロ〜ッと注ぎ中',
+    salt: seasonings.salt > 3 ? '⚠️ 塩かけすぎ注意！' : `🧂 塩・胡椒 (${seasonings.salt}/3)`, umami: '✨ うま味調味料を振りかけ！'
+  };
+  showVRToast(toastMap[kind] || '注ぎ中…', kind === 'salt' && seasonings.salt > 3 ? '#c92a2a' : '#d97706');
+}
+
+const _emitPos = new THREE.Vector3(), _emitDir = new THREE.Vector3(), _tmpSpout = new THREE.Vector3(), _tmpUp = new THREE.Vector3();
+
+function spawnStreamDroplet(kind, pos, dir, idxRatio) {
+  if (particles.length >= MAX_TOTAL_PARTICLES - 5) return;
+  const sc = currentQuality.scale, jitter = () => (Math.random() - 0.5) * 0.16, spd = 2.6 + Math.random() * 1.1;
+
+  if (kind === 'oil_salad' || kind === 'oil_sesame' || kind === 'oil_lard') {
+    if (particles.filter(p => p.type === 'oil').length >= MAX_OIL) return;
+    const oKind = kind === 'oil_lard' ? 'lard' : (kind === 'oil_sesame' ? 'sesame' : 'salad'), gSc = 0.48 + sc * 0.52;
+    particles.push(createP('oil', pos.x + jitter(), pos.y, pos.z + jitter(), gSc, {
+      r: 0.125 * gSc, mass: 0.85, moisture: 0, oil: 1.0, oilKind: oKind, lardMelt: oKind === 'lard' ? 0.0 : 1.0,
+      vx: dir.x * spd + (Math.random() - 0.5) * 0.35, vy: Math.min(-0.8, dir.y * spd), vz: dir.z * spd + (Math.random() - 0.5) * 0.35
+    }));
+  } else if (kind === 'soy' || kind === 'sake') {
+    if (particles.filter(p => p.type === 'liquid').length >= MAX_LIQUID) return;
+    const gSc = 0.45 + sc * 0.55;
+    particles.push(createP('liquid', pos.x + jitter(), pos.y, pos.z + jitter(), gSc, {
+      subType: kind, r: 0.105 * gSc, mass: 0.8, moisture: 1.0, oil: 0.0,
+      vx: dir.x * spd + (Math.random() - 0.5) * 0.4, vy: Math.min(-1.2, dir.y * spd), vz: dir.z * spd + (Math.random() - 0.5) * 0.4
+    }));
+  } else if (kind === 'egg_beaten' || kind === 'egg_raw') {
+    if (particles.filter(p => p.type === 'egg').length >= MAX_EGG) return;
+    const gSc = 0.35 + sc * 0.65;
+    let eggPart = 'beaten';
+    if (kind === 'egg_raw') eggPart = idxRatio < 0.62 ? 'white' : 'yolk';
+    particles.push(createP('egg', pos.x + jitter() * (eggPart === 'yolk' ? 0.7 : 1.3), pos.y, pos.z + jitter() * (eggPart === 'yolk' ? 0.7 : 1.3), gSc, {
+      r: 0.145 * gSc, mass: 0.9, moisture: eggPart === 'yolk' ? 0.65 : 0.88, temp: 16, eggPart,
+      vx: dir.x * 1.8 + (Math.random() - 0.5) * 0.3, vy: -2.2, vz: dir.z * 1.8 + (Math.random() - 0.5) * 0.3
+    }));
+  } else if (kind === 'salt' || kind === 'umami') {
+    if (effects.length < MAX_FX) {
+      effects.push({
+        x: pos.x + (Math.random() - 0.5) * 1.1, y: pos.y - 0.1, z: pos.z + (Math.random() - 0.5) * 1.1,
+        vx: (Math.random() - 0.5) * 0.5, vy: -8.2, vz: (Math.random() - 0.5) * 0.5,
+        scale: 0.22, color: kind === 'salt' ? 0xffffff : 0xfff3bf, life: 0.42, maxLife: 0.42
+      });
+    }
+  }
+}
+
+function updateAutoPours(dt) {
+  let pouringLevel = 0;
+  for (let i = activeAutoPours.length - 1; i >= 0; i--) {
+    const ap = activeAutoPours[i]; ap.elapsed += dt;
+    const u = ap.elapsed / ap.duration;
+
+    if (ap.isEggShell) {
+      const openAmt = Math.min(1, Math.max(0, (u - 0.15) / 0.35));
+      ap.eggVis.topHalf.rotation.z = openAmt * 0.95; ap.eggVis.topHalf.position.set(-openAmt * 0.22, openAmt * 0.14, 0);
+      ap.eggVis.botHalf.rotation.z = -openAmt * 0.95; ap.eggVis.botHalf.position.set(openAmt * 0.22, openAmt * 0.14, 0);
+      ap.mesh.position.copy(ap.targetPos); ap.mesh.position.y += Math.sin(Math.min(1, u) * Math.PI) * 0.3;
+
+      if (u > 0.18 && u < 0.85 && ap.emitted < ap.maxEmit) {
+        pouringLevel = Math.max(pouringLevel, 0.7);
+        const rate = ap.maxEmit / (ap.duration * 0.62);
+        ap.emitAcc += rate * dt;
+        while (ap.emitAcc >= 1 && ap.emitted < ap.maxEmit) {
+          ap.emitAcc -= 1; ap.emitted++;
+          _emitPos.copy(ap.mesh.position).add(new THREE.Vector3(0, -0.35, 0)); _emitDir.set(0, -1, 0);
+          spawnStreamDroplet('egg_raw', _emitPos, _emitDir, ap.emitted / ap.maxEmit);
+        }
+      }
+    } else {
+      const tiltCurve = u < 0.22 ? (u / 0.22) : (u > 0.78 ? (1 - u) / 0.22 : 1.0);
+      const easeTilt = tiltCurve * tiltCurve * (3 - 2 * tiltCurve);
+      ap.mesh.position.set(
+        ap.targetPos.x + (1 - easeTilt) * 1.1 * ap.sideSign,
+        ap.targetPos.y + (1 - easeTilt) * 0.7 + (ap.def.type === 'shaker' ? Math.sin(u * 26) * 0.28 : 0),
+        ap.targetPos.z + (1 - easeTilt) * 0.6
+      );
+      if (ap.def.type === 'pot') {
+        ap.mesh.rotation.set(-easeTilt * 1.45, ap.sideSign > 0 ? 0.8 : -0.8, 0);
+        _tmpSpout.set(0, 1.75, -1.25).applyEuler(ap.mesh.rotation).add(ap.mesh.position);
+        _emitDir.set(0, 0.15, -1).applyEuler(ap.mesh.rotation).normalize();
+      } else if (ap.def.type === 'bottle') {
+        ap.mesh.rotation.set(-easeTilt * 2.15, ap.sideSign > 0 ? 0.5 : -0.5, 0);
+        _tmpSpout.set(0, 2.55, -0.18).applyEuler(ap.mesh.rotation).add(ap.mesh.position);
+        _emitDir.set(0, 1, -0.25).applyEuler(ap.mesh.rotation).normalize();
+      } else if (ap.def.type === 'shaker') {
+        ap.mesh.rotation.set(-easeTilt * 2.75, 0, 0);
+        _tmpSpout.set(0, 1.65, 0).applyEuler(ap.mesh.rotation).add(ap.mesh.position);
+        _emitDir.set(0, -1, 0);
+      } else {
+        ap.mesh.rotation.set(-easeTilt * 1.95, 0, 0);
+        _tmpSpout.set(0, 0.85, -1.1).applyEuler(ap.mesh.rotation).add(ap.mesh.position);
+        _emitDir.set(0, 0.3, -1).applyEuler(ap.mesh.rotation).normalize();
+      }
+      if (easeTilt > 0.65 && ap.emitted < ap.maxEmit) {
+        pouringLevel = Math.max(pouringLevel, ap.def.pourStyle === 'stream' ? 1.0 : 0.4);
+        const rate = ap.maxEmit / (ap.duration * 0.55);
+        ap.emitAcc += rate * dt;
+        while (ap.emitAcc >= 1 && ap.emitted < ap.maxEmit) {
+          ap.emitAcc -= 1; ap.emitted++;
+          spawnStreamDroplet(ap.kind, _tmpSpout, _emitDir, ap.emitted / ap.maxEmit);
+        }
+      }
+    }
+    if (ap.elapsed >= ap.duration) { pourVisualGroup.remove(ap.mesh); activeAutoPours.splice(i, 1); }
+  }
+  return pouringLevel;
+}
+
+function processVRPropPouring(pr, side, dt) {
+  const def = pr.def; let shouldPour = false;
+  if (def.type === 'pot') {
+    _tmpUp.set(0, 0.25, -1).applyQuaternion(pr.quat).normalize();
+    _tmpSpout.set(0, 1.75, -1.25).applyQuaternion(pr.quat).add(pr.pos);
+    shouldPour = _tmpUp.y < 0.08; _emitDir.copy(_tmpUp);
+  } else if (def.type === 'bottle') {
+    _tmpUp.set(0, 1, 0).applyQuaternion(pr.quat).normalize();
+    _tmpSpout.set(0, 2.55, -0.18).applyQuaternion(pr.quat).add(pr.pos);
+    shouldPour = _tmpUp.y < 0.35; _emitDir.copy(_tmpUp);
+  } else if (def.type === 'shaker') {
+    _tmpUp.set(0, 1, 0).applyQuaternion(pr.quat).normalize();
+    _tmpSpout.set(0, 1.65, 0).applyQuaternion(pr.quat).add(pr.pos);
+    shouldPour = _tmpUp.y < 0.15; _emitDir.set(0, -1, 0);
+  } else {
+    _tmpUp.set(0, 1, 0).applyQuaternion(pr.quat).normalize();
+    const hLen = Math.hypot(_tmpUp.x, _tmpUp.z);
+    if (hLen > 0.01) _emitDir.set(_tmpUp.x / hLen, -0.35, _tmpUp.z / hLen).normalize(); else _emitDir.set(0, -1, 0);
+    const rimR = def.type === 'bowl' ? 1.15 : 1.05;
+    _tmpSpout.set(_emitDir.x * rimR, 0.55, _emitDir.z * rimR).add(pr.pos);
+    shouldPour = _tmpUp.y < 0.58;
+  }
+
+  const hObj = xrHands[side], trigPush = hObj && hObj.trigger;
+  if (!shouldPour && trigPush && pr.pourWait <= 0) {
+    pr.pourWait = 0.9; dispatchSolidPropAction(pr.key, _tmpSpout); Sound.toss(); pulseVRHaptic(side, 0.45, 35); return 0.5;
+  }
+  if (pr.pourWait > 0) pr.pourWait -= dt;
+  if (!shouldPour) { if (_tmpUp.y > 0.65) pr.pourQuota = 0; return 0; }
+
+  if (def.pourStyle === 'stream' || def.pourStyle === 'spice') {
+    const rate = def.pourStyle === 'spice' ? 28 : 34; pr.emitAcc += rate * dt;
+    if (pr.emitAcc >= 1) {
+      if (pr.pourQuota === 0) {
+        if (pr.key === 'oil_salad') panOilFilm = Math.min(1.0, panOilFilm + 0.55);
+        else if (pr.key === 'oil_sesame') { seasonings.sesame++; panOilFilm = Math.min(1.0, panOilFilm + 0.35); }
+        else if (pr.key === 'soy') seasonings.soy++;
+        else if (pr.key === 'sake') seasonings.sake++;
+        else if (pr.key === 'salt') seasonings.salt++;
+        else if (pr.key === 'umami') seasonings.umami++;
+        pr.pourQuota = 1;
+      }
+      while (pr.emitAcc >= 1) { pr.emitAcc -= 1; spawnStreamDroplet(def.pourKind, _tmpSpout, _emitDir, 0.5); }
+      pulseVRHaptic(side, 0.14, 18);
+    }
+    return 0.9;
+  } else {
+    if (pr.pourWait <= 0) { pr.pourWait = 1.1; dispatchSolidPropAction(pr.key, _tmpSpout); Sound.toss(); pulseVRHaptic(side, 0.5, 40); return 0.6; }
+  }
+  return 0;
+}
+
+function dispatchSolidPropAction(propKey, origin) {
+  if (propKey === 'rice_warm') addRiceCluster('warm', origin);
+  else if (propKey === 'rice_cold') addRiceCluster('cold', origin);
+  else if (propKey === 'rice_tkg') addRiceCluster('tkg', origin);
+  else if (propKey === 'egg_raw') { Sound.eggCrack(); addEggRaw(origin); }
+  else if (propKey === 'egg_beaten') addEggBeaten(origin);
+  else if (propKey === 'negi') addNegiPreset(origin);
+  else if (propKey === 'chashu') addChashuPreset(origin);
+  else if (propKey === 'shrimp') addShrimpPreset(origin);
+  else if (['lettuce', 'kimchi', 'corn', 'garlic'].includes(propKey)) addVegPreset(propKey, origin);
+  else if (propKey === 'oil_lard') addOilPreset('lard', false, origin);
+  else if (propKey === 'oil_salad') addOilPreset('salad', true, origin);
+  else if (propKey === 'oil_sesame') addOilPreset('sesame', false, origin);
+  else if (propKey === 'soy') addSeasoning('soy', origin);
+  else if (propKey === 'sake') addSeasoning('sake', origin);
+  else if (propKey === 'salt') addSeasoning('salt', origin);
+  else if (propKey === 'umami') addSeasoning('umami', origin);
+}
+
 function openLayoutModal() {
-  const grid = document.getElementById('slotEditors');
-  grid.innerHTML = '';
+  const grid = document.getElementById('slotEditors'); grid.innerHTML = '';
   const optionsHtml = Object.entries(PROP_CATALOG).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
   COUNTER_SLOTS.forEach((slot, idx) => {
     const div = document.createElement('div'); div.className = 'slot-item';
@@ -965,14 +1357,8 @@ function openLayoutModal() {
   document.getElementById('layoutModal').classList.add('show');
 }
 function closeLayoutModal() { document.getElementById('layoutModal').classList.remove('show'); }
-function applyLayoutPreset(name) {
-  currentSlotAssignment = [...LAYOUT_PRESETS[name]];
-  rebuildCounterProps();
-  openLayoutModal();
-}
-function saveCustomLayout() {
-  try { localStorage.setItem('friedRiceSlotLayout', JSON.stringify(currentSlotAssignment)); } catch(e) {}
-}
+function applyLayoutPreset(name) { currentSlotAssignment = [...LAYOUT_PRESETS[name]]; rebuildCounterProps(); openLayoutModal(); }
+function saveCustomLayout() { try { localStorage.setItem('friedRiceSlotLayout', JSON.stringify(currentSlotAssignment)); } catch(e) {} }
 
 // ==========================================
 // 7. 食器グループ & InstancedMesh
@@ -1014,27 +1400,33 @@ function rebuildDishMesh() {
   if (withSoup) {
     const sBowl = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(1.1, 0), new THREE.Vector2(1.7, 1.15), new THREE.Vector2(1.82, 1.15), new THREE.Vector2(1.2, -0.1), new THREE.Vector2(0, -0.1)], 28), new THREE.MeshStandardMaterial({ color: 0x1c1a19, roughness: 0.22 })); sBowl.position.set(4.5, -0.1, -3.4); dishTableGroup.add(sBowl);
     const liquid = new THREE.Mesh(new THREE.CircleGeometry(1.55, 24), new THREE.MeshStandardMaterial({ color: 0x945218, roughness: 0.08, transparent: true, opacity: 0.9 })); liquid.rotation.x = -Math.PI / 2; liquid.position.set(4.5, 0.9, -3.4); dishTableGroup.add(liquid);
+    const negiSoupGeo = GeoBuilder.createNegiRing(), negiSoupMat = new THREE.MeshStandardMaterial({ color: 0x4cc764, roughness: 0.4 });
+    for (let k = 0; k < 10; k++) {
+      const n = new THREE.Mesh(negiSoupGeo, negiSoupMat); const a = k * 0.72, r = 0.2 + (k % 4) * 0.26;
+      n.position.set(4.5 + Math.cos(a) * r, 0.91, -3.4 + Math.sin(a) * r); n.scale.setScalar(0.75); dishTableGroup.add(n);
+    }
   }
 }
 
-const MAX_RICE = 4500, MAX_EGG = 1200, MAX_CHASHU = 350, MAX_SHRIMP = 100, MAX_NEGI = 600, MAX_VEG = 500, MAX_OIL = 450, MAX_FX = 320;
-const MAX_TOTAL_PARTICLES = MAX_RICE + MAX_EGG + MAX_CHASHU + MAX_SHRIMP + MAX_NEGI + MAX_VEG + MAX_OIL;
+const MAX_RICE = 4500, MAX_EGG = 1200, MAX_CHASHU = 350, MAX_SHRIMP = 100, MAX_NEGI = 600, MAX_VEG = 500, MAX_OIL = 450, MAX_LIQUID = 400, MAX_FX = 340;
+const MAX_TOTAL_PARTICLES = MAX_RICE + MAX_EGG + MAX_CHASHU + MAX_SHRIMP + MAX_NEGI + MAX_VEG + MAX_OIL + MAX_LIQUID;
 
 function makeInstanced(geo, mat, count) {
   const m = new THREE.InstancedMesh(geo, mat, count); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   m.setColorAt(0, new THREE.Color(0xffffff)); m.instanceColor.needsUpdate = true; m.count = 0; m.frustumCulled = false; worldRoot.add(m); return m;
 }
-const riceMesh = makeInstanced(GeoBuilder.createRiceGrain(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.30, metalness: 0.06 }), MAX_RICE);
-const eggMesh = makeInstanced(new THREE.DodecahedronGeometry(0.145, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }), MAX_EGG);
+const riceMesh = makeInstanced(GeoBuilder.createRiceGrain(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.08 }), MAX_RICE);
+const eggMesh = makeInstanced(new THREE.SphereGeometry(0.145, 9, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.36 }), MAX_EGG);
 const chashuMesh = makeInstanced(GeoBuilder.createChashuChunk(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.52 }), MAX_CHASHU);
 const shrimpMesh = makeInstanced(GeoBuilder.createShrimp(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 }), MAX_SHRIMP);
 const negiMesh = makeInstanced(GeoBuilder.createNegiRing(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48 }), MAX_NEGI);
 const vegMesh = makeInstanced(GeoBuilder.createLettuceLeaf(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.50, side: THREE.DoubleSide }), MAX_VEG);
-const oilMesh = makeInstanced(new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.8 }), MAX_OIL);
+const oilMesh = makeInstanced(new THREE.SphereGeometry(0.135, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0.22, transparent: true, opacity: 0.78 }), MAX_OIL);
+const liquidMesh = makeInstanced(new THREE.SphereGeometry(0.115, 9, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0.16, transparent: true, opacity: 0.80 }), MAX_LIQUID);
 const fxMesh = makeInstanced(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: TexGen.createSteamTex(), color: 0xffffff, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide }), MAX_FX);
 
 // ==========================================
-// 8. 1人称コックさんアバター (胴体・エプロン・2ボーンIK腕・左右対称5本指ハンド)
+// 8. 1人称コックさんアバター
 // ==========================================
 const avatarGroup = new THREE.Group(); avatarGroup.visible = false; scene.add(avatarGroup);
 const coatMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.78 });
@@ -1127,7 +1519,7 @@ function showVRToast(msg, bg = '#d9480f') {
   if (!renderer.xr.isPresenting) return;
   vrToastCtx.clearRect(0, 0, 512, 96); vrToastCtx.fillStyle = bg; vrToastCtx.fillRect(6, 6, 500, 84);
   vrToastCtx.strokeStyle = '#ffd43b'; vrToastCtx.lineWidth = 4; vrToastCtx.strokeRect(6, 6, 500, 84);
-  vrToastCtx.fillStyle = '#fff'; vrToastCtx.font = 'bold 30px sans-serif'; vrToastCtx.textAlign = 'center'; vrToastCtx.textBaseline = 'middle'; vrToastCtx.fillText(msg, 256, 48);
+  vrToastCtx.fillStyle = '#fff'; vrToastCtx.font = 'bold 28px sans-serif'; vrToastCtx.textAlign = 'center'; vrToastCtx.textBaseline = 'middle'; vrToastCtx.fillText(msg, 256, 48);
   vrToastTex.needsUpdate = true; vrToastTimer = 2.2; vrToastMesh.visible = true; vrToastMat.opacity = 0.96;
 }
 function updateVRHud() {
@@ -1189,10 +1581,10 @@ function getMenuItems() {
     { label: `🍳 ${PAN_DEFS[currentPanKey].name.slice(0,4)}`, fn: () => cyclePanInVR(), col: '#3b332c' },
     { label: `🥄 ${TOOL_NAMES[currentToolKey]}`, fn: () => cycleToolInVR(), col: '#3b332c' },
     { label: '🍚 ご飯(塊)', fn: () => addRiceCluster('warm'), col: '#2b3036' },
-    { label: '🥚 卵直割り', fn: () => addEggRaw(), col: '#2b3036' },
-    { label: '🫗 油返し', fn: () => addOilPreset('salad', true), col: '#2b3036' },
-    { label: '🧂 塩・胡椒', fn: () => addSeasoning('salt'), col: '#2b3036' },
-    { label: '🥢 鍋肌醤油', fn: () => addSeasoning('soy'), col: '#2b3036' },
+    { label: '🥚 卵直割り', fn: () => triggerAutoPour('egg_raw'), col: '#2b3036' },
+    { label: '🫗 油返し', fn: () => triggerAutoPour('oil_salad'), col: '#2b3036' },
+    { label: '🧂 塩・胡椒', fn: () => triggerAutoPour('salt'), col: '#2b3036' },
+    { label: '🥢 鍋肌醤油', fn: () => triggerAutoPour('soy'), col: '#2b3036' },
     { label: '🔥 煽る補助', fn: () => tossPan(1), col: '#c94a0c' },
     { label: '🍽️ 盛り付け', fn: () => enterPlateMode(), col: '#2b8a3e' },
     { label: '🔄 洗う', fn: () => resetSim(), col: '#862e2e' }
@@ -1225,7 +1617,7 @@ function checkVRMenuClick(side) {
   const hObj = xrHands[side]; if (!hObj || !hObj.controller || !vrMenuGroup.visible || vrPropHeld[side]) return false;
   tmpMat4.identity().extractRotation(hObj.controller.matrixWorld); vrRaycaster.ray.origin.setFromMatrixPosition(hObj.controller.matrixWorld); vrRaycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat4);
   const hits = vrRaycaster.intersectObjects(vrButtons, false);
-  if (hits.length > 0 && hits[0].object.userData.cooldown <= 0) { hits[0].object.userData.cooldown = 0.42; hits[0].object.userData.action(); Sound.clang(0.6); pulseVRHaptic(side, 0.5, 40); return true; }
+  if (hits.length > 0 && hits[0].object.userData.cooldown <= 0) { hits[0].object.userData.cooldown = 0.42; hits[0].object.userData.action(); Sound.clang(0.6, currentPanKey, 0.2); pulseVRHaptic(side, 0.5, 40); return true; }
   return false;
 }
 function pulseVRHaptic(side, strength, ms) {
@@ -1293,25 +1685,27 @@ const panAngVel = new THREE.Vector3(0, 0, 0);
 let panTargetRotX = 0, panTargetRotZ = 0, tossTimer = 0;
 
 const toolPos = new THREE.Vector3(0, 1.5, 0), toolPrevPos = new THREE.Vector3(0, 1.5, 0), toolVel = new THREE.Vector3(0, 0, 0);
-let toolActive = false, toolPress = false, toolJustEntered = false;
+let toolActive = false, toolPress = false, toolJustEntered = false, toolWasInPan = false;
 
 rebuildPanMesh(currentPanKey); rebuildToolMesh(currentToolKey); refreshVRMenuTexts();
 
-let SH_CELL = 0.35, SH_GX = 40, SH_GY = 32, SH_GZ = 40, SH_TOTAL = 51200;
+let SH_CELL = 0.36, SH_GX = 42, SH_GY = 32, SH_GZ = 42, SH_TOTAL = 56448;
 let cellCounts, cellStarts, cellWrite;
 const pCell = new Int32Array(MAX_TOTAL_PARTICLES), sortedIndices = new Int32Array(MAX_TOTAL_PARTICLES);
 function initSpatialHash(grainScale) {
-  SH_CELL = Math.max(0.21, 0.44 * grainScale); SH_GX = Math.ceil(15.0 / SH_CELL); SH_GY = Math.ceil(12.0 / SH_CELL); SH_GZ = SH_GX; SH_TOTAL = SH_GX * SH_GY * SH_GZ;
+  SH_CELL = Math.max(0.28, 0.50 * grainScale); SH_GX = Math.ceil(16.0 / SH_CELL); SH_GY = Math.ceil(12.0 / SH_CELL); SH_GZ = SH_GX; SH_TOTAL = SH_GX * SH_GY * SH_GZ;
   cellCounts = new Int32Array(SH_TOTAL); cellStarts = new Int32Array(SH_TOTAL); cellWrite = new Int32Array(SH_TOTAL);
 }
 initSpatialHash(currentQuality.scale);
 
 function createP(type, x, y, z, gScale, extra = {}) {
+  const defMass = type === 'shrimp' ? 2.8 : (type === 'chashu' ? 2.3 : (type === 'negi' ? 0.45 : (type === 'veg' ? 0.55 : (type === 'oil' || type === 'liquid' ? 0.85 : 1.0))));
   return {
-    type, x, y, z, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.3, vz: (Math.random() - 0.5) * 0.5,
-    rx: Math.random() * 6.28, ry: Math.random() * 6.28, rz: Math.random() * 6.28, avx: (Math.random() - 0.5) * 3, avy: (Math.random() - 0.5) * 3,
-    gScale, r: 0.16 * gScale, sx: 0.9 + Math.random() * 0.25, sy: 0.9 + Math.random() * 0.25, sz: 0.9 + Math.random() * 0.25,
-    temp: 22, moisture: 0.68, oil: 0.0, eggCoat: 0.0, cook: 0.0, soy: 0.0, cookedEgg: 0.0, eggPart: 'beaten',
+    type, x, y, z, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.25, vz: (Math.random() - 0.5) * 0.4,
+    rx: Math.random() * 6.28, ry: Math.random() * 6.28, rz: Math.random() * 6.28, avx: (Math.random() - 0.5) * 2.5, avy: (Math.random() - 0.5) * 2.5,
+    gScale, r: 0.16 * gScale, mass: defMass, sx: 0.9 + Math.random() * 0.25, sy: 0.9 + Math.random() * 0.25, sz: 0.9 + Math.random() * 0.25,
+    temp: 22, moisture: 0.68, oil: 0.0, eggCoat: 0.0, cook: 0.0, soy: 0.0, cookedEgg: 0.0, eggPart: 'beaten', subType: '',
+    lardMelt: 1.0, fluidMerge: 0, touchingPan: false, surfNx: 0, surfNy: 1, surfNz: 0, inPanTime: 0,
     wasInPan: false, stuck: false, slx: 0, sly: 0, slz: 0, plx: 0, ply: 0, plz: 0, dead: false, eaten: false, ...extra
   };
 }
@@ -1354,13 +1748,13 @@ function addRiceCluster(mode, spawnOrigin = null) {
 function addEggRaw(spawnOrigin = null) {
   if (isPlateMode) return;
   const sc = 0.35 + currentQuality.scale * 0.65, want = Math.round(76 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'egg').length, addN = Math.min(want, MAX_EGG - cur), origin = getSpawnCenter(spawnOrigin, 2.6), cx = origin.x + (Math.random() - 0.5) * 0.8, cz = origin.z + (Math.random() - 0.5) * 0.8;
-  for (let i = 0; i < addN; i++) { const isYolk = i < addN * 0.38, rad = isYolk ? Math.random() * 0.38 : 0.38 + Math.random() * 0.75, ang = Math.random() * 6.28; particles.push(createP('egg', cx + Math.cos(ang) * rad, origin.y + (isYolk ? 0.25 : 0), cz + Math.sin(ang) * rad, sc, { r: 0.145 * sc, moisture: isYolk ? 0.65 : 0.88, temp: 16, eggPart: isYolk ? 'yolk' : 'white' })); }
+  for (let i = 0; i < addN; i++) { const isYolk = i < addN * 0.38, rad = isYolk ? Math.random() * 0.36 : 0.36 + Math.random() * 0.68, ang = Math.random() * 6.28; particles.push(createP('egg', cx + Math.cos(ang) * rad, origin.y + (isYolk ? 0.25 : 0), cz + Math.sin(ang) * rad, sc, { r: 0.145 * sc, moisture: isYolk ? 0.65 : 0.88, temp: 16, eggPart: isYolk ? 'yolk' : 'white' })); }
   showVRToast('🥚 生卵投入！手早く混ぜよう', '#e67700');
 }
 function addEggBeaten(spawnOrigin = null) {
   if (isPlateMode) return;
   const sc = 0.35 + currentQuality.scale * 0.65, want = Math.round(76 * currentQuality.ingMult * 1.4), cur = particles.filter(p => p.type === 'egg').length, origin = getSpawnCenter(spawnOrigin, 2.8);
-  for (let i = 0; i < Math.min(want, MAX_EGG - cur); i++) { const a = Math.random() * 6.28, rad = Math.random() * 1.1; particles.push(createP('egg', origin.x + Math.cos(a) * rad, origin.y + Math.random() * 0.6, origin.z + Math.sin(a) * rad, sc, { r: 0.145 * sc, moisture: 0.82, temp: 16, eggPart: 'beaten' })); }
+  for (let i = 0; i < Math.min(want, MAX_EGG - cur); i++) { const a = Math.random() * 6.28, rad = Math.random() * 0.9; particles.push(createP('egg', origin.x + Math.cos(a) * rad, origin.y + Math.random() * 0.5, origin.z + Math.sin(a) * rad, sc, { r: 0.145 * sc, moisture: 0.82, temp: 16, eggPart: 'beaten' })); }
   showVRToast('🥣 溶き卵投入！', '#e67700');
 }
 function addNegiPreset(spawnOrigin = null) {
@@ -1396,26 +1790,28 @@ function addOilPreset(oilKind, isSeasonPan = false, spawnOrigin = null) {
   panOilFilm = Math.min(1.0, panOilFilm + (isSeasonPan ? 0.65 : 0.42));
   if (panTemp > 150) spawnFX(panPos.x, panPos.y + 0.5, panPos.z, 10, 0xfff3bf, 0.8);
   for (const q of particles) if (q.stuck && Math.random() < 0.45) q.stuck = false;
-  const sc = 0.45 + currentQuality.scale * 0.55, want = Math.round(36 * currentQuality.ingMult), cur = particles.filter(q => q.type === 'oil').length, origin = getSpawnCenter(spawnOrigin, 2.5);
-  for (let i = 0; i < Math.min(want, MAX_OIL - cur); i++) particles.push(createP('oil', origin.x + (Math.random() - 0.5) * 1.8, origin.y + Math.random() * 0.7, origin.z + (Math.random() - 0.5) * 1.8, sc, { r: 0.11 * sc, moisture: 0, oil: 1.0, oilKind }));
-  showVRToast(isSeasonPan ? `🫗 油返し！油膜 ${Math.round(panOilFilm * 100)}%` : (oilKind === 'lard' ? '🧈 ラード投入！' : '🌰 ごま油投入！'), '#d97706');
+  const sc = 0.48 + currentQuality.scale * 0.52, want = Math.round(38 * currentQuality.ingMult), cur = particles.filter(q => q.type === 'oil').length, origin = getSpawnCenter(spawnOrigin, 2.5);
+  for (let i = 0; i < Math.min(want, MAX_OIL - cur); i++) {
+    const a = Math.random() * 6.28, r = Math.random() * 0.75;
+    particles.push(createP('oil', origin.x + Math.cos(a) * r, origin.y + Math.random() * 0.4, origin.z + Math.sin(a) * r, sc, { r: 0.125 * sc, moisture: 0, oil: 1.0, oilKind, lardMelt: oilKind === 'lard' ? 0.0 : 1.0 }));
+  }
+  showVRToast(isSeasonPan ? `🫗 油返し！油膜 ${Math.round(panOilFilm * 100)}%` : (oilKind === 'lard' ? '🧈 ラード投入！熱で溶けます' : '🌰 ごま油投入！'), '#d97706');
 }
 function addSeasoning(kind, spawnOrigin = null) {
   if (isPlateMode) return;
   const origin = getSpawnCenter(spawnOrigin, 3.3);
   if (kind === 'salt') seasonings.salt++; if (kind === 'umami') seasonings.umami++;
-  if (kind === 'sake') {
-    seasonings.sake++; Sound.toss(); spawnFX(panPos.x, panPos.y + 0.8, panPos.z, 32, 0xffffff, 1.15);
-    for (let i = bonds.length - 1; i >= 0; i--) { bonds[i].strength *= 0.62; if (bonds[i].strength < 0.14) { bonds[i] = bonds[bonds.length - 1]; bonds.pop(); } }
-    showVRToast('🍶 料理酒！塊がほぐれやすく！', '#1971c2'); return;
-  }
-  if (kind === 'soy') {
-    seasonings.soy++; particles.forEach(q => { if (Math.random() < 0.75) q.soy = Math.min(1, q.soy + 0.35); });
-    spawnFX(origin.x, panPos.y + 1.2, origin.z - 1.2, 20, 0xd9a86c, 0.8); showVRToast('🥢 鍋肌醤油！香ばしさUP', '#854d0e');
+  if (kind === 'sake' || kind === 'soy') {
+    if (kind === 'sake') seasonings.sake++; else seasonings.soy++;
+    const sc = currentQuality.scale, gSc = 0.45 + sc * 0.55, want = Math.round(26 * currentQuality.ingMult), cur = particles.filter(q => q.type === 'liquid').length;
+    for (let i = 0; i < Math.min(want, MAX_LIQUID - cur); i++) {
+      particles.push(createP('liquid', origin.x + (Math.random() - 0.5) * 0.4, origin.y + Math.random() * 0.3, origin.z + (Math.random() - 0.5) * 0.4, gSc, { subType: kind, r: 0.105 * gSc, moisture: 1.0, oil: 0.0 }));
+    }
+    showVRToast(kind === 'sake' ? '🍶 料理酒！塊がほぐれやすく！' : '🥢 鍋肌醤油！香ばしさUP', kind === 'sake' ? '#1971c2' : '#854d0e');
   } else {
     const col = kind === 'salt' ? 0xffffff : 0xfff3bf;
     for (let i = 0; i < 24 && effects.length < MAX_FX; i++) effects.push({ x: origin.x + (Math.random() - 0.5) * 2.2, y: origin.y, z: origin.z + (Math.random() - 0.5) * 2.2, vx: (Math.random() - 0.5) * 0.6, vy: -7.5, vz: (Math.random() - 0.5) * 0.6, scale: 0.25, color: col, life: 0.45, maxLife: 0.45 });
-    if (kind === 'salt') showVRToast(seasonings.salt > 3 ? '⚠️ 塩入れすぎ注意！(しょっぱい)' : `🧂 塩・胡椒 (${seasonings.salt}/3)`, seasonings.salt > 3 ? '#c92a2a' : '#2b8a3e');
+    if (kind === 'salt') showVRToast(seasonings.salt > 3 ? '⚠️ 塩入れすぎ注意！' : `🧂 塩・胡椒 (${seasonings.salt}/3)`, seasonings.salt > 3 ? '#c92a2a' : '#2b8a3e');
     else showVRToast('✨ うま味調味料投入！', '#e67700');
   }
 }
@@ -1425,22 +1821,27 @@ function spawnFX(x, y, z, count, colorHex = 0xffffff, maxLife = 1.0) {
 
 function quickPrep() {
   if (isPlateMode) backToCooking();
-  resetSim(); heatLevel = 82; document.getElementById('heatSlider').value = 82; panTemp = 190;
-  addOilPreset('lard', true); addEggRaw();
-  setTimeout(() => { addRiceCluster('warm'); addChashuPreset(); addNegiPreset(); addSeasoning('salt'); addSeasoning('umami'); }, 220);
+  resetSim(); heatLevel = 84; document.getElementById('heatSlider').value = 84; panTemp = 195;
+  addOilPreset('lard', true); triggerAutoPour('egg_raw');
+  setTimeout(() => { addRiceCluster('warm'); addChashuPreset(); addNegiPreset(); triggerAutoPour('salt'); triggerAutoPour('umami'); }, 260);
 }
 function resetSim() {
   for (const p of particles) p.dead = true;
   particles = []; bonds = []; effects = []; spilledCount = 0; panTemp = 25; panOilFilm = 0.0; initialRiceBonds = 0;
+  for (const ap of activeAutoPours) pourVisualGroup.remove(ap.mesh);
+  activeAutoPours = [];
   seasonings = { salt: 0, soy: 0, umami: 0, lard: 0, sesame: 0, sake: 0, aromaOil: 0 }; updateHUD();
 }
-function selectPan(key, btn) { currentPanKey = key; rebuildPanMesh(key); document.querySelectorAll('#panBtns button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
-function selectTool(key, btn) { currentToolKey = key; rebuildToolMesh(key); document.querySelectorAll('#toolBtns button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+function selectPan(key, btn) { currentPanKey = key; rebuildPanMesh(key); document.querySelectorAll('#panBtns button').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); }
+function selectTool(key, btn) { currentToolKey = key; rebuildToolMesh(key); document.querySelectorAll('#toolBtns button').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); }
 function tossPan(power = 1) {
   if (isPlateMode) return;
   const p = PAN_DEFS[currentPanKey].toss * power;
   panTargetPos.set(0, 1.05 * p, -0.55 * p); panTargetRotX = 0.28 * p; panTargetRotZ = (Math.random() - 0.5) * 0.05;
   tossTimer = 0.13; Sound.toss();
+  if (heatLevel > 68 && panTemp > 175 && (panOilFilm > 0.2 || particles.some(q => q.type === 'oil' || q.type === 'liquid'))) {
+    flambeTimer = Math.max(flambeTimer, 0.36);
+  }
 }
 function nudgePan(dx, dz) { if (isPlateMode) return; panTargetPos.set(dx * 0.85, 0.25, dz * 0.85); panTargetRotZ = -dx * 0.12; panTargetRotX = -dz * 0.12; tossTimer = 0.11; }
 
@@ -1455,7 +1856,7 @@ window.addEventListener('keydown', e => {
 document.getElementById('heatSlider').addEventListener('input', e => { heatLevel = Number(e.target.value); });
 
 // ==========================================
-// 11. マウス/タッチ入力 & VR完全対応 (直接掴む＋4本指握り＋ハンド向き修正)
+// 11. マウス/タッチ入力 & VR完全対応
 // ==========================================
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.6), intersectPt = new THREE.Vector3();
@@ -1519,7 +1920,7 @@ function updateToolTarget(e) {
     const dx = intersectPt.x - panPos.x, dz = intersectPt.z - panPos.z, r = Math.hypot(dx, dz);
     const clampedR = Math.min(r, maxR), scale = r > 0.001 ? clampedR / r : 1;
     const tx = panPos.x + dx * scale, tz = panPos.z + dz * scale;
-    const ty = panProfileY(currentPanKey, clampedR) + panPos.y + (toolPress ? 0.22 : 0.62);
+    const ty = panProfileY(currentPanKey, clampedR) + panPos.y + (toolPress ? 0.16 : 0.62);
     toolPos.set(tx, ty, tz);
     if (toolJustEntered) { toolPrevPos.copy(toolPos); toolJustEntered = false; }
   }
@@ -1528,17 +1929,20 @@ function eatAtPointer(e) {
   const rect = renderer.domElement.getBoundingClientRect();
   ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
-  const ray = raycaster.ray, closest = new THREE.Vector3(); let ate = false;
-  for (const p of particles) { if (p.eaten || p.type === 'oil') continue; const pt = new THREE.Vector3(p.x, p.y, p.z); ray.closestPointToPoint(pt, closest); if (closest.distanceTo(pt) < 0.72) { p.eaten = true; ate = true; } }
-  if (ate) Sound.toss();
+  const ray = raycaster.ray, closest = new THREE.Vector3(); let atePt = null;
+  for (const p of particles) {
+    if (p.eaten || p.type === 'oil' || p.type === 'liquid') continue;
+    const pt = new THREE.Vector3(p.x, p.y, p.z); ray.closestPointToPoint(pt, closest);
+    if (closest.distanceTo(pt) < 0.72) { p.eaten = true; atePt = pt; }
+  }
+  if (atePt) { settleDishAfterBite(atePt.x, atePt.y, atePt.z); Sound.eatBite(); }
 }
 
-// ★ハンドトラッキング：グリップ基底(+Y=親指側, -Z=指先方向) ＋ 4/3本指握り判定 ＋ 直接掴み
 const vrLocalTmp = new THREE.Vector3(), vrLocalTmp2 = new THREE.Vector3(), vrQuatTmp = new THREE.Quaternion(), wrQuatInv = new THREE.Quaternion();
 const vrGripAlign = new THREE.Quaternion(), vrBtnWorldPos = new THREE.Vector3(), vrTipWorldPos = new THREE.Vector3();
 const vrSegA = new THREE.Vector3(), vrSegB = new THREE.Vector3(), vrSegClosest = new THREE.Vector3(), vrRayDir = new THREE.Vector3(), vrRayOrig = new THREE.Vector3();
 const vrDishGrabOffset = new THREE.Vector3(), vrDishGrabRelQuat = new THREE.Quaternion();
-let wasToolActiveLast = false, vrEatCooldown = 0;
+let wasToolActiveLast = false, vrEatCooldown = 0, vrPourLevel = 0;
 const hMat4 = new THREE.Matrix4(), hFwd = new THREE.Vector3(), hRight = new THREE.Vector3(), hUp = new THREE.Vector3(), hZ = new THREE.Vector3(), hPalm = new THREE.Vector3();
 
 function distPointToSeg(pt, a, b) {
@@ -1568,6 +1972,7 @@ function computeHandPoseAndGrip(side, hObj) {
 }
 
 function updateXRInputs(dt) {
+  vrPourLevel = 0;
   if (!renderer.xr.isPresenting) return;
   if (needVRCalibrate) { needVRCalibrate = false; calibrateVRToPlayer(); }
   worldRoot.getWorldQuaternion(wrQuatInv).invert(); if (vrEatCooldown > 0) vrEatCooldown -= dt;
@@ -1586,7 +1991,7 @@ function updateXRInputs(dt) {
     }
     if (gp.buttons && gp.buttons.length >= 6) {
       const btnA = gp.buttons[4].pressed, btnB = gp.buttons[5].pressed;
-      if (btnA && !xrHands[side].prevBtnA) { if (isPlateMode) backToCooking(); else enterPlateMode(); Sound.clang(0.5); }
+      if (btnA && !xrHands[side].prevBtnA) { if (isPlateMode) backToCooking(); else enterPlateMode(); Sound.clang(0.5, currentPanKey, 0.2); }
       if (btnB && !xrHands[side].prevBtnB) { calibrateVRToPlayer(); Sound.toss(); showVRToast('📍 位置リセット', '#1971c2'); }
       xrHands[side].prevBtnA = btnA; xrHands[side].prevBtnB = btnB;
     }
@@ -1606,10 +2011,10 @@ function updateXRInputs(dt) {
     }
     if (vrMenuGroup.visible && !vrPropHeld[side]) for (const btn of vrButtons) {
       if (btn.userData.cooldown > 0) continue; btn.getWorldPosition(vrBtnWorldPos);
-      if (hObj.worldPos.distanceTo(vrBtnWorldPos) < 0.045) { btn.userData.cooldown = 0.48; btn.userData.action(); Sound.clang(0.6); pulseVRHaptic(side, 0.45, 35); break; }
+      if (hObj.worldPos.distanceTo(vrBtnWorldPos) < 0.045) { btn.userData.cooldown = 0.48; btn.userData.action(); Sound.clang(0.6, currentPanKey, 0.2); pulseVRHaptic(side, 0.45, 35); break; }
     }
   }
-  for (const pr of grabbableProps) { pr.mat.emissive.setHex(0x000000); if (pr.pourCooldown > 0) pr.pourCooldown -= dt; }
+  for (const pr of grabbableProps) pr.mat.emissive.setHex(0x000000);
   if (panHandleMat) panHandleMat.emissive.setHex(0x000000); if (toolHandleMat) toolHandleMat.emissive.setHex(0x000000);
   const panDef = PAN_DEFS[currentPanKey], panGripEnd = panDef.gripLocal.clone().applyQuaternion(panQuat).add(panPos), panGripStart = (panDef.gripStartLocal || panDef.gripLocal).clone().applyQuaternion(panQuat).add(panPos), panGripAlt = panDef.gripAltLocal ? panDef.gripAltLocal.clone().applyQuaternion(panQuat).add(panPos) : null;
 
@@ -1684,9 +2089,7 @@ function updateXRInputs(dt) {
         if (!wasToolActiveLast) { toolPrevPos.copy(toolPos); wasToolActiveLast = true; }
       } else if (vrPropHeld[side] && typeof vrPropHeld[side] === 'object') {
         const pr = vrPropHeld[side]; pr.pos.set(vrLocalTmp.x, vrLocalTmp.y - pr.grabCenterY * 0.5, vrLocalTmp.z); pr.quat.copy(wrQuatInv).multiply(hObj.worldQuat); pr.mat.emissive.setHex(0x442200);
-        vrSegA.set(0, 1, 0).applyQuaternion(pr.quat); vrSegB.set(0, pr.pourYOff, 0).applyQuaternion(pr.quat).add(pr.pos);
-        const overPan = Math.hypot(vrSegB.x - panPos.x, vrSegB.z - panPos.z) < (panDef.radius + 0.5) && vrSegB.y > panPos.y + 0.4;
-        if (overPan && (vrSegA.y < 0.52 || hObj.trigger) && pr.pourCooldown <= 0) { pr.pourCooldown = pr.def.cd || 0.9; pr.def.action(vrSegB); Sound.toss(); pulseVRHaptic(side, 0.55, 45); }
+        vrPourLevel = Math.max(vrPourLevel, processVRPropPouring(pr, side, dt));
       }
     }
     if (!panIsHeld) {
@@ -1701,7 +2104,7 @@ function updateXRInputs(dt) {
 }
 
 // ==========================================
-// 12. 物理ステップ (鍋の壁/コンロ衝突 + 連続補間＆底貫通完全防止)
+// 12. リアル物理ステップ (流体塊・表面張力・質量/摩擦・鍋叩き・貫通防止)
 // ==========================================
 const TOOL_STATS = {
   ladle:      { radius: 0.76, crush: 1.55, scrape: 1.0, stir: 1.15 },
@@ -1735,19 +2138,59 @@ function resolvePanEnvironmentCollision() {
   }
   if (maxPushY > 0) panPos.y += maxPushY;
   const hitStrength = Math.max(maxPushX, maxPushY, maxPushZ);
-  if (hitStrength > 0.10 && panPos.distanceTo(panPrevPos) > 0.08) {
+  if (hitStrength > 0.08 && panPos.distanceTo(panPrevPos) > 0.06) {
     const now = performance.now();
-    if (now - lastEnvClang > 160) {
-      lastEnvClang = now; Sound.clang(Math.min(1, hitStrength * 2.5));
-      if (renderer.xr.isPresenting && vrPropHeld.left === 'pan') pulseVRHaptic('left', 0.35, 30);
-      if (renderer.xr.isPresenting && vrPropHeld.right === 'pan') pulseVRHaptic('right', 0.35, 30);
+    if (now - lastEnvClang > 140) {
+      lastEnvClang = now;
+      Sound.stoveHit(Math.min(1, hitStrength * 2.5));
+      if (renderer.xr.isPresenting && vrPropHeld.left === 'pan') pulseVRHaptic('left', 0.42, 32);
+      if (renderer.xr.isPresenting && vrPropHeld.right === 'pan') pulseVRHaptic('right', 0.42, 32);
     }
   }
 }
 
-function stepPhysics3D(dt) {
+function constrainToolToPan(panDef, isVR, fillRatio) {
+  if (!toolActive) { toolWasInPan = false; return; }
+  tmpLocalP.set(toolPos.x - panPos.x, toolPos.y - panPos.y, toolPos.z - panPos.z).applyQuaternion(panQuatInv);
+  const rHoriz = Math.hypot(tmpLocalP.x, tmpLocalP.z);
+  if (rHoriz <= panDef.radius + 0.14 && tmpLocalP.y > -0.85) {
+    const clampR = Math.min(rHoriz, panDef.radius);
+    const minY = panProfileY(currentPanKey, clampR) + 0.14;
+    if (tmpLocalP.y < minY) {
+      const pushUp = minY - tmpLocalP.y;
+      const spd = toolVel.length();
+      const tangSpd = Math.hypot(toolVel.x - panVel.x, toolVel.z - panVel.z);
+      if (!toolWasInPan || (toolVel.y - panVel.y) < -1.8) {
+        if (spd > 1.2) {
+          Sound.clang(Math.min(1.0, 0.25 + spd / 11), currentPanKey, fillRatio);
+          if (isVR) {
+            if (vrPropHeld.right === 'tool' || grabMode === 'classic') pulseVRHaptic('right', Math.min(0.8, 0.25 + spd / 16), 30);
+            else if (vrPropHeld.left === 'tool') pulseVRHaptic('left', Math.min(0.8, 0.25 + spd / 16), 30);
+          }
+        }
+      } else if (tangSpd > 1.8 && currentToolKey !== 'chopsticks') {
+        Sound.scrape(tangSpd);
+      }
+      tmpLocalP.y = minY;
+      tmpV1.copy(tmpLocalP).applyQuaternion(panQuat).add(panPos);
+      if (isVR) {
+        tmpV2.copy(tmpV1).sub(toolPos);
+        toolGroup.position.add(tmpV2);
+      }
+      toolPos.copy(tmpV1);
+      toolWasInPan = true;
+    } else {
+      toolWasInPan = (tmpLocalP.y <= minY + 0.16);
+    }
+  } else {
+    toolWasInPan = false;
+  }
+}
+
+function stepPhysics3D(dt, activePourLevel = 0) {
   const safeDt = Math.max(0.004, dt), panDef = PAN_DEFS[currentPanKey], isVR = renderer.xr.isPresenting;
   const toolStat = TOOL_STATS[currentToolKey];
+  const fillRatio = Math.min(1.0, particles.length / Math.max(120, 260 * currentQuality.riceMult));
 
   if (!isVR) {
     if (tossTimer > 0) { tossTimer -= safeDt; if (tossTimer <= 0) { panTargetPos.set(0, 0, 0); panTargetRotX = 0; panTargetRotZ = 0; } }
@@ -1759,7 +2202,7 @@ function stepPhysics3D(dt) {
   const lerpK = isVR ? Math.min(1, safeDt * (panHeldNow ? 40 : 14)) : Math.min(1, safeDt * 18);
   panPos.lerp(panTargetPos, lerpK);
   panQuat.slerp(panTargetQuat, lerpK);
-  resolvePanEnvironmentCollision(); // ★鍋と壁・コンロの衝突処理
+  resolvePanEnvironmentCollision();
   panQuatInv.copy(panQuat).invert();
 
   panVel.subVectors(panPos, panPrevPos).divideScalar(safeDt).clampLength(0, 38);
@@ -1770,16 +2213,23 @@ function stepPhysics3D(dt) {
     const s = Math.sin(halfAng); panAngVel.set(dqQuat.x / s, dqQuat.y / s, dqQuat.z / s).multiplyScalar((2 * halfAng) / safeDt).clampLength(0, 16);
   } else panAngVel.set(0, 0, 0);
 
+  // VR時、鍋を大きく振った時もFlambé
+  if (isVR && panVel.y > 4.5 && heatLevel > 68 && panTemp > 175 && panOilFilm > 0.2) {
+    flambeTimer = Math.max(flambeTimer, 0.32);
+  }
+
   panGroup.position.copy(panPos); panGroup.quaternion.copy(panQuat);
 
   if (!isVR) { toolGroup.position.copy(toolPos); toolGroup.rotation.set(0, 0, 0); }
+  toolVel.subVectors(toolPos, toolPrevPos).divideScalar(safeDt).clampLength(0, 22);
+  constrainToolToPan(panDef, isVR, fillRatio);
   const toolMoveDist = toolPos.distanceTo(toolPrevPos);
-  toolVel.subVectors(toolPos, toolPrevPos).divideScalar(safeDt).clampLength(0, 20);
+  toolVel.subVectors(toolPos, toolPrevPos).divideScalar(safeDt).clampLength(0, 22);
+
   toolGroup.visible = (!isVR || grabMode === 'direct' || (toolActive && !isPlateMode));
   if (isPlateMode) toolGroup.visible = false;
   else if (!isVR && !toolActive) toolGroup.visible = false;
 
-  // 火との距離による加熱率
   const dFireXZ = Math.hypot(panPos.x, panPos.z), dFireY = Math.max(0, panPos.y);
   fireHitRatio = Math.max(0, 1 - Math.max(0, dFireXZ - 1.5) / 2.8) * Math.max(0, 1 - Math.max(0, dFireY - 0.5) / 1.8);
   const targetPanTemp = 24 + (heatLevel / 100) * fireHitRatio * (panDef.maxTemp - 24);
@@ -1792,14 +2242,27 @@ function stepPhysics3D(dt) {
     panMat.roughness = panDef.nonStick ? 0.24 : (0.58 - panOilFilm * 0.34);
   }
 
+  // 適温油煙サイン
+  if (panTemp > 175 && panOilFilm > 0.16 && Math.random() < 0.14) {
+    spawnFX(panPos.x + (Math.random() - 0.5) * 2.4, panPos.y + 0.35, panPos.z + (Math.random() - 0.5) * 2.4, 1, 0xe8edf2, 1.3);
+  }
+
   const heatNorm = heatLevel / 100;
   flameGroup.visible = heatLevel > 0;
-  fireLight.intensity = heatNorm * (0.4 + 1.4 * fireHitRatio + Math.sin(performance.now() * 0.025) * 0.3);
+  fireLight.intensity = heatNorm * (0.4 + 1.4 * fireHitRatio + Math.sin(performance.now() * 0.025) * 0.3) + (flambeTimer > 0 ? 2.5 : 0);
   const nowSec = performance.now() * 0.015;
   for (const fm of flameMeshes) { const fl = 0.7 + 0.35 * Math.sin(nowSec + fm.userData.phase); fm.scale.set(0.6 + heatNorm * 0.55, 0.2 + heatNorm * 1.15 * fl, 0.6 + heatNorm * 0.55); }
 
+  if (flambeTimer > 0) {
+    flambeTimer -= safeDt;
+    flambeGroup.visible = true; flambeGroup.position.copy(panPos); flambeGroup.quaternion.copy(panQuat);
+    flambeMat.opacity = Math.min(0.6, flambeTimer * 1.8);
+    for (let f = 0; f < flambeTongues.length; f++) {
+      const ft = flambeTongues[f]; ft.scale.set(0.8 + Math.random() * 0.4, 0.7 + Math.sin(nowSec * 2 + f) * 0.5, 0.8 + Math.random() * 0.4);
+    }
+  } else flambeGroup.visible = false;
+
   let sizzleAccum = 0;
-  // VRで鍋を速く動かした時は自動でサブステップを増やして貫通を完全阻止
   const panMoveDist = panPos.distanceTo(panPrevPos);
   const subSteps = Math.max(currentQuality.subSteps, (panMoveDist > 0.25 || toolMoveDist > 0.45) ? 6 : currentQuality.subSteps);
   const sDt = safeDt / subSteps, gravity = isVR ? 112.0 : 92.0;
@@ -1807,7 +2270,6 @@ function stepPhysics3D(dt) {
   const heatFactor = 1.0 / Math.max(0.55, Math.sqrt(currentQuality.scale)), toolSpeed = toolVel.length();
 
   for (let s = 0; s < subSteps; s++) {
-    // ★サブステップ内での鍋位置・姿勢補間（高速煽り貫通バグを完全撲滅！）
     const frac = (s + 1) / subSteps;
     subPanPos.copy(panPrevPos).lerp(panPos, frac);
     subPanQuat.copy(panPrevQuat).slerp(panQuat, frac);
@@ -1815,7 +2277,11 @@ function stepPhysics3D(dt) {
     subToolPos.copy(toolPrevPos).lerp(toolPos, frac);
 
     const N = particles.length;
-    const hOffX = -subPanPos.x + 7.5, hOffY = -subPanPos.y + 2.0, hOffZ = -subPanPos.z + 7.5;
+    if (s === 0) {
+      for (let i = 0; i < N; i++) { particles[i].fluidMerge = 0; particles[i].touchingPan = false; }
+    }
+
+    const hOffX = -subPanPos.x + 8.0, hOffY = -subPanPos.y + 2.0, hOffZ = -subPanPos.z + 8.0;
     cellCounts.fill(0);
     for (let i = 0; i < N; i++) {
       const p = particles[i], gx = ((p.x + hOffX) * invCell) | 0, gy = ((p.y + hOffY) * invCell) | 0, gz = ((p.z + hOffZ) * invCell) | 0;
@@ -1844,26 +2310,93 @@ function stepPhysics3D(dt) {
               const j = sortedIndices[k]; if (j <= i) continue;
               const b = particles[j];
               const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, minD = a.r + b.r, dSq = dx * dx + dy * dy + dz * dz;
-              if (dSq < minD * minD * 1.36 && dSq > 0.000001) {
+              const isOilPair = (a.type === 'oil' && b.type === 'oil' && a.lardMelt > 0.35 && b.lardMelt > 0.35);
+              const isLiqPair = (a.type === 'liquid' && b.type === 'liquid' && a.subType === b.subType);
+              const isRawEggPair = (a.type === 'egg' && b.type === 'egg' && a.cookedEgg < 0.45 && b.cookedEgg < 0.45);
+              const isFluidPair = isOilPair || isLiqPair || isRawEggPair;
+              const checkR = isFluidPair ? minD * 2.35 : minD * 1.25;
+
+              if (dSq < checkR * checkR && dSq > 0.000001) {
                 const dist = Math.sqrt(dSq), invD = 1.0 / dist, nxV = dx * invD, nyV = dy * invD, nzV = dz * invD;
-                if (dist < minD) {
-                  const overlap = (minD - dist) * 0.44;
-                  if (!a.stuck) { a.x -= nxV * overlap; a.y -= nyV * overlap; a.z -= nzV * overlap; }
-                  if (!b.stuck) { b.x += nxV * overlap; b.y += nyV * overlap; b.z += nzV * overlap; }
-                  const vn = (b.vx - a.vx) * nxV + (b.vy - a.vy) * nyV + (b.vz - a.vz) * nzV;
-                  if (vn < 0) {
-                    const imp = -1.04 * vn * 0.5;
-                    if (!a.stuck) { a.vx -= imp * nxV; a.vy -= imp * nyV; a.vz -= imp * nzV; }
-                    if (!b.stuck) { b.vx += imp * nxV; b.vy += imp * nyV; b.vz += imp * nzV; }
+
+                if (isFluidPair) {
+                  if (s === 0) { a.fluidMerge++; b.fluidMerge++; }
+                  // 表面張力（油同士・生卵同士・液体同士がくっついて一つの液体の塊になる！）
+                  if (dist > minD * 0.65) {
+                    const surfSt = isRawEggPair && (a.eggPart === 'yolk' || b.eggPart === 'yolk') ? 32.0 : 22.0;
+                    const pull = surfSt * (dist - minD * 0.65) * sDt;
+                    if (!a.stuck) { a.vx += nxV * pull; a.vy += nyV * pull; a.vz += nzV * pull; }
+                    if (!b.stuck) { b.vx -= nxV * pull; b.vy -= nyV * pull; b.vz -= nzV * pull; }
                   }
-                  const avgT = (a.temp + b.temp) * 0.5; a.temp += (avgT - a.temp) * 0.08; b.temp += (avgT - b.temp) * 0.08;
-                  if (a.type === 'oil' && b.type !== 'oil') { b.oil = Math.min(1, b.oil + 0.16); a.oil -= 0.06; }
-                  else if (b.type === 'oil' && a.type !== 'oil') { a.oil = Math.min(1, a.oil + 0.16); b.oil -= 0.06; }
+                  // 流体粘性（一緒にトロッと流れる）
+                  const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
+                  const visc = isRawEggPair ? 0.14 : (isOilPair ? 0.10 : 0.06);
+                  if (!a.stuck) { a.vx += rvx * visc; a.vy += rvy * visc; a.vz += rvz * visc; }
+                  if (!b.stuck) { b.vx -= rvx * visc; b.vy -= rvy * visc; b.vz -= rvz * visc; }
+                  // 柔らかい流体圧力反発（わずかに重なり合って隙間のない液塊へ）
+                  if (dist < minD * 0.80) {
+                    const overlap = (minD * 0.80 - dist) * 0.24;
+                    if (!a.stuck) { a.x -= nxV * overlap; a.y -= nyV * overlap; a.z -= nzV * overlap; }
+                    if (!b.stuck) { b.x += nxV * overlap; b.y += nyV * overlap; b.z += nzV * overlap; }
+                  }
+                } else if (dist < minD) {
+                  // 質量重み付き固形衝突 ＋ クーロン摩擦 ＋ 転がりトルク
+                  const invSum = 1.0 / (a.mass + b.mass), wA = b.mass * invSum, wB = a.mass * invSum;
+                  const overlap = (minD - dist) * 0.56;
+                  if (!a.stuck) { a.x -= nxV * overlap * wA; a.y -= nyV * overlap * wA; a.z -= nzV * overlap * wA; }
+                  if (!b.stuck) { b.x += nxV * overlap * wB; b.y += nyV * overlap * wB; b.z += nzV * overlap * wB; }
+
+                  const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
+                  const vn = rvx * nxV + rvy * nyV + rvz * nzV;
+                  if (vn < 0) {
+                    const isDryRice = (a.type === 'rice' && b.type === 'rice' && (a.moisture < 0.42 || a.oil > 0.2 || a.eggCoat > 0.35));
+                    const restit = isDryRice ? 1.24 : 1.04;
+                    const imp = -restit * vn;
+                    if (!a.stuck) { a.vx -= imp * nxV * wA; a.vy -= imp * nyV * wA; a.vz -= imp * nzV * wA; }
+                    if (!b.stuck) { b.vx += imp * nxV * wB; b.vy += imp * nyV * wB; b.vz += imp * nzV * wB; }
+
+                    // 接線摩擦（しっとり米は摩擦大・パラパラ米は低摩擦）
+                    const vtx = rvx - vn * nxV, vty = rvy - vn * nyV, vtz = rvz - vn * nzV;
+                    const mu = (a.type === 'rice' && b.type === 'rice') ? (isDryRice ? 0.08 : 0.32) : 0.18;
+                    if (!a.stuck) { a.vx += vtx * mu * wA; a.vy += vty * mu * wA; a.vz += vtz * mu * wA; a.avx += (nyV * vtz - nzV * vty) * 1.4; a.avy += (nzV * vtx - nxV * vtz) * 1.4; }
+                    if (!b.stuck) { b.vx -= vtx * mu * wB; b.vy -= vty * mu * wB; b.vz -= vtz * mu * wB; b.avx -= (nyV * vtz - nzV * vty) * 1.4; b.avy -= (nzV * vtx - nxV * vtz) * 1.4; }
+                  }
+                } else if (a.type === 'rice' && b.type === 'rice' && a.moisture > 0.48 && b.moisture > 0.48 && a.oil < 0.2 && b.oil < 0.2 && a.eggCoat < 0.25 && b.eggCoat < 0.25) {
+                  // 水分の多い米の緩やかな粘着引力（炒めて油が回ると消えてパラパラに）
+                  const stickPull = 4.5 * sDt;
+                  if (!a.stuck) { a.vx += nxV * stickPull; a.vy += nyV * stickPull; a.vz += nzV * stickPull; }
+                  if (!b.stuck) { b.vx -= nxV * stickPull; b.vy -= nyV * stickPull; b.vz -= nzV * stickPull; }
+                }
+
+                // 熱・油・卵・醤油・水分の移動（sDtスケールで滑らかに持続）
+                if (dist < minD * 1.32) {
+                  const avgT = (a.temp + b.temp) * 0.5; a.temp += (avgT - a.temp) * 0.09; b.temp += (avgT - b.temp) * 0.09;
+                  if (a.type === 'oil' && b.type !== 'oil' && b.oil < 0.92) {
+                    const tr = Math.min(0.18 * sDt * 18, 0.08);
+                    b.oil = Math.min(1, b.oil + tr * 1.6); a.oil -= tr * 0.28;
+                  } else if (b.type === 'oil' && a.type !== 'oil' && a.oil < 0.92) {
+                    const tr = Math.min(0.18 * sDt * 18, 0.08);
+                    a.oil = Math.min(1, a.oil + tr * 1.6); b.oil -= tr * 0.28;
+                  }
+
+                  if (a.type === 'liquid' && b.type === 'rice') {
+                    const tr = 1.6 * sDt;
+                    if (a.subType === 'soy') b.soy = Math.min(1, b.soy + tr * 1.8);
+                    else if (a.subType === 'sake') b.moisture = Math.min(0.85, b.moisture + tr * 0.4);
+                    a.moisture -= tr * 0.9;
+                  } else if (b.type === 'liquid' && a.type === 'rice') {
+                    const tr = 1.6 * sDt;
+                    if (b.subType === 'soy') a.soy = Math.min(1, a.soy + tr * 1.8);
+                    else if (b.subType === 'sake') a.moisture = Math.min(0.85, a.moisture + tr * 0.4);
+                    b.moisture -= tr * 0.9;
+                  }
+
                   if (a.type === 'egg' && b.type === 'egg' && a.eggPart !== b.eggPart) { a.eggPart = 'beaten'; b.eggPart = 'beaten'; }
                   const eggBoost = (a.eggPart === 'yolk' || b.eggPart === 'yolk') ? 1.45 : ((a.eggPart === 'white' || b.eggPart === 'white') ? 0.55 : 1.0);
-                  if (a.type === 'egg' && a.cookedEgg < 0.90 && b.type === 'rice') { b.eggCoat = Math.min(1, b.eggCoat + 0.13 * (1 - a.cookedEgg * 0.65) * eggBoost); a.moisture = Math.max(0.2, a.moisture - 0.012); }
-                  else if (b.type === 'egg' && b.cookedEgg < 0.90 && a.type === 'rice') { a.eggCoat = Math.min(1, a.eggCoat + 0.13 * (1 - b.cookedEgg * 0.65) * eggBoost); b.moisture = Math.max(0.2, b.moisture - 0.012); }
-                  else if (a.type === 'rice' && b.type === 'rice') { const diffCoat = a.eggCoat - b.eggCoat; if (Math.abs(diffCoat) > 0.08) { const tr = diffCoat * 0.025; a.eggCoat -= tr; b.eggCoat += tr; } }
+                  if (a.type === 'egg' && a.cookedEgg < 0.88 && b.type === 'rice') { b.eggCoat = Math.min(1, b.eggCoat + 2.2 * sDt * (1 - a.cookedEgg * 0.65) * eggBoost); a.moisture = Math.max(0.2, a.moisture - 0.35 * sDt); }
+                  else if (b.type === 'egg' && b.cookedEgg < 0.88 && a.type === 'rice') { a.eggCoat = Math.min(1, a.eggCoat + 2.2 * sDt * (1 - b.cookedEgg * 0.65) * eggBoost); b.moisture = Math.max(0.2, b.moisture - 0.35 * sDt); }
+                  else if (a.type === 'rice' && b.type === 'rice') { const diffCoat = a.eggCoat - b.eggCoat; if (Math.abs(diffCoat) > 0.08) { const tr = diffCoat * 0.03; a.eggCoat -= tr; b.eggCoat += tr; } }
+
                   if (a.type === 'veg' && (a.subType === 'lettuce' || a.subType === 'kimchi') && a.temp > 75 && a.moisture > 0.3 && b.type === 'rice') {
                     const leak = 0.012 * sDt; a.moisture -= leak; b.moisture = Math.min(0.85, b.moisture + leak * 1.4);
                   } else if (b.type === 'veg' && (b.subType === 'lettuce' || b.subType === 'kimchi') && b.temp > 75 && b.moisture > 0.3 && a.type === 'rice') {
@@ -1885,12 +2418,12 @@ function stepPhysics3D(dt) {
       if (toolActive) {
         const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5, mz = (a.z + b.z) * 0.5;
         if (Math.hypot(mx - subToolPos.x, my - subToolPos.y, mz - subToolPos.z) < toolStat.radius + 0.36) {
-          bd.strength -= (toolPress ? 3.4 : (toolSpeed > 3.5 ? 2.6 : 1.45)) * toolStat.crush * (0.65 + toolSpeed * 0.28) * sDt;
+          bd.strength -= (toolPress ? 3.5 : (toolSpeed > 3.5 ? 2.7 : 1.45)) * toolStat.crush * (0.65 + toolSpeed * 0.28) * sDt;
         }
       }
       if (s === 0) {
         const avgOil = (a.oil + b.oil) * 0.5 + (a.eggCoat + b.eggCoat) * 0.35, avgM = (a.moisture + b.moisture) * 0.5, avgT = (a.temp + b.temp) * 0.5;
-        if (avgOil > 0.25 || avgM < 0.45) bd.strength -= (avgOil * 0.32 + (avgT > 110 ? 0.14 : 0)) * sDt * subSteps;
+        if (avgOil > 0.24 || avgM < 0.45) bd.strength -= (avgOil * 0.34 + (avgT > 110 ? 0.14 : 0)) * sDt * subSteps;
       }
       if (bd.strength <= 0.12) { bonds[i] = bonds[bonds.length - 1]; bonds.pop(); continue; }
       if (dist > 0.0001) {
@@ -1909,8 +2442,8 @@ function stepPhysics3D(dt) {
         tmpV1.set(p.slx, p.sly, p.slz).applyQuaternion(subPanQuat);
         p.x = subPanPos.x + tmpV1.x; p.y = subPanPos.y + tmpV1.y; p.z = subPanPos.z + tmpV1.z;
         p.vx = panVel.x; p.vy = panVel.y; p.vz = panVel.z;
-        if (toolActive && Math.hypot(p.x - subToolPos.x, p.y - subToolPos.y, p.z - subToolPos.z) < toolR + 0.42) {
-          if (toolPress || toolSpeed > 1.8) { if (Math.random() < 0.35 * toolStat.scrape) { p.stuck = false; p.vy += 2.2; p.vx += toolVel.x * 0.25; p.vz += toolVel.z * 0.25; } }
+        if (toolActive && Math.hypot(p.x - subToolPos.x, p.y - subToolPos.y, p.z - subToolPos.z) < toolR + 0.44) {
+          if (toolPress || toolSpeed > 1.6) { if (Math.random() < 0.38 * toolStat.scrape) { p.stuck = false; p.vy += 2.3; p.vx += toolVel.x * 0.25; p.vz += toolVel.z * 0.25; } }
         }
         if (s === 0) {
           p.temp += (panTemp - p.temp) * safeDt * 2.5;
@@ -1920,14 +2453,17 @@ function stepPhysics3D(dt) {
         continue;
       }
 
-      p.vy -= gravity * sDt; p.vx *= (1 - 0.6 * sDt); p.vy *= (1 - 0.25 * sDt); p.vz *= (1 - 0.6 * sDt);
+      // レタスやネギは軽いので少し空気抵抗を受ける
+      const airDrag = (p.type === 'veg' && p.subType === 'lettuce') ? 1.5 : (p.type === 'negi' ? 1.1 : 0.55);
+      p.vy -= gravity * sDt; p.vx *= (1 - airDrag * sDt); p.vy *= (1 - 0.24 * sDt); p.vz *= (1 - airDrag * sDt);
+
       if (toolActive) {
         const dx = p.x - subToolPos.x, dy = p.y - subToolPos.y, dz = p.z - subToolPos.z, dSq = dx * dx + dy * dy + dz * dz, hitR = toolR + p.r;
         if (dSq < hitR * hitR && dSq > 0.0001) {
           const d = Math.sqrt(dSq), nx = dx / d, ny = dy / d, nz = dz / d, pen = hitR - d;
           p.x += nx * pen * 0.45; p.y += ny * pen * 0.35; p.z += nz * pen * 0.45;
-          const mult = (toolPress ? 1.2 : 0.88) * toolStat.stir;
-          p.vx += (toolVel.x * 0.24 + nx * 1.3) * mult; p.vz += (toolVel.z * 0.24 + nz * 1.3) * mult;
+          const mult = (toolPress ? 1.25 : 0.90) * toolStat.stir / Math.sqrt(p.mass);
+          p.vx += (toolVel.x * 0.25 + nx * 1.35) * mult; p.vz += (toolVel.z * 0.25 + nz * 1.35) * mult;
           p.vy += Math.min(2.6, Math.max(-1.5, toolVel.y * 0.08 + ny * 0.7 + 0.5)) * mult * 0.42;
           p.avx += (Math.random() - 0.5) * 10; p.avy += (Math.random() - 0.5) * 10;
           if (toolPress && p.type === 'rice') p.moisture = Math.max(0.06, p.moisture - 0.0025);
@@ -1935,9 +2471,8 @@ function stepPhysics3D(dt) {
       }
       const spdSq = p.vx * p.vx + p.vy * p.vy + p.vz * p.vz;
       if (spdSq > 34 * 34) { const f = 34 / Math.sqrt(spdSq); p.vx *= f; p.vy *= f; p.vz *= f; }
-      p.x += p.vx * sDt; p.y += p.vy * sDt; p.z += p.vz * sDt; p.rx += p.avx * sDt; p.ry += p.avy * sDt; p.avx *= 0.96; p.avy *= 0.96;
+      p.x += p.vx * sDt; p.y += p.vy * sDt; p.z += p.vz * sDt; p.rx += p.avx * sDt; p.ry += p.avy * sDt; p.avx *= 0.95; p.avy *= 0.95;
 
-      // ★補間済み鍋座標との衝突判定＋貫通防止 (wasInPan救済！)
       tmpV1.set(p.x - subPanPos.x, p.y - subPanPos.y, p.z - subPanPos.z);
       tmpLocalP.copy(tmpV1).applyQuaternion(subPanQuatInv);
       const rHoriz = Math.hypot(tmpLocalP.x, tmpLocalP.z);
@@ -1954,12 +2489,25 @@ function stepPhysics3D(dt) {
             tmpLocalN.set(-slope * tmpLocalP.x * invR, 1.0, -slope * tmpLocalP.z * invR).normalize();
             const pen = (floorY + p.r) - tmpLocalP.y; tmpWorldN.copy(tmpLocalN).applyQuaternion(subPanQuat);
             p.x += tmpWorldN.x * pen; p.y += tmpWorldN.y * pen; p.z += tmpWorldN.z * pen;
+            p.surfNx = tmpWorldN.x; p.surfNy = tmpWorldN.y; p.surfNz = tmpWorldN.z;
+
             tmpV2.crossVectors(panAngVel, tmpV1).add(panVel);
-            const vn = (p.vx - tmpV2.x) * tmpWorldN.x + (p.vy - tmpV2.y) * tmpWorldN.y + (p.vz - tmpV2.z) * tmpWorldN.z;
+            const rvx = p.vx - tmpV2.x, rvy = p.vy - tmpV2.y, rvz = p.vz - tmpV2.z;
+            const vn = rvx * tmpWorldN.x + rvy * tmpWorldN.y + rvz * tmpWorldN.z;
             if (vn < 0) {
-              p.vx -= 1.06 * vn * tmpWorldN.x; p.vy -= 1.06 * vn * tmpWorldN.y; p.vz -= 1.06 * vn * tmpWorldN.z;
-              const fric = 0.08 + (1 - Math.max(p.oil, panOilFilm * 0.7)) * 0.22 * panDef.stick;
+              const bnc = (p.type === 'oil' || p.type === 'liquid') ? 1.02 : 1.06;
+              p.vx -= bnc * vn * tmpWorldN.x; p.vy -= bnc * vn * tmpWorldN.y; p.vz -= bnc * vn * tmpWorldN.z;
+              const isSlippery = (p.type === 'oil' || p.type === 'liquid' || p.oil > 0.35 || panOilFilm > 0.4);
+              const fric = (isSlippery ? 0.04 : 0.14) + (1 - Math.max(p.oil, panOilFilm * 0.7)) * 0.18 * panDef.stick;
               p.vx = tmpV2.x + (p.vx - tmpV2.x) * (1 - fric); p.vy = tmpV2.y + (p.vy - tmpV2.y) * (1 - fric); p.vz = tmpV2.z + (p.vz - tmpV2.z) * (1 - fric);
+              // 微小振動スリープ安定化
+              if (Math.abs(p.vx - tmpV2.x) < 0.08 && Math.abs(p.vz - tmpV2.z) < 0.08) {
+                p.vx = tmpV2.x + (p.vx - tmpV2.x) * 0.5; p.vz = tmpV2.z + (p.vz - tmpV2.z) * 0.5;
+              }
+            }
+            // お米・ネギが鍋底に沿って自然に寝る姿勢制御
+            if (p.type === 'rice' || p.type === 'negi') {
+              p.rx *= 0.88; p.rz *= 0.88;
             }
             if (s === 0 && !panDef.nonStick && (p.type === 'rice' || p.type === 'egg')) {
               const oilProtect = Math.max(panOilFilm, p.oil), relSpd = Math.hypot(p.vx - tmpV2.x, p.vz - tmpV2.z);
@@ -1969,6 +2517,7 @@ function stepPhysics3D(dt) {
         } else if (p.wasInPan && tmpLocalP.y < panDef.depth + p.r && tmpLocalP.y > -2.5) {
           touchingPan = true; const invR = 1.0 / rHoriz, wallR = panDef.radius - p.r * 0.85, targetY = Math.max(tmpLocalP.y, panProfileY(currentPanKey, wallR) + p.r * 0.45);
           tmpLocalN.set(-tmpLocalP.x * invR, 0.25, -tmpLocalP.z * invR).normalize(); tmpWorldN.copy(tmpLocalN).applyQuaternion(subPanQuat);
+          p.surfNx = tmpWorldN.x; p.surfNy = tmpWorldN.y; p.surfNz = tmpWorldN.z;
           tmpV2.set(tmpLocalP.x * invR * wallR, targetY, tmpLocalP.z * invR * wallR).applyQuaternion(subPanQuat).add(subPanPos);
           p.x = tmpV2.x; p.y = tmpV2.y; p.z = tmpV2.z; tmpV2.crossVectors(panAngVel, tmpV1).add(panVel);
           const vn = (p.vx - tmpV2.x) * tmpWorldN.x + (p.vy - tmpV2.y) * tmpWorldN.y + (p.vz - tmpV2.z) * tmpWorldN.z;
@@ -1977,45 +2526,69 @@ function stepPhysics3D(dt) {
       } else p.wasInPan = false;
 
       if (s === 0) {
+        p.touchingPan = touchingPan;
         if (touchingPan) {
-          p.temp += (panTemp - p.temp) * safeDt * 1.65 * heatFactor * (1 + Math.max(p.oil, panOilFilm * 0.5) * 0.65);
-          if (p.temp > 102 && p.moisture > 0.05) {
-            const evap = Math.min(p.moisture, (p.temp - 100) * 0.0011 * safeDt);
-            p.moisture -= evap; sizzleAccum += evap * 24;
-            if (Math.random() < 0.014 * currentQuality.scale) spawnFX(p.x, p.y, p.z, 1, 0xffffff, 1.0);
+          if (p.inPanTime === 0 && panTemp > 115 && (p.type === 'liquid' || p.type === 'egg' || p.type === 'oil')) {
+            Sound.splashSizzle(p.type === 'liquid' ? 0.95 : 0.65);
           }
-          if (p.type === 'oil' && panTemp > 170) sizzleAccum += 0.025;
+          p.inPanTime += safeDt;
+          p.temp += (panTemp - p.temp) * safeDt * 1.65 * heatFactor * (1 + Math.max(p.oil, panOilFilm * 0.5) * 0.65);
+
+          // ラードの熱溶解（固体ラード塊→黄金液体油塊へ）
+          if (p.type === 'oil' && p.oilKind === 'lard' && p.temp > 38 && p.lardMelt < 1.0) {
+            p.lardMelt = Math.min(1.0, p.lardMelt + (p.temp - 35) * 0.015 * safeDt);
+          }
+          // 油が熱い鍋に触れると鍋底油膜もじんわり広がる
+          if (p.type === 'oil' && p.lardMelt > 0.5) {
+            panOilFilm = Math.min(1.0, panOilFilm + 0.018 * safeDt);
+          }
+          // 醤油・料理酒の気化反応
+          if (p.type === 'liquid') {
+            if (p.temp > 105) {
+              const ev = (p.subType === 'sake' ? 1.85 : 1.15) * ((p.temp - 100) * 0.012) * safeDt;
+              p.moisture -= ev; sizzleAccum += ev * 32;
+              if (Math.random() < 0.25) spawnFX(p.x, p.y, p.z, 1, p.subType === 'soy' ? 0xd9a86c : 0xffffff, 0.95);
+              if (p.subType === 'sake' && heatLevel > 70 && Math.random() < 0.06) flambeTimer = Math.max(flambeTimer, 0.25);
+              if (p.subType === 'sake' && Math.random() < 0.25 && bonds.length > 0) {
+                const bi = Math.floor(Math.random() * bonds.length);
+                bonds[bi].strength *= 0.85;
+              }
+            }
+            if (p.moisture <= 0.08 || p.inPanTime > 4.5) { p.dead = true; particles.splice(i, 1); continue; }
+          }
+
+          if (p.type !== 'liquid' && p.temp > 102 && p.moisture > 0.05) {
+            const evap = Math.min(p.moisture, (p.temp - 100) * 0.00115 * safeDt);
+            p.moisture -= evap; sizzleAccum += evap * 26;
+            if (Math.random() < 0.016 * currentQuality.scale) spawnFX(p.x, p.y, p.z, 1, 0xffffff, 1.0);
+          }
+          if (p.type === 'oil' && panTemp > 170) sizzleAccum += 0.03;
         } else {
           p.temp += (28 - p.temp) * safeDt * 0.08;
-          if (p.temp > 85 && p.moisture > 0.08) { p.moisture -= 0.025 * safeDt; if (Math.random() < 0.005 * currentQuality.scale) spawnFX(p.x, p.y, p.z, 1, 0xffffff, 0.9); }
+          if (p.temp > 85 && p.moisture > 0.08 && p.type !== 'liquid') { p.moisture -= 0.025 * safeDt; if (Math.random() < 0.005 * currentQuality.scale) spawnFX(p.x, p.y, p.z, 1, 0xffffff, 0.9); }
         }
         if (p.type === 'egg' && p.temp > 66) p.cookedEgg = Math.min(1, p.cookedEgg + (p.temp - 63) * 0.009 * safeDt);
-        if (p.type !== 'oil' && p.temp > 142 && p.moisture < 0.42) {
+        if (p.type !== 'oil' && p.type !== 'liquid' && p.temp > 142 && p.moisture < 0.42) {
           p.cook += (p.temp - 135) * 0.00105 * (1.2 - p.oil * 0.35) * safeDt;
           if (p.cook > 1.05 && Math.random() < 0.006 * currentQuality.scale) spawnFX(p.x, p.y, p.z, 1, 0x3b3632, 1.1);
         }
-        if (p.type === 'oil' && p.oil <= 0.14) { panOilFilm = Math.min(1.0, panOilFilm + 0.008); p.dead = true; particles.splice(i, 1); continue; }
+        if (p.type === 'oil' && p.oil <= 0.14) { panOilFilm = Math.min(1.0, panOilFilm + 0.012); p.dead = true; particles.splice(i, 1); continue; }
       }
-      if (p.y < -3.2 || Math.hypot(p.x - subPanPos.x, p.z - subPanPos.z) > 14) { if (p.type !== 'oil') spilledCount++; p.dead = true; particles.splice(i, 1); }
+      if (p.y < -3.2 || Math.hypot(p.x - subPanPos.x, p.z - subPanPos.z) > 14) { if (p.type !== 'oil' && p.type !== 'liquid') spilledCount++; p.dead = true; particles.splice(i, 1); }
     }
   }
 
   toolPrevPos.copy(toolPos);
-  if (toolActive && toolSpeed > 4.5 && currentToolKey !== 'chopsticks' && currentToolKey !== 'spatula') {
-    tmpLocalP.set(toolPos.x - panPos.x, toolPos.y - panPos.y, toolPos.z - panPos.z).applyQuaternion(panQuatInv);
-    const r = Math.hypot(tmpLocalP.x, tmpLocalP.z);
-    if (r <= panDef.radius && tmpLocalP.y <= panProfileY(currentPanKey, r) + 0.35) {
-      Sound.clang(toolSpeed / 12); if (isVR) { if (vrPropHeld.right === 'tool') pulseVRHaptic('right', 0.28, 25); else if (vrPropHeld.left === 'tool') pulseVRHaptic('left', 0.28, 25); }
-    }
-  }
   for (let i = effects.length - 1; i >= 0; i--) { const e = effects[i]; e.life -= safeDt; e.x += e.vx * safeDt; e.y += e.vy * safeDt; e.z += e.vz * safeDt; if (e.life <= 0) effects.splice(i, 1); }
-  Sound.update(heatNorm * (0.4 + 0.6 * fireHitRatio), Math.min(1, sizzleAccum * 0.16));
+  Sound.update(heatNorm * (0.4 + 0.6 * fireHitRatio), Math.min(1, sizzleAccum * 0.16), activePourLevel);
 }
 
 // ==========================================
-// 13. InstancedMesh 同期 & 評価・ループ
+// 13. InstancedMesh 同期（液塊・ストリーク描画） & 評価・ループ
 // ==========================================
 const dummy = new THREE.Object3D(), tmpColor = new THREE.Color(), tmpPlateV = new THREE.Vector3();
+const _instUp = new THREE.Vector3(0, 1, 0), _instNorm = new THREE.Vector3(), _instQuat = new THREE.Quaternion(), _instVel = new THREE.Vector3();
+
 function computeColor(p, target) {
   if (p.type === 'rice') {
     let r = 0.97, g = 0.96, b = 0.92;
@@ -2042,32 +2615,91 @@ function computeColor(p, target) {
     else if (p.subType === 'kimchi') target.setRGB(0.88, 0.22, 0.16);
     else if (p.subType === 'corn') target.setRGB(0.98, 0.82, 0.16);
     else target.setRGB(0.85, 0.72, 0.45);
-  } else if (p.type === 'oil') { target.setHex(p.oilKind === 'sesame' ? 0xb56d1e : 0xffe875); }
+  } else if (p.type === 'oil') {
+    if (p.oilKind === 'sesame') target.setHex(0xb86d1a);
+    else if (p.oilKind === 'lard') {
+      // 固形ラードの乳白色 → 熱溶解で黄金透明
+      const m = p.lardMelt;
+      target.setRGB(0.97 + 0.02 * m, 0.96 - 0.06 * m, 0.90 - 0.45 * m);
+    } else target.setHex(0xffe566);
+  } else if (p.type === 'liquid') {
+    target.setHex(p.subType === 'soy' ? 0x2b1104 : 0xfff5db);
+  }
 }
 
 const fxBillQuat = new THREE.Quaternion(), fxCamWorldQuat = new THREE.Quaternion();
 function syncInstances() {
-  let cRice = 0, cEgg = 0, cChashu = 0, cShrimp = 0, cNegi = 0, cVeg = 0, cOil = 0;
+  let cRice = 0, cEgg = 0, cChashu = 0, cShrimp = 0, cNegi = 0, cVeg = 0, cOil = 0, cLiq = 0;
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i]; if (p.eaten) continue;
+    if (isPlateMode && (p.type === 'oil' || p.type === 'liquid')) continue;
     const gs = p.gScale;
     if (isPlateMode) {
       tmpPlateV.set(p.plx, p.ply, p.plz).applyQuaternion(dishQuat).add(dishPos); dummy.position.copy(tmpPlateV);
     } else dummy.position.set(p.x, p.y, p.z);
     dummy.rotation.set(p.rx, p.ry, p.rz); dummy.scale.set(gs, gs, gs);
-    if (p.type === 'rice' && cRice < MAX_RICE) { dummy.updateMatrix(); riceMesh.setMatrixAt(cRice, dummy.matrix); computeColor(p, tmpColor); riceMesh.setColorAt(cRice, tmpColor); cRice++; }
-    else if (p.type === 'egg' && cEgg < MAX_EGG) { dummy.scale.set(gs * 1.1, gs * (0.75 + p.cookedEgg * 0.35), gs); dummy.updateMatrix(); eggMesh.setMatrixAt(cEgg, dummy.matrix); computeColor(p, tmpColor); eggMesh.setColorAt(cEgg, tmpColor); cEgg++; }
-    else if (p.type === 'chashu' && cChashu < MAX_CHASHU) { dummy.scale.set(gs * p.sx, gs * p.sy, gs * p.sz); dummy.updateMatrix(); chashuMesh.setMatrixAt(cChashu, dummy.matrix); computeColor(p, tmpColor); chashuMesh.setColorAt(cChashu, tmpColor); cChashu++; }
-    else if (p.type === 'shrimp' && cShrimp < MAX_SHRIMP) { dummy.updateMatrix(); shrimpMesh.setMatrixAt(cShrimp, dummy.matrix); computeColor(p, tmpColor); shrimpMesh.setColorAt(cShrimp, tmpColor); cShrimp++; }
-    else if (p.type === 'negi' && cNegi < MAX_NEGI) { dummy.updateMatrix(); negiMesh.setMatrixAt(cNegi, dummy.matrix); computeColor(p, tmpColor); negiMesh.setColorAt(cNegi, tmpColor); cNegi++; }
-    else if (p.type === 'veg' && cVeg < MAX_VEG) {
+
+    if (p.type === 'rice' && cRice < MAX_RICE) {
+      dummy.scale.set(gs * p.sx, gs * p.sy, gs * p.sz); dummy.updateMatrix();
+      riceMesh.setMatrixAt(cRice, dummy.matrix); computeColor(p, tmpColor); riceMesh.setColorAt(cRice, tmpColor); cRice++;
+    } else if (p.type === 'egg' && cEgg < MAX_EGG) {
+      if (!isPlateMode && p.cookedEgg < 0.45) {
+        if (p.touchingPan) {
+          _instNorm.set(p.surfNx, p.surfNy, p.surfNz).normalize(); _instQuat.setFromUnitVectors(_instUp, _instNorm);
+          dummy.quaternion.copy(_instQuat);
+          const mergeBoost = 1.0 + Math.min(0.95, p.fluidMerge * 0.25);
+          const thick = p.eggPart === 'yolk' ? 0.65 : 0.38;
+          dummy.scale.set(gs * 1.45 * mergeBoost, gs * thick, gs * 1.45 * mergeBoost);
+        } else {
+          _instVel.set(p.vx, p.vy, p.vz); const vL = _instVel.length();
+          if (vL > 1.2) { _instQuat.setFromUnitVectors(_instUp, _instVel.multiplyScalar(1 / vL)); dummy.quaternion.copy(_instQuat); dummy.scale.set(gs * 0.78, gs * 1.65, gs * 0.78); }
+        }
+      } else {
+        dummy.scale.set(gs * 1.15, gs * (0.85 + p.cookedEgg * 0.35), gs * 1.05);
+      }
+      dummy.updateMatrix(); eggMesh.setMatrixAt(cEgg, dummy.matrix); computeColor(p, tmpColor); eggMesh.setColorAt(cEgg, tmpColor); cEgg++;
+    } else if (p.type === 'chashu' && cChashu < MAX_CHASHU) {
+      dummy.scale.set(gs * p.sx, gs * p.sy, gs * p.sz); dummy.updateMatrix(); chashuMesh.setMatrixAt(cChashu, dummy.matrix); computeColor(p, tmpColor); chashuMesh.setColorAt(cChashu, tmpColor); cChashu++;
+    } else if (p.type === 'shrimp' && cShrimp < MAX_SHRIMP) {
+      dummy.updateMatrix(); shrimpMesh.setMatrixAt(cShrimp, dummy.matrix); computeColor(p, tmpColor); shrimpMesh.setColorAt(cShrimp, tmpColor); cShrimp++;
+    } else if (p.type === 'negi' && cNegi < MAX_NEGI) {
+      dummy.updateMatrix(); negiMesh.setMatrixAt(cNegi, dummy.matrix); computeColor(p, tmpColor); negiMesh.setColorAt(cNegi, tmpColor); cNegi++;
+    } else if (p.type === 'veg' && cVeg < MAX_VEG) {
       if (p.subType === 'corn') dummy.scale.set(gs * 0.45, gs * 1.4, gs * 0.45);
       else if (p.subType === 'kimchi') dummy.scale.set(gs * 0.85, gs * 0.7, gs * 0.85);
       else if (p.subType === 'garlic') dummy.scale.set(gs * 0.6, gs * 0.5, gs * 0.6);
       dummy.updateMatrix(); vegMesh.setMatrixAt(cVeg, dummy.matrix); computeColor(p, tmpColor); vegMesh.setColorAt(cVeg, tmpColor); cVeg++;
-    } else if (p.type === 'oil' && cOil < MAX_OIL) { dummy.scale.setScalar(gs * Math.max(0.4, p.oil)); dummy.updateMatrix(); oilMesh.setMatrixAt(cOil, dummy.matrix); computeColor(p, tmpColor); oilMesh.setColorAt(cOil, tmpColor); cOil++; }
+    } else if (p.type === 'oil' && cOil < MAX_OIL) {
+      const sz = gs * Math.max(0.42, p.oil);
+      if (p.lardMelt < 0.45) {
+        dummy.scale.set(sz * 1.35, sz * 1.15, sz * 1.35);
+      } else if (p.touchingPan) {
+        _instNorm.set(p.surfNx, p.surfNy, p.surfNz).normalize(); _instQuat.setFromUnitVectors(_instUp, _instNorm);
+        dummy.quaternion.copy(_instQuat);
+        const mergeScale = 1.85 + Math.min(1.45, p.fluidMerge * 0.34);
+        dummy.scale.set(sz * mergeScale, sz * 0.24, sz * mergeScale);
+      } else {
+        _instVel.set(p.vx, p.vy, p.vz); const vL = _instVel.length();
+        if (vL > 1.0) { _instQuat.setFromUnitVectors(_instUp, _instVel.multiplyScalar(1 / vL)); dummy.quaternion.copy(_instQuat); dummy.scale.set(sz * 0.62, sz * 1.95, sz * 0.62); }
+        else dummy.scale.setScalar(sz * 1.15);
+      }
+      dummy.updateMatrix(); oilMesh.setMatrixAt(cOil, dummy.matrix); computeColor(p, tmpColor); oilMesh.setColorAt(cOil, tmpColor); cOil++;
+    } else if (p.type === 'liquid' && cLiq < MAX_LIQUID) {
+      const sz = gs * Math.max(0.35, p.moisture);
+      if (p.touchingPan) {
+        _instNorm.set(p.surfNx, p.surfNy, p.surfNz).normalize(); _instQuat.setFromUnitVectors(_instUp, _instNorm);
+        dummy.quaternion.copy(_instQuat);
+        const mergeScale = 1.75 + Math.min(1.2, p.fluidMerge * 0.3);
+        dummy.scale.set(sz * mergeScale, sz * 0.22, sz * mergeScale);
+      } else {
+        _instVel.set(p.vx, p.vy, p.vz); const vL = _instVel.length();
+        if (vL > 1.0) { _instQuat.setFromUnitVectors(_instUp, _instVel.multiplyScalar(1 / vL)); dummy.quaternion.copy(_instQuat); dummy.scale.set(sz * 0.56, sz * 2.15, sz * 0.56); }
+        else dummy.scale.setScalar(sz);
+      }
+      dummy.updateMatrix(); liquidMesh.setMatrixAt(cLiq, dummy.matrix); computeColor(p, tmpColor); liquidMesh.setColorAt(cLiq, tmpColor); cLiq++;
+    }
   }
-  for (const [m, cnt] of [[riceMesh, cRice], [eggMesh, cEgg], [chashuMesh, cChashu], [shrimpMesh, cShrimp], [negiMesh, cNegi], [vegMesh, cVeg], [oilMesh, cOil]]) {
+  for (const [m, cnt] of [[riceMesh, cRice], [eggMesh, cEgg], [chashuMesh, cChashu], [shrimpMesh, cShrimp], [negiMesh, cNegi], [vegMesh, cVeg], [oilMesh, cOil], [liquidMesh, cLiq]]) {
     m.count = cnt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
   if (renderer.xr.isPresenting) { renderer.xr.getCamera().getWorldQuaternion(fxCamWorldQuat); worldRoot.getWorldQuaternion(wrQuatInv).invert(); fxBillQuat.copy(wrQuatInv).multiply(fxCamWorldQuat); } else fxBillQuat.copy(camera.quaternion);
@@ -2126,32 +2758,52 @@ function updateHUD() {
   updateVRHud();
 }
 
+function settleDishAfterBite(bx, by, bz) {
+  for (const q of particles) {
+    if (q.eaten || q.type === 'oil' || q.type === 'liquid') continue;
+    const dXZ = Math.hypot(q.plx - bx, q.plz - bz);
+    if (dXZ < 1.35 && q.ply > by - 0.1) {
+      q.ply = Math.max(0.18, q.ply - (0.28 - dXZ * 0.15));
+      q.plx += (bx - q.plx) * 0.12; q.plz += (bz - q.plz) * 0.12;
+      q.x = q.plx; q.y = q.ply; q.z = q.plz;
+    }
+  }
+}
 function eatAtLocalDishPoint(relPt) {
   let ate = false;
-  for (const q of particles) { if (q.eaten || q.type === 'oil') continue; if (Math.hypot(q.plx - relPt.x, q.ply - relPt.y, q.plz - relPt.z) < 0.85) { q.eaten = true; ate = true; } }
-  if (ate) { Sound.toss(); showVRToast('😋 パクッ！美味しい！', '#2b8a3e'); } return ate;
+  for (const q of particles) { if (q.eaten || q.type === 'oil' || q.type === 'liquid') continue; if (Math.hypot(q.plx - relPt.x, q.ply - relPt.y, q.plz - relPt.z) < 0.85) { q.eaten = true; ate = true; } }
+  if (ate) { settleDishAfterBite(relPt.x, relPt.y, relPt.z); Sound.eatBite(); showVRToast('😋 パクッ！美味しい！', '#2b8a3e'); }
+  return ate;
 }
 function eatOneBiteVR() {
-  const cands = particles.filter(q => !q.eaten && q.type !== 'oil'); if (cands.length === 0) { showVRToast('🍽️ 完食！ごちそうさま！', '#d9480f'); return; }
+  const cands = particles.filter(q => !q.eaten && q.type !== 'oil' && q.type !== 'liquid');
+  if (cands.length === 0) { showVRToast('🍽️ 完食！ごちそうさま！', '#d9480f'); return; }
   const t = cands[Math.floor(Math.random() * cands.length)]; eatAtLocalDishPoint({ x: t.plx, y: t.ply, z: t.plz });
 }
 function eatAtRayVR(side) {
   const hObj = xrHands[side]; if (!hObj || !hObj.controller) return;
   tmpMat4.identity().extractRotation(hObj.controller.matrixWorld); vrRayOrig.setFromMatrixPosition(hObj.controller.matrixWorld); vrRayDir.set(0, 0, -1).applyMatrix4(tmpMat4); vrRaycaster.ray.set(vrRayOrig, vrRayDir);
-  const closest = new THREE.Vector3(); let ate = false;
-  for (const q of particles) { if (q.eaten || q.type === 'oil') continue; tmpPlateV.set(q.plx, q.ply, q.plz).applyQuaternion(dishQuat).add(dishPos); worldRoot.localToWorld(tmpPlateV); vrRaycaster.ray.closestPointToPoint(tmpPlateV, closest); if (closest.distanceTo(tmpPlateV) < 0.032) { q.eaten = true; ate = true; } }
-  if (ate) { Sound.toss(); pulseVRHaptic(side, 0.35, 30); showVRToast('😋 レンゲで一口！', '#2b8a3e'); }
+  const closest = new THREE.Vector3(); let atePt = null;
+  for (const q of particles) {
+    if (q.eaten || q.type === 'oil' || q.type === 'liquid') continue;
+    tmpPlateV.set(q.plx, q.ply, q.plz).applyQuaternion(dishQuat).add(dishPos); worldRoot.localToWorld(tmpPlateV);
+    vrRaycaster.ray.closestPointToPoint(tmpPlateV, closest);
+    if (closest.distanceTo(tmpPlateV) < 0.032) { q.eaten = true; atePt = q; }
+  }
+  if (atePt) { settleDishAfterBite(atePt.plx, atePt.ply, atePt.plz); Sound.eatBite(); pulseVRHaptic(side, 0.35, 30); showVRToast('😋 レンゲで一口！', '#2b8a3e'); }
 }
 
 let savedCookState = [];
 function enterPlateMode() {
   const riceCount = particles.filter(q => q.type === 'rice').length;
   if (riceCount < 10) { if (renderer.xr.isPresenting) showVRToast('⚠️ まずご飯を入れて炒めよう！', '#c92a2a'); else alert('まずはご飯を入れて炒めましょう！（「⚡定番」ボタンですぐ試せます）'); return; }
-  isPlateMode = true; Sound.update(0, 0);
+  isPlateMode = true; Sound.update(0, 0, 0);
+  for (const ap of activeAutoPours) pourVisualGroup.remove(ap.mesh); activeAutoPours = [];
+  flambeTimer = 0; flambeGroup.visible = false;
   for (const s of ['left', 'right']) { if (vrPropHeld[s] && typeof vrPropHeld[s] === 'object') vrPropHeld[s].heldBy = null; vrPropHeld[s] = null; }
   dishPos.set(0, 0, 0); dishQuat.set(0, 0, 0, 1); dishPlateGroup.position.set(0, 0, 0); dishPlateGroup.quaternion.set(0, 0, 0, 1);
   savedCookState = particles.map(q => ({ x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, stuck: q.stuck, eaten: q.eaten }));
-  const st = analyzeFood(), spread = 0.78 + (st.parapara / 100) * 0.35, edible = particles.filter(q => q.type !== 'oil');
+  const st = analyzeFood(), spread = 0.78 + (st.parapara / 100) * 0.35, edible = particles.filter(q => q.type !== 'oil' && q.type !== 'liquid');
   edible.forEach((q, idx) => {
     const t = idx / Math.max(1, edible.length), maxR = 2.55 * spread, rad = Math.sqrt(t) * maxR * (0.85 + Math.random() * 0.25), ang = idx * 2.39996 + (Math.random() - 0.5) * 0.4, domeH = Math.max(0, 1 - (rad / maxR) ** 2) * (1.85 - (st.parapara / 100) * 0.35);
     q.plx = Math.cos(ang) * rad; q.plz = Math.sin(ang) * rad; q.ply = 0.22 + domeH * (0.35 + Math.random() * 0.65); q.x = q.plx; q.y = q.ply; q.z = q.plz; q.eaten = false; q.stuck = false;
@@ -2198,7 +2850,9 @@ renderer.setAnimationLoop(now => {
   updateXRInputs(dt);
   updateAvatar();
   if (!isPlateMode) {
-    stepPhysics3D(dt); hudAcc += dt; if (hudAcc > 0.12) { hudAcc = 0; updateHUD(); }
+    const autoPourLevel = updateAutoPours(dt);
+    stepPhysics3D(dt, Math.max(autoPourLevel, vrPourLevel));
+    hudAcc += dt; if (hudAcc > 0.12) { hudAcc = 0; updateHUD(); }
   } else {
     if (Math.random() < 0.18) {
       tmpPlateV.set((Math.random() - 0.5) * 1.8, 1.3, (Math.random() - 0.5) * 1.8).applyQuaternion(dishQuat).add(dishPos);
