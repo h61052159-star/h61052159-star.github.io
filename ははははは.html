@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ProCon Playground - Switchプロコンで遊ぶ</title>
+<title>ProCon Playground - 競合回避＆徹底診断版</title>
 <style>
   :root {
     --bg: #0f1117;
@@ -30,72 +30,42 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 24px;
-    background: rgba(24, 28, 38, 0.9);
+    padding: 12px 18px;
+    background: rgba(24, 28, 38, 0.92);
     border-bottom: 1px solid var(--panel-border);
     position: sticky;
     top: 0;
     z-index: 10;
     backdrop-filter: blur(8px);
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
+  .brand { display: flex; align-items: center; gap: 10px; }
   .brand-badge {
-    width: 14px;
-    height: 28px;
-    border-radius: 6px;
+    width: 12px; height: 26px; border-radius: 5px;
     background: linear-gradient(180deg, var(--blue) 50%, var(--red) 50%);
-    box-shadow: 0 0 12px rgba(0, 195, 227, 0.4);
   }
-  h1 {
-    margin: 0;
-    font-size: 1.15rem;
-    letter-spacing: 0.03em;
-  }
-  .sub {
-    font-size: 0.78rem;
-    color: var(--muted);
-  }
-  .controls-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
+  h1 { margin: 0; font-size: 1.05rem; }
+  .sub { font-size: 0.74rem; color: var(--muted); }
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   button {
     cursor: pointer;
     border: 1px solid var(--panel-border);
     background: #232938;
     color: var(--text);
-    padding: 8px 14px;
+    padding: 8px 12px;
     border-radius: 8px;
-    font-size: 0.88rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    transition: all 0.15s ease;
   }
-  button:hover:not(:disabled) {
-    background: #2d3548;
-    border-color: #465270;
-    transform: translateY(-1px);
-  }
-  button:active:not(:disabled) {
-    transform: translateY(0);
-  }
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
   button.primary {
     background: linear-gradient(135deg, #00a8c6, #0077ff);
     border: none;
     color: #fff;
-    box-shadow: 0 4px 14px rgba(0, 140, 255, 0.35);
   }
-  button.primary:hover:not(:disabled) {
-    filter: brightness(1.1);
+  button.warn {
+    background: rgba(255, 209, 102, 0.16);
+    border-color: rgba(255, 209, 102, 0.5);
+    color: #ffe39e;
   }
   button.danger {
     background: rgba(255, 69, 84, 0.16);
@@ -105,240 +75,121 @@
   .status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
+    gap: 7px;
+    padding: 6px 11px;
     border-radius: 999px;
     background: #121620;
     border: 1px solid var(--panel-border);
-    font-size: 0.82rem;
+    font-size: 0.78rem;
   }
-  .dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #55607a;
-  }
-  .dot.connected {
-    background: var(--green);
-    box-shadow: 0 0 8px var(--green);
-  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #55607a; }
+  .dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.gamepad { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
   .banner {
-    max-width: 1200px;
-    margin: 14px auto 0;
-    padding: 10px 16px;
+    max-width: 1180px;
+    margin: 12px auto 0;
+    padding: 10px 14px;
     border-radius: 10px;
-    background: rgba(255, 209, 102, 0.1);
+    background: rgba(255, 209, 102, 0.12);
     border: 1px solid rgba(255, 209, 102, 0.35);
     color: #ffe39e;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
     display: none;
   }
   .banner.show { display: block; }
   main {
-    max-width: 1200px;
-    margin: 18px auto 36px;
-    padding: 0 18px;
+    max-width: 1180px;
+    margin: 14px auto 32px;
+    padding: 0 14px;
     display: grid;
     grid-template-columns: 1fr 1.15fr;
-    gap: 18px;
+    gap: 16px;
   }
-  @media (max-width: 960px) {
-    main { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   .card {
     background: var(--panel);
     border: 1px solid var(--panel-border);
     border-radius: 14px;
-    padding: 18px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    padding: 16px;
   }
   .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-    gap: 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; gap: 8px;
   }
-  .card-title {
-    font-size: 1rem;
-    font-weight: 700;
-    margin: 0;
-  }
+  .card-title { font-size: 0.96rem; font-weight: 700; margin: 0; }
   .tabs {
-    display: flex;
-    gap: 6px;
-    background: #11141d;
-    padding: 4px;
-    border-radius: 10px;
-    border: 1px solid var(--panel-border);
+    display: flex; gap: 6px; background: #11141d; padding: 4px;
+    border-radius: 10px; border: 1px solid var(--panel-border);
   }
   .tab-btn {
-    border: none;
-    background: transparent;
-    padding: 6px 12px;
-    font-size: 0.84rem;
-    border-radius: 7px;
-    color: var(--muted);
+    border: none; background: transparent; padding: 6px 11px;
+    font-size: 0.82rem; border-radius: 7px; color: var(--muted);
   }
-  .tab-btn.active {
-    background: #262e42;
-    color: #fff;
-  }
+  .tab-btn.active { background: #262e42; color: #fff; }
   .svg-wrap {
-    background: #11141d;
-    border: 1px solid #232a3b;
-    border-radius: 12px;
-    padding: 12px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    background: #11141d; border: 1px solid #232a3b; border-radius: 12px;
+    padding: 10px; display: flex; justify-content: center;
   }
-  svg#procon-svg {
-    width: 100%;
-    max-width: 460px;
-    height: auto;
-    user-select: none;
-  }
-  .btn-shape {
-    fill: #272e3f;
-    stroke: #3f4a63;
-    stroke-width: 1.5;
-    transition: fill 0.05s, filter 0.05s;
-  }
-  .btn-shape.active {
-    fill: var(--blue);
-    stroke: #fff;
-    filter: drop-shadow(0 0 6px var(--blue));
-  }
-  .btn-shape.active-red {
-    fill: var(--red);
-    stroke: #fff;
-    filter: drop-shadow(0 0 6px var(--red));
-  }
+  svg#procon-svg { width: 100%; max-width: 420px; height: auto; }
+  .btn-shape { fill: #272e3f; stroke: #3f4a63; stroke-width: 1.5; }
+  .btn-shape.active { fill: var(--blue); stroke: #fff; filter: drop-shadow(0 0 6px var(--blue)); }
+  .btn-shape.active-red { fill: var(--red); stroke: #fff; filter: drop-shadow(0 0 6px var(--red)); }
   .btn-label {
-    fill: #aeb8cf;
-    font-size: 10px;
-    font-weight: 700;
-    text-anchor: middle;
-    dominant-baseline: central;
-    pointer-events: none;
+    fill: #aeb8cf; font-size: 10px; font-weight: 700;
+    text-anchor: middle; dominant-baseline: central; pointer-events: none;
   }
   .telemetry-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-top: 14px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px;
   }
   .mini-box {
-    background: #121620;
-    border: 1px solid #242b3c;
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 0.8rem;
+    background: #121620; border: 1px solid #242b3c; border-radius: 10px;
+    padding: 8px 10px; font-size: 0.78rem;
   }
-  .mini-box strong {
-    display: block;
-    color: var(--muted);
-    font-size: 0.74rem;
-    margin-bottom: 4px;
-  }
-  .mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  .mini-box strong { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 3px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .log-box {
+    margin-top: 10px;
+    background: #0b0d13;
+    border: 1px solid #232a3b;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    color: #9fb0cc;
+    max-height: 125px;
+    overflow-y: auto;
+    line-height: 1.45;
   }
   .rumble-presets {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-    gap: 8px;
-    margin-bottom: 16px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 8px; margin-bottom: 14px;
   }
-  .preset-btn {
-    text-align: left;
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .preset-btn small {
-    color: var(--muted);
-    font-weight: 400;
-    font-size: 0.74rem;
-  }
+  .preset-btn { text-align: left; padding: 9px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .preset-btn small { color: var(--muted); font-weight: 400; font-size: 0.72rem; }
   .slider-group {
-    background: #121620;
-    border: 1px solid #242b3c;
-    border-radius: 10px;
-    padding: 12px;
-    margin-bottom: 12px;
+    background: #121620; border: 1px solid #242b3c; border-radius: 10px;
+    padding: 12px; margin-bottom: 12px;
   }
   .slider-row {
-    display: grid;
-    grid-template-columns: 110px 1fr 68px;
-    align-items: center;
-    gap: 10px;
-    margin: 6px 0;
-    font-size: 0.82rem;
+    display: grid; grid-template-columns: 95px 1fr 60px; align-items: center;
+    gap: 8px; margin: 6px 0; font-size: 0.8rem;
   }
-  input[type="range"] {
-    width: 100%;
-    accent-color: var(--blue);
-  }
-  .led-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .led-toggle {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 8px;
-  }
-  .led-toggle.on {
-    background: rgba(46, 229, 157, 0.2);
-    border-color: var(--green);
-    color: var(--green);
-    box-shadow: 0 0 10px rgba(46, 229, 157, 0.25);
-  }
-  .canvas-box {
-    position: relative;
-    background: #090b10;
-    border: 1px solid #273045;
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  canvas#game-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-  }
+  input[type="range"] { width: 100%; accent-color: var(--blue); }
+  .led-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .led-toggle { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; }
+  .led-toggle.on { background: rgba(46, 229, 157, 0.2); border-color: var(--green); color: var(--green); }
+  .canvas-box { background: #090b10; border: 1px solid #273045; border-radius: 12px; overflow: hidden; }
+  canvas#game-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; }
   .game-hud {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-top: 10px;
-    font-size: 0.84rem;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; margin-top: 10px; font-size: 0.82rem;
   }
   .toggle-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.82rem;
-    color: var(--muted);
-    cursor: pointer;
-    user-select: none;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 0.78rem; color: var(--muted); cursor: pointer;
   }
   .help-list {
-    margin: 12px 0 0;
-    padding-left: 18px;
-    color: var(--muted);
-    font-size: 0.82rem;
-    line-height: 1.65;
+    margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.78rem; line-height: 1.6;
   }
   .hidden { display: none !important; }
 </style>
@@ -350,7 +201,7 @@
     <div class="brand-badge"></div>
     <div>
       <h1>ProCon Playground</h1>
-      <div class="sub">Switch Proコントローラー × WebHID（HD振動・ジャイロ・LED対応）</div>
+      <div class="sub">WebHID（HD振動）と 標準Gamepadモード 切替式</div>
     </div>
   </div>
   <div class="controls-bar">
@@ -358,8 +209,9 @@
       <span id="status-dot" class="dot"></span>
       <span id="status-text">未接続</span>
     </div>
-    <button id="btn-connect" class="primary">🎮 プロコンを接続</button>
-    <button id="btn-calibrate" disabled>🎯 スティック/ジャイロ補正</button>
+    <button id="btn-connect" class="primary">🎮 HD接続 (WebHID)</button>
+    <button id="btn-gamepad-mode" class="warn">🕹️ 標準Gamepadモード</button>
+    <button id="btn-calibrate" disabled>🎯 補正</button>
     <button id="btn-disconnect" class="danger" disabled>切断</button>
   </div>
 </header>
@@ -367,25 +219,27 @@
 <div id="warn-banner" class="banner"></div>
 
 <main>
-  <!-- 左カラム：コントローラー状態とテレメトリ -->
   <section class="card">
     <div class="card-header">
       <h2 class="card-title">コントローラー入力モニター</h2>
-      <label class="toggle-pill">
-        <input type="checkbox" id="chk-button-rumble" checked />
-        ボタン連動HD振動
-      </label>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <label class="toggle-pill">
+          <input type="checkbox" id="chk-button-rumble" checked />
+          ボタン振動
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="chk-phone-vibe" checked />
+          代替バイブ
+        </label>
+      </div>
     </div>
 
     <div class="svg-wrap">
       <svg id="procon-svg" viewBox="0 0 460 300" xmlns="http://www.w3.org/2000/svg">
-        <!-- グリップ＆本体シルエット -->
         <path d="M115,65 Q145,45 230,45 Q315,45 345,65 L395,180 Q412,240 375,265 Q345,280 320,235 L295,195 L165,195 L140,235 Q115,280 85,265 Q48,240 65,180 Z"
               fill="#1b202d" stroke="#364059" stroke-width="2.5"/>
-        <!-- 中央透明風プレート -->
         <rect x="135" y="65" width="190" height="122" rx="18" fill="#151924" stroke="#2c3448" stroke-width="1.5"/>
 
-        <!-- ZL / ZR / L / R -->
         <rect id="vis-zl" class="btn-shape" x="95" y="14" width="66" height="20" rx="6"/>
         <text class="btn-label" x="128" y="24">ZL</text>
         <rect id="vis-l" class="btn-shape" x="95" y="38" width="66" height="16" rx="6"/>
@@ -396,7 +250,6 @@
         <rect id="vis-r" class="btn-shape" x="299" y="38" width="66" height="16" rx="6"/>
         <text class="btn-label" x="332" y="46">R</text>
 
-        <!-- -, +, Capture, Home -->
         <circle id="vis-minus" class="btn-shape" cx="182" cy="95" r="9"/>
         <text class="btn-label" x="182" y="95">－</text>
         <circle id="vis-plus" class="btn-shape" cx="278" cy="95" r="9"/>
@@ -406,7 +259,6 @@
         <circle id="vis-home" class="btn-shape" cx="256" cy="122" r="9"/>
         <text class="btn-label" x="256" y="122">⌂</text>
 
-        <!-- プレイヤーランプ -->
         <g id="vis-leds">
           <rect class="led-vis" x="210" y="176" width="6" height="4" rx="1" fill="#2c3448"/>
           <rect class="led-vis" x="221" y="176" width="6" height="4" rx="1" fill="#2c3448"/>
@@ -414,12 +266,10 @@
           <rect class="led-vis" x="243" y="176" width="6" height="4" rx="1" fill="#2c3448"/>
         </g>
 
-        <!-- 左スティック -->
         <circle cx="132" cy="112" r="28" fill="#10131b" stroke="#2c3448" stroke-width="2"/>
         <circle id="vis-ls-btn" class="btn-shape" cx="132" cy="112" r="18"/>
         <circle id="vis-ls-knob" cx="132" cy="112" r="13" fill="#3a455e" stroke="#627399" stroke-width="1.5" pointer-events="none"/>
 
-        <!-- 十字ボタン -->
         <rect id="vis-up" class="btn-shape" x="167" y="138" width="18" height="18" rx="3"/>
         <text class="btn-label" x="176" y="147">▲</text>
         <rect id="vis-down" class="btn-shape" x="167" y="174" width="18" height="18" rx="3"/>
@@ -429,12 +279,10 @@
         <rect id="vis-right" class="btn-shape" x="185" y="156" width="18" height="18" rx="3"/>
         <text class="btn-label" x="194" y="165">▶</text>
 
-        <!-- 右スティック -->
         <circle cx="284" cy="164" r="28" fill="#10131b" stroke="#2c3448" stroke-width="2"/>
         <circle id="vis-rs-btn" class="btn-shape" cx="284" cy="164" r="18"/>
         <circle id="vis-rs-knob" cx="284" cy="164" r="13" fill="#3a455e" stroke="#627399" stroke-width="1.5" pointer-events="none"/>
 
-        <!-- X, Y, A, B -->
         <circle id="vis-x" class="btn-shape" cx="328" cy="86" r="12"/>
         <text class="btn-label" x="328" y="86">X</text>
         <circle id="vis-y" class="btn-shape" cx="303" cy="110" r="12"/>
@@ -448,36 +296,31 @@
 
     <div class="telemetry-grid">
       <div class="mini-box">
-        <strong>左右スティック (正規化)</strong>
+        <strong>左右スティック</strong>
         <div id="txt-sticks" class="mono">L: (0.00, 0.00) / R: (0.00, 0.00)</div>
       </div>
       <div class="mini-box">
-        <strong>バッテリー / 接続</strong>
-        <div id="txt-battery" class="mono">--</div>
+        <strong>接続モード / 情報</strong>
+        <div id="txt-battery" class="mono">未接続</div>
       </div>
       <div class="mini-box">
-        <strong>ジャイロ (角速度 X/Y/Z)</strong>
+        <strong>ジャイロ (WebHID時)</strong>
         <div id="txt-gyro" class="mono">0, 0, 0</div>
       </div>
       <div class="mini-box">
-        <strong>加速度 (傾き X/Y/Z)</strong>
+        <strong>加速度 (WebHID時)</strong>
         <div id="txt-accel" class="mono">0.00, 0.00, 0.00</div>
       </div>
     </div>
 
-    <ul class="help-list">
-      <li><b>A / B / X / Y</b>：それぞれ音色と強さが違うHD振動をテストできます。</li>
-      <li><b>L / R</b>：左側だけ・右側だけの振動を鳴らせます。</li>
-      <li><b>ZL / ZR + スティック</b>：倒した方向に連動してリアルタイムに振動が変化します！</li>
-    </ul>
+    <div id="diag-log" class="log-box mono">[診断ログ] 待機中（競合防止のためGamepad自動読込は停止中）</div>
   </section>
 
-  <!-- 右カラム：遊ぶエリア（タブ切替） -->
   <section class="card">
     <div class="card-header">
       <div class="tabs">
         <button class="tab-btn active" data-tab="game">🚀 ミニゲームで遊ぶ</button>
-        <button class="tab-btn" data-tab="lab">📳 HD振動おもちゃ箱</button>
+        <button class="tab-btn" data-tab="lab">📳 振動ラボ</button>
       </div>
       <label class="toggle-pill">
         <input type="checkbox" id="chk-sound" checked />
@@ -485,75 +328,55 @@
       </label>
     </div>
 
-    <!-- タブ1：ミニゲーム -->
     <div id="tab-game">
       <div class="canvas-box">
         <canvas id="game-canvas" width="640" height="400"></canvas>
       </div>
       <div class="game-hud">
         <div>
-          <span class="mono" style="margin-right:14px;">SCORE: <b id="hud-score" style="color:var(--blue)">0</b></span>
-          <span class="mono" style="margin-right:14px;">HP: <b id="hud-hp" style="color:var(--red)">5</b></span>
+          <span class="mono" style="margin-right:10px;">SCORE: <b id="hud-score" style="color:var(--blue)">0</b></span>
+          <span class="mono" style="margin-right:10px;">HP: <b id="hud-hp" style="color:var(--red)">5</b></span>
           <span class="mono">BOMB: <b id="hud-bomb" style="color:var(--yellow)">3</b></span>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <label class="toggle-pill">
             <input type="checkbox" id="chk-gyro-aim" />
-            ジャイロ移動を使う
+            ジャイロ移動(WebHID)
           </label>
           <button id="btn-game-start" class="primary">ゲーム開始 / リセット</button>
         </div>
       </div>
       <ul class="help-list">
-        <li><b>移動</b>：左スティック（または「ジャイロ移動」をONにしてプロコンを傾ける）</li>
-        <li><b>ショット</b>：<b>ZR</b> または <b>A</b>（右スティックで発射方向を変えられます）</li>
-        <li><b>ボム（大爆発＋強振動）</b>：<b>ZL</b> または <b>B</b></li>
+        <li><b>移動</b>：左スティック または 十字キー</li>
+        <li><b>ショット</b>：<b>ZR / A / B</b>（右スティックで発射方向を指定）</li>
+        <li><b>ボム（画面一掃＋大振動）</b>：<b>ZL / X / Y</b></li>
         <li><b>ダッシュ</b>：<b>L</b> または <b>R</b></li>
       </ul>
     </div>
 
-    <!-- タブ2：HD振動ラボ -->
     <div id="tab-lab" class="hidden">
-      <div style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
-        Switchプロコン内蔵のリニア共振アクチュエータ（HD振動）で様々な手触りを遊べます！
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+        WebHID接続時はHD振動、標準Gamepadモード時は標準振動で動作します。
       </div>
       <div class="rumble-presets">
-        <button class="preset-btn" data-preset="heartbeat">
-          <span>💓 心拍</span>
-          <small>ドクン…ドクン…</small>
-        </button>
-        <button class="preset-btn" data-preset="marble">
-          <span>🔮 ビー玉コロコロ</span>
-          <small>左から右へ転がる</small>
-        </button>
-        <button class="preset-btn" data-preset="engine">
-          <span>🏍️ エンジン</span>
-          <small>回転数が上がる振動</small>
-        </button>
-        <button class="preset-btn" data-preset="explosion">
-          <span>💥 大爆発</span>
-          <small>ズドォォォン！</small>
-        </button>
-        <button class="preset-btn" data-preset="scale">
-          <span>🎵 ドレミ音階</span>
-          <small>振動から音が聞こえる</small>
-        </button>
-        <button class="preset-btn" data-preset="click">
-          <span>⚡ 高速クリック</span>
-          <small>キレのある短パルス</small>
-        </button>
+        <button class="preset-btn" data-preset="heartbeat"><span>💓 心拍</span><small>ドクン…ドクン…</small></button>
+        <button class="preset-btn" data-preset="marble"><span>🔮 ビー玉コロコロ</span><small>左右移動(HD振動)</small></button>
+        <button class="preset-btn" data-preset="engine"><span>🏍️ エンジン</span><small>回転数上昇</small></button>
+        <button class="preset-btn" data-preset="explosion"><span>💥 大爆発</span><small>ズドォォォン！</small></button>
+        <button class="preset-btn" data-preset="scale"><span>🎵 ドレミ音階</span><small>HD振動で音が鳴る</small></button>
+        <button class="preset-btn" data-preset="click"><span>⚡ クリック感</span><small>キレのある短振動</small></button>
       </div>
 
       <div class="slider-group">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:0.86rem;">マニュアル連続振動テスト</strong>
+          <strong style="font-size:0.84rem;">マニュアル連続振動 (WebHID用)</strong>
           <div style="display:flex; gap:6px;">
-            <button id="btn-manual-rumble" class="primary" style="padding:5px 10px; font-size:0.8rem;">振動スタート</button>
-            <button id="btn-stop-rumble" style="padding:5px 10px; font-size:0.8rem;">停止</button>
+            <button id="btn-manual-rumble" class="primary" style="padding:5px 10px; font-size:0.78rem;">スタート</button>
+            <button id="btn-stop-rumble" style="padding:5px 10px; font-size:0.78rem;">停止</button>
           </div>
         </div>
         <div class="slider-row">
-          <span>高音周波数 (Hz)</span>
+          <span>高音 (Hz)</span>
           <input type="range" id="rng-hf" min="82" max="1250" value="320" />
           <span id="val-hf" class="mono">320 Hz</span>
         </div>
@@ -563,7 +386,7 @@
           <span id="val-ha" class="mono">0.40</span>
         </div>
         <div class="slider-row">
-          <span>低音周波数 (Hz)</span>
+          <span>低音 (Hz)</span>
           <input type="range" id="rng-lf" min="41" max="626" value="160" />
           <span id="val-lf" class="mono">160 Hz</span>
         </div>
@@ -575,13 +398,13 @@
       </div>
 
       <div class="slider-group">
-        <strong style="font-size:0.86rem; display:block; margin-bottom:8px;">プレイヤーランプ LED 操作</strong>
+        <strong style="font-size:0.84rem; display:block; margin-bottom:8px;">LED 操作 (WebHID接続時)</strong>
         <div class="led-row">
           <button class="led-toggle on" data-led="0">1</button>
           <button class="led-toggle" data-led="1">2</button>
           <button class="led-toggle" data-led="2">3</button>
           <button class="led-toggle" data-led="3">4</button>
-          <button id="btn-led-knight" style="margin-left:auto; font-size:0.8rem;">✨ キラキラ点滅</button>
+          <button id="btn-led-knight" style="margin-left:auto; font-size:0.78rem;">✨ キラキラ</button>
         </div>
       </div>
     </div>
@@ -590,23 +413,23 @@
 
 <script>
 (() => {
-  // =========================================================
-  // 1. 状態管理 & DOM取得
-  // =========================================================
   const PROCON_FILTER = [{ vendorId: 0x057e, productId: 0x2009 }];
 
   const els = {
     btnConnect: document.getElementById('btn-connect'),
+    btnGamepadMode: document.getElementById('btn-gamepad-mode'),
     btnDisconnect: document.getElementById('btn-disconnect'),
     btnCalibrate: document.getElementById('btn-calibrate'),
     statusDot: document.getElementById('status-dot'),
     statusText: document.getElementById('status-text'),
     warnBanner: document.getElementById('warn-banner'),
+    diagLog: document.getElementById('diag-log'),
     txtSticks: document.getElementById('txt-sticks'),
     txtBattery: document.getElementById('txt-battery'),
     txtGyro: document.getElementById('txt-gyro'),
     txtAccel: document.getElementById('txt-accel'),
     chkButtonRumble: document.getElementById('chk-button-rumble'),
+    chkPhoneVibe: document.getElementById('chk-phone-vibe'),
     chkSound: document.getElementById('chk-sound'),
     chkGyroAim: document.getElementById('chk-gyro-aim'),
     hudScore: document.getElementById('hud-score'),
@@ -616,20 +439,21 @@
     canvas: document.getElementById('game-canvas'),
   };
 
+  function addLog(msg) {
+    const line = document.createElement('div');
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    els.diagLog.appendChild(line);
+    els.diagLog.scrollTop = els.diagLog.scrollHeight;
+  }
+
   function showBanner(msg) {
-    els.warnBanner.textContent = msg;
+    els.warnBanner.innerHTML = msg;
     els.warnBanner.classList.add('show');
   }
   function hideBanner() {
     els.warnBanner.classList.remove('show');
   }
 
-  if (!('hid' in navigator)) {
-    showBanner('このブラウザは WebHID API に非対応です。PC版の Google Chrome または Microsoft Edge で開いてください（HTTPS または localhost が必要な場合があります）。');
-    els.btnConnect.disabled = true;
-  }
-
-  // タブ切り替え
   let activeTab = 'game';
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -641,9 +465,6 @@
     });
   });
 
-  // =========================================================
-  // 2. Web Audio API 簡易効果音
-  // =========================================================
   let audioCtx = null;
   function playTone(freq, duration = 0.08, type = 'triangle', vol = 0.12) {
     if (!els.chkSound.checked) return;
@@ -663,50 +484,51 @@
     } catch (_) {}
   }
 
-  // =========================================================
-  // 3. Switch Proコントローラー WebHID ドライバ層
-  // =========================================================
-  let device = null;
+  let hidDevice = null;
+  let activeGamepadIndex = null;
+  let connectionMode = 'none'; // 'hid' | 'gamepad' | 'none'
+  let allowGamepadPolling = false; // ★明示的にONにするまでgetGamepads()を呼ばない
+  let outputReportLen = 48;
+  let seenReportIds = new Set();
+
   let packetNumber = 0;
   let sendQueue = Promise.resolve();
   let ledMask = 0x01;
   let knightTimer = null;
 
-  // 入力状態
   const input = {
-    buttons: {},
-    prevButtons: {},
+    buttons: {}, prevButtons: {},
     ls: { rawX: 2048, rawY: 2048, x: 0, y: 0, centerX: 2048, centerY: 2048, minX: 800, maxX: 3300, minY: 800, maxY: 3300 },
     rs: { rawX: 2048, rawY: 2048, x: 0, y: 0, centerX: 2048, centerY: 2048, minX: 800, maxX: 3300, minY: 800, maxY: 3300 },
     gyro: { x: 0, y: 0, z: 0, ox: 0, oy: 0, oz: 0 },
     accel: { x: 0, y: 0, z: 0 },
     calibSamples: 0,
     calibSum: { lx: 0, ly: 0, rx: 0, ry: 0, gx: 0, gy: 0, gz: 0 },
-    battery: 0,
-    charging: false,
-    isUsb: false,
+    battery: 0, charging: false, isUsb: false,
   };
 
-  // HD振動の状態
+  function justPressed(name) {
+    return Boolean(input.buttons[name] && !input.prevButtons[name]);
+  }
+
   const rumbleState = {
-    left:  { hf: 320, ha: 0, lf: 160, la: 0 },
+    left: { hf: 320, ha: 0, lf: 160, la: 0 },
     right: { hf: 320, ha: 0, lf: 160, la: 0 },
-    manualActive: false,
-    presetTimer: null,
-    effectTimeout: null,
-    lastSentNeutral: true,
+    manualActive: false, presetTimer: null, effectTimeout: null, lastSentNeutral: true,
   };
 
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-  function queueSend(reportId, bytes) {
-    if (!device || !device.opened) return Promise.resolve();
+  function queueSend(reportId, bytes, logError = false) {
+    if (!hidDevice || !hidDevice.opened) return Promise.resolve();
+    const padded = new Uint8Array(outputReportLen);
+    padded.set(bytes.slice(0, outputReportLen));
     sendQueue = sendQueue.then(async () => {
-      if (!device || !device.opened) return;
+      if (!hidDevice || !hidDevice.opened) return;
       try {
-        await device.sendReport(reportId, new Uint8Array(bytes));
+        await hidDevice.sendReport(reportId, padded);
       } catch (err) {
-        // 切断直後などのエラーは無視
+        if (logError) addLog(`送信エラー (ID 0x${reportId.toString(16)}): ${err.message}`);
       }
     });
     return sendQueue;
@@ -730,21 +552,12 @@
     const lf = Math.max(0x01, Math.min(0x7F, encodeFreq(lfFreq) - 0x40));
     const eHfAmp = encodeAmp(hfAmp);
     const eLfAmp = encodeAmp(lfAmp);
-
-    if (eHfAmp === 0 && eLfAmp === 0) {
-      return [0x00, 0x01, 0x40, 0x40];
-    }
+    if (eHfAmp === 0 && eLfAmp === 0) return [0x00, 0x01, 0x40, 0x40];
 
     const hfAmpByte = Math.min(0xFE, eHfAmp * 2);
     const lfAmpOdd = (eLfAmp % 2) === 1;
     const lfAmpLow = Math.min(0x72, Math.floor(eLfAmp / 2) + 0x40);
-
-    return [
-      hf & 0xFF,
-      hfAmpByte | ((hf >> 8) & 0x01),
-      lf | (lfAmpOdd ? 0x80 : 0x00),
-      lfAmpLow
-    ];
+    return [hf & 0xFF, hfAmpByte | ((hf >> 8) & 0x01), lf | (lfAmpOdd ? 0x80 : 0x00), lfAmpLow];
   }
 
   function buildRumbleBytes() {
@@ -753,98 +566,150 @@
     return [...l, ...r];
   }
 
-  async function sendSubcommand(subcmd, args = []) {
+  async function sendSubcommand(subcmd, args = [], logError = false) {
     const pNum = packetNumber;
     packetNumber = (packetNumber + 1) & 0x0F;
-    const payload = [pNum, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, subcmd, ...args];
-    await queueSend(0x01, payload);
+    await queueSend(0x01, [pNum, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, subcmd, ...args], logError);
   }
 
   function sendRumbleNow() {
-    if (!device || !device.opened) return;
+    if (!hidDevice || !hidDevice.opened) return;
     const bytes = buildRumbleBytes();
     const isNeutral = bytes[1] === 0x01 && bytes[3] === 0x40 && bytes[5] === 0x01 && bytes[7] === 0x40 && bytes[0] === 0 && bytes[4] === 0;
     if (isNeutral && rumbleState.lastSentNeutral) return;
     rumbleState.lastSentNeutral = isNeutral;
-
     const pNum = packetNumber;
     packetNumber = (packetNumber + 1) & 0x0F;
     queueSend(0x10, [pNum, ...bytes]);
   }
 
-  // 振動ヘルパー：指定時間だけ振動させる
+  function triggerGamepadOrPhoneVibration(leftCfg, rightCfg, durationMs) {
+    const magStrong = Math.min(1, Math.max(leftCfg.la, rightCfg.la) * 1.2);
+    const magWeak = Math.min(1, Math.max(leftCfg.ha, rightCfg.ha) * 1.2);
+    const dur = Math.max(30, durationMs || 70);
+    let usedActuator = false;
+
+    if (activeGamepadIndex !== null) {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = gps[activeGamepadIndex];
+      if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+        usedActuator = true;
+        gp.vibrationActuator.playEffect('dual-rumble', {
+          startDelay: 0, duration: dur, weakMagnitude: magWeak, strongMagnitude: magStrong,
+        }).catch(() => {});
+      }
+    }
+    if (!usedActuator && els.chkPhoneVibe.checked && typeof navigator.vibrate === 'function') {
+      if (magStrong > 0.05 || magWeak > 0.05) navigator.vibrate(Math.min(350, dur));
+    }
+  }
+
   function setRumble(leftCfg, rightCfg = leftCfg, durationMs = 0) {
     clearTimeout(rumbleState.effectTimeout);
-    Object.assign(rumbleState.left, leftCfg);
-    Object.assign(rumbleState.right, rightCfg);
-    sendRumbleNow();
-    if (durationMs > 0) {
-      rumbleState.effectTimeout = setTimeout(() => {
-        if (!rumbleState.manualActive) stopRumble();
-      }, durationMs);
+    if (connectionMode === 'hid') {
+      Object.assign(rumbleState.left, leftCfg);
+      Object.assign(rumbleState.right, rightCfg);
+      sendRumbleNow();
+      if (durationMs > 0) {
+        rumbleState.effectTimeout = setTimeout(() => {
+          if (!rumbleState.manualActive) stopRumble();
+        }, durationMs);
+      }
+    } else if (connectionMode === 'gamepad') {
+      triggerGamepadOrPhoneVibration(leftCfg, rightCfg, durationMs);
     }
   }
 
   function stopRumble() {
     rumbleState.manualActive = false;
-    if (rumbleState.presetTimer) {
-      clearInterval(rumbleState.presetTimer);
-      rumbleState.presetTimer = null;
-    }
+    if (rumbleState.presetTimer) { clearInterval(rumbleState.presetTimer); rumbleState.presetTimer = null; }
     rumbleState.left = { hf: 320, ha: 0, lf: 160, la: 0 };
     rumbleState.right = { hf: 320, ha: 0, lf: 160, la: 0 };
     sendRumbleNow();
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
   }
 
-  // 定期振動送信（プロコンの振動タイムアウト防止のため40ms間隔）
   setInterval(() => {
-    if (device && device.opened && !rumbleState.lastSentNeutral) {
+    if (hidDevice && hidDevice.opened && !rumbleState.lastSentNeutral) {
       const pNum = packetNumber;
       packetNumber = (packetNumber + 1) & 0x0F;
       queueSend(0x10, [pNum, ...buildRumbleBytes()]);
     }
   }, 40);
 
-  async function initProCon(hidDevice) {
-    device = hidDevice;
-    if (!device.opened) {
-      await device.open();
+  async function initProCon(device) {
+    allowGamepadPolling = false;
+    hidDevice = device;
+    seenReportIds.clear();
+    addLog(`デバイス選択: ${device.productName || 'Switch Pro Controller'} (collections: ${device.collections.length})`);
+
+    if (!hidDevice.opened) {
+      await hidDevice.open();
+      addLog('device.open() 成功');
     }
 
-    // USB出力レポート(0x80)があるか確認
-    const hasUsbReport = device.collections.some(c =>
-      c.outputReports && c.outputReports.some(r => r.reportId === 0x80)
-    );
+    let hasUsbReport = false;
+    let detectedLen = 48;
+    for (const col of hidDevice.collections) {
+      const inIds = (col.inputReports || []).map(r => '0x' + r.reportId.toString(16)).join(',');
+      const outIds = (col.outputReports || []).map(r => '0x' + r.reportId.toString(16)).join(',');
+      addLog(`Collection usagePage=0x${col.usagePage.toString(16)} in=[${inIds}] out=[${outIds}]`);
+      if (col.outputReports) {
+        for (const rep of col.outputReports) {
+          if (rep.reportId === 0x80) hasUsbReport = true;
+          if ((rep.reportId === 0x01 || rep.reportId === 0x80) && rep.items) {
+            const bitSum = rep.items.reduce((acc, it) => acc + (it.reportSize || 0) * (it.reportCount || 0), 0);
+            const byteLen = Math.ceil(bitSum / 8);
+            if (byteLen > 0) detectedLen = byteLen;
+          }
+        }
+      }
+    }
+
     input.isUsb = hasUsbReport;
+    outputReportLen = hasUsbReport ? Math.max(63, detectedLen) : Math.max(48, detectedLen);
+    addLog(`種別: ${hasUsbReport ? 'USB有線' : 'Bluetooth'} (出力長: ${outputReportLen} bytes)`);
+
+    hidDevice.addEventListener('inputreport', handleHidInputReport);
 
     if (hasUsbReport) {
-      await queueSend(0x80, [0x02]); // USB Handshake
-      await sleep(60);
-      await queueSend(0x80, [0x04]); // Disable USB timeout
-      await sleep(60);
+      addLog('USB初期化コマンド送信中...');
+      await queueSend(0x80, [0x01], true);
+      await sleep(70);
+      await queueSend(0x80, [0x02], true);
+      await sleep(70);
+      await queueSend(0x80, [0x03], true);
+      await sleep(70);
+      await queueSend(0x80, [0x02], true);
+      await sleep(70);
+      await queueSend(0x80, [0x04], true);
+      await sleep(80);
     }
 
-    // Standard Full Mode (0x30)
-    await sendSubcommand(0x03, [0x30]);
+    addLog('フルモード(0x30) / IMU / HD振動 / LED 設定送信中...');
+    await sendSubcommand(0x03, [0x30], true);
     await sleep(60);
-    // Enable IMU (Gyro + Accel)
-    await sendSubcommand(0x40, [0x01]);
+    await sendSubcommand(0x40, [0x01], true);
     await sleep(60);
-    // Enable HD Rumble
-    await sendSubcommand(0x48, [0x01]);
+    await sendSubcommand(0x48, [0x01], true);
     await sleep(60);
-    // Set Player LED
-    await sendSubcommand(0x30, [ledMask]);
+    await sendSubcommand(0x30, [ledMask], true);
 
     startCalibration();
-    device.addEventListener('inputreport', handleInputReport);
+    connectionMode = 'hid';
+    updateConnectionUI();
 
-    // 接続記念の軽い「コツッ！」振動
     setTimeout(() => {
-      setRumble({ hf: 350, ha: 0.45, lf: 170, la: 0.2 }, { hf: 350, ha: 0.45, lf: 170, la: 0.2 }, 110);
-    }, 180);
-
-    updateConnectionUI(true);
+      if (!seenReportIds.has(0x30) && !seenReportIds.has(0x21)) {
+        addLog(`⚠️ 0x30/0x21未受信 (受信済みReportID: ${[...seenReportIds].map(id => '0x'+id.toString(16)).join(', ') || 'なし'})`);
+        showBanner(
+          'WebHIDでデータを受信できませんでした。<br>' +
+          'まずは右上の黄色いボタン <b>「🕹️ 標準Gamepadモード」</b> を押してから、プロコンのAボタンを1回押してみてください！（USBプロコン自体がWindows/Chromeで生きているか確認できます）'
+        );
+      } else {
+        setRumble({ hf: 350, ha: 0.45, lf: 170, la: 0.2 }, { hf: 350, ha: 0.45, lf: 170, la: 0.2 }, 110);
+      }
+    }, 900);
   }
 
   function startCalibration() {
@@ -853,95 +718,63 @@
   }
 
   function normalizeStick(stick, rawX, rawY) {
-    stick.rawX = rawX;
-    stick.rawY = rawY;
+    stick.rawX = rawX; stick.rawY = rawY;
     if (rawX < stick.minX) stick.minX = rawX;
     if (rawX > stick.maxX) stick.maxX = rawX;
     if (rawY < stick.minY) stick.minY = rawY;
     if (rawY > stick.maxY) stick.maxY = rawY;
-
     const rangeX = Math.max(stick.maxX - stick.centerX, stick.centerX - stick.minX, 1100);
     const rangeY = Math.max(stick.maxY - stick.centerY, stick.centerY - stick.minY, 1100);
-
-    let nx = (rawX - stick.centerX) / rangeX;
-    // Switchのスティック生値は上が大きい値なので画面座標(上=-1, 下=+1)に合わせて反転
-    let ny = -(rawY - stick.centerY) / rangeY;
-
-    nx = Math.max(-1, Math.min(1, nx));
-    ny = Math.max(-1, Math.min(1, ny));
-
-    const dead = 0.09;
-    stick.x = Math.abs(nx) < dead ? 0 : nx;
-    stick.y = Math.abs(ny) < dead ? 0 : ny;
+    let nx = Math.max(-1, Math.min(1, (rawX - stick.centerX) / rangeX));
+    let ny = Math.max(-1, Math.min(1, -(rawY - stick.centerY) / rangeY));
+    stick.x = Math.abs(nx) < 0.09 ? 0 : nx;
+    stick.y = Math.abs(ny) < 0.09 ? 0 : ny;
   }
 
-  function handleInputReport(event) {
+  function handleHidInputReport(event) {
     const { reportId, data } = event;
-    if (reportId !== 0x30 && reportId !== 0x21) return;
-    if (data.byteLength < 11) return;
+    if (!seenReportIds.has(reportId)) {
+      seenReportIds.add(reportId);
+      const preview = Array.from({ length: Math.min(8, data.byteLength) }, (_, i) =>
+        data.getUint8(i).toString(16).padStart(2, '0')
+      ).join(' ');
+      addLog(`📩 初回受信 ReportID=0x${reportId.toString(16)} (${data.byteLength}B): [${preview} ...]`);
+      if (reportId === 0x30 || reportId === 0x21) hideBanner();
+    }
 
-    // バッテリー情報
+    if ((reportId !== 0x30 && reportId !== 0x21) || data.byteLength < 11) return;
+
     const batByte = data.getUint8(1);
-    input.battery = (batByte >> 4) & 0x0E; // 8=Full, 6=Med, 4=Low, 2=Crit
+    input.battery = (batByte >> 4) & 0x0E;
     input.charging = ((batByte >> 4) & 0x01) === 1;
 
-    // ボタン解析
-    const bR = data.getUint8(2);
-    const bS = data.getUint8(3);
-    const bL = data.getUint8(4);
-
+    const bR = data.getUint8(2), bS = data.getUint8(3), bL = data.getUint8(4);
     input.prevButtons = { ...input.buttons };
     input.buttons = {
-      y: Boolean(bR & 0x01),
-      x: Boolean(bR & 0x02),
-      b: Boolean(bR & 0x04),
-      a: Boolean(bR & 0x08),
-      r: Boolean(bR & 0x40),
-      zr: Boolean(bR & 0x80),
-
-      minus: Boolean(bS & 0x01),
-      plus: Boolean(bS & 0x02),
-      rStick: Boolean(bS & 0x04),
-      lStick: Boolean(bS & 0x08),
-      home: Boolean(bS & 0x10),
-      cap: Boolean(bS & 0x20),
-
-      down: Boolean(bL & 0x01),
-      up: Boolean(bL & 0x02),
-      right: Boolean(bL & 0x04),
-      left: Boolean(bL & 0x08),
-      l: Boolean(bL & 0x40),
-      zl: Boolean(bL & 0x80),
+      y: Boolean(bR & 0x01), x: Boolean(bR & 0x02), b: Boolean(bR & 0x04), a: Boolean(bR & 0x08),
+      r: Boolean(bR & 0x40), zr: Boolean(bR & 0x80),
+      minus: Boolean(bS & 0x01), plus: Boolean(bS & 0x02),
+      rStick: Boolean(bS & 0x04), lStick: Boolean(bS & 0x08),
+      home: Boolean(bS & 0x10), cap: Boolean(bS & 0x20),
+      down: Boolean(bL & 0x01), up: Boolean(bL & 0x02), right: Boolean(bL & 0x04), left: Boolean(bL & 0x08),
+      l: Boolean(bL & 0x40), zl: Boolean(bL & 0x80),
     };
 
-    // スティック解析 (12-bit)
     const lx = data.getUint8(5) | ((data.getUint8(6) & 0x0F) << 8);
     const ly = (data.getUint8(6) >> 4) | (data.getUint8(7) << 4);
     const rx = data.getUint8(8) | ((data.getUint8(9) & 0x0F) << 8);
     const ry = (data.getUint8(9) >> 4) | (data.getUint8(10) << 4);
 
-    // 接続直後の自動キャリブレーション (最初の20サンプル平均)
-    let gxRaw = 0, gyRaw = 0, gzRaw = 0;
-    let axRaw = 0, ayRaw = 0, azRaw = 0;
-
+    let gxRaw = 0, gyRaw = 0, gzRaw = 0, axRaw = 0, ayRaw = 0, azRaw = 0;
     if (reportId === 0x30 && data.byteLength >= 48) {
-      // 最新サンプル（3フレーム目: offset 36..47）または1フレーム目(12..23)を取得
-      axRaw = data.getInt16(12, true);
-      ayRaw = data.getInt16(14, true);
-      azRaw = data.getInt16(16, true);
-      gxRaw = data.getInt16(18, true);
-      gyRaw = data.getInt16(20, true);
-      gzRaw = data.getInt16(22, true);
+      axRaw = data.getInt16(12, true); ayRaw = data.getInt16(14, true); azRaw = data.getInt16(16, true);
+      gxRaw = data.getInt16(18, true); gyRaw = data.getInt16(20, true); gzRaw = data.getInt16(22, true);
     }
 
     if (input.calibSamples < 20) {
-      input.calibSum.lx += lx;
-      input.calibSum.ly += ly;
-      input.calibSum.rx += rx;
-      input.calibSum.ry += ry;
-      input.calibSum.gx += gxRaw;
-      input.calibSum.gy += gyRaw;
-      input.calibSum.gz += gzRaw;
+      input.calibSum.lx += lx; input.calibSum.ly += ly;
+      input.calibSum.rx += rx; input.calibSum.ry += ry;
+      input.calibSum.gx += gxRaw; input.calibSum.gy += gyRaw; input.calibSum.gz += gzRaw;
       input.calibSamples++;
       if (input.calibSamples === 20) {
         input.ls.centerX = Math.round(input.calibSum.lx / 20);
@@ -958,50 +791,83 @@
     normalizeStick(input.rs, rx, ry);
 
     if (reportId === 0x30 && data.byteLength >= 48) {
-      // ±8G なので 4096 LSB = 1G
-      input.accel.x = axRaw / 4096;
-      input.accel.y = ayRaw / 4096;
-      input.accel.z = azRaw / 4096;
+      input.accel.x = axRaw / 4096; input.accel.y = ayRaw / 4096; input.accel.z = azRaw / 4096;
       input.gyro.x = Math.round(gxRaw - input.gyro.ox);
       input.gyro.y = Math.round(gyRaw - input.gyro.oy);
       input.gyro.z = Math.round(gzRaw - input.gyro.oz);
     }
 
-    onControllerInputUpdated();
+    handleButtonFeedback();
   }
 
-  function justPressed(name) {
-    return input.buttons[name] && !input.prevButtons[name];
-  }
-
-  // =========================================================
-  // 4. ボタン連動フィードバック＆ビジュアル更新
-  // =========================================================
-  function onControllerInputUpdated() {
-    // ボタン連動HD振動（ゲームプレイ中でないとき、またはラボモードのとき）
-    const allowBtnRumble = els.chkButtonRumble.checked && !(activeTab === 'game' && game.running);
-    if (allowBtnRumble) {
-      if (justPressed('a')) {
-        setRumble({ hf: 520, ha: 0.45, lf: 260, la: 0.1 }, { hf: 520, ha: 0.45, lf: 260, la: 0.1 }, 90);
-        playTone(660, 0.08);
-      } else if (justPressed('b')) {
-        setRumble({ hf: 140, ha: 0.2, lf: 95, la: 0.55 }, { hf: 140, ha: 0.2, lf: 95, la: 0.55 }, 110);
-        playTone(330, 0.1, 'sine');
-      } else if (justPressed('x')) {
-        setRumble({ hf: 700, ha: 0.4, lf: 320, la: 0.15 }, { hf: 700, ha: 0.4, lf: 320, la: 0.15 }, 65);
-        playTone(880, 0.06);
-      } else if (justPressed('y')) {
-        setRumble({ hf: 240, ha: 0.35, lf: 160, la: 0.35 }, { hf: 240, ha: 0.35, lf: 160, la: 0.35 }, 95);
-        playTone(520, 0.08);
-      } else if (justPressed('l')) {
-        // 左側だけ振動
-        setRumble({ hf: 300, ha: 0.5, lf: 150, la: 0.3 }, { hf: 320, ha: 0, lf: 160, la: 0 }, 80);
-      } else if (justPressed('r')) {
-        // 右側だけ振動
-        setRumble({ hf: 320, ha: 0, lf: 160, la: 0 }, { hf: 300, ha: 0.5, lf: 150, la: 0.3 }, 80);
+  function pollStandardGamepad() {
+    if (!allowGamepadPolling || connectionMode === 'hid') return;
+    const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+    let gp = activeGamepadIndex !== null ? gps[activeGamepadIndex] : null;
+    if (!gp) {
+      for (const item of gps) {
+        if (item && item.connected) {
+          gp = item; activeGamepadIndex = item.index; connectionMode = 'gamepad';
+          const hasVibe = Boolean(gp.vibrationActuator && gp.vibrationActuator.playEffect);
+          addLog(`✅ Gamepad検出: ${gp.id} (振動API: ${hasVibe ? 'あり' : 'なし'})`);
+          hideBanner();
+          updateConnectionUI();
+          break;
+        }
       }
+    }
+    if (!gp) return;
 
-      // ZL / ZR 押下中はスティックでリアルタイム振動シンセ
+    const b = (i) => Boolean(gp.buttons[i] && gp.buttons[i].pressed);
+    input.prevButtons = { ...input.buttons };
+
+    let up = b(12), down = b(13), left = b(14), right = b(15);
+    if (gp.axes.length > 9 && Math.abs(gp.axes[9]) <= 1.1) {
+      const hat = gp.axes[9];
+      if (hat >= -1.05 && hat <= -0.7) up = true;
+      if (hat >= -0.7 && hat <= -0.1) { up = true; right = true; }
+      if (hat >= -0.1 && hat <= 0.1) right = true;
+      if (hat >= 0.1 && hat <= 0.4) { right = true; down = true; }
+      if (hat >= 0.4 && hat <= 0.7) down = true;
+      if (hat >= 0.7 && hat <= 1.05) left = true;
+    }
+
+    input.buttons = {
+      b: b(0), a: b(1), y: b(2), x: b(3),
+      l: b(4), r: b(5), zl: b(6), zr: b(7),
+      minus: b(8), plus: b(9), lStick: b(10), rStick: b(11),
+      up, down, left, right, home: b(16), cap: b(17),
+    };
+
+    const dz = (v) => (Math.abs(v || 0) < 0.12 ? 0 : Math.max(-1, Math.min(1, v)));
+    input.ls.x = dz(gp.axes[0]); input.ls.y = dz(gp.axes[1]);
+    input.rs.x = dz(gp.axes[2]); input.rs.y = dz(gp.axes[3]);
+    handleButtonFeedback();
+  }
+
+  function handleButtonFeedback() {
+    const allowBtnRumble = els.chkButtonRumble.checked && !(activeTab === 'game' && game.running);
+    if (!allowBtnRumble) return;
+
+    if (justPressed('a')) {
+      setRumble({ hf: 520, ha: 0.45, lf: 260, la: 0.1 }, { hf: 520, ha: 0.45, lf: 260, la: 0.1 }, 90);
+      playTone(660, 0.08);
+    } else if (justPressed('b')) {
+      setRumble({ hf: 140, ha: 0.2, lf: 95, la: 0.55 }, { hf: 140, ha: 0.2, lf: 95, la: 0.55 }, 110);
+      playTone(330, 0.1, 'sine');
+    } else if (justPressed('x')) {
+      setRumble({ hf: 700, ha: 0.4, lf: 320, la: 0.15 }, { hf: 700, ha: 0.4, lf: 320, la: 0.15 }, 65);
+      playTone(880, 0.06);
+    } else if (justPressed('y')) {
+      setRumble({ hf: 240, ha: 0.35, lf: 160, la: 0.35 }, { hf: 240, ha: 0.35, lf: 160, la: 0.35 }, 95);
+      playTone(520, 0.08);
+    } else if (justPressed('l')) {
+      setRumble({ hf: 300, ha: 0.5, lf: 150, la: 0.3 }, { hf: 320, ha: 0, lf: 160, la: 0 }, 80);
+    } else if (justPressed('r')) {
+      setRumble({ hf: 320, ha: 0, lf: 160, la: 0 }, { hf: 300, ha: 0.5, lf: 150, la: 0.3 }, 80);
+    }
+
+    if (connectionMode === 'hid') {
       if (input.buttons.zl || input.buttons.zr) {
         const lMag = Math.min(1, Math.hypot(input.ls.x, input.ls.y));
         const rMag = Math.min(1, Math.hypot(input.rs.x, input.rs.y));
@@ -1009,16 +875,93 @@
         const baseR = input.buttons.zr ? Math.max(0.2, rMag * 0.7) : 0;
         const lf = 60 + (1 - input.ls.y) * 160;
         const hf = 200 + (1 - input.rs.y) * 350;
-        setRumble(
-          { hf, ha: baseL * 0.6, lf, la: baseL },
-          { hf, ha: baseR, lf, la: baseR * 0.6 },
-          0
-        );
+        setRumble({ hf, ha: baseL * 0.6, lf, la: baseL }, { hf, ha: baseR, lf, la: baseR * 0.6 }, 0);
       } else if ((input.prevButtons.zl && !input.buttons.zl) || (input.prevButtons.zr && !input.buttons.zr)) {
         if (!rumbleState.manualActive) stopRumble();
       }
     }
   }
+
+  function updateConnectionUI() {
+    const isHid = connectionMode === 'hid';
+    const isGp = connectionMode === 'gamepad';
+    els.btnConnect.disabled = isHid;
+    els.btnDisconnect.disabled = !isHid;
+    els.btnCalibrate.disabled = !isHid;
+
+    els.statusDot.classList.remove('connected', 'gamepad');
+    if (isHid) {
+      els.statusDot.classList.add('connected');
+      els.statusText.textContent = `WebHID接続中 (${input.isUsb ? 'USB' : 'BT'})`;
+    } else if (isGp) {
+      els.statusDot.classList.add('gamepad');
+      els.statusText.textContent = '標準Gamepadモード接続中';
+    } else if (allowGamepadPolling) {
+      els.statusText.textContent = '標準Gamepad待機中（プロコンのボタンを押してください）';
+    } else {
+      els.statusText.textContent = '未接続';
+      els.txtBattery.textContent = '未接続';
+    }
+  }
+
+  els.btnConnect.addEventListener('click', async () => {
+    hideBanner();
+    if (!('hid' in navigator)) {
+      addLog('WebHID非対応ブラウザ');
+      showBanner('このブラウザは WebHID に非対応です。「🕹️ 標準Gamepadモード」をお試しください。');
+      return;
+    }
+    try {
+      addLog('WebHIDデバイス選択ダイアログを開きます...');
+      const devices = await navigator.hid.requestDevice({ filters: PROCON_FILTER });
+      if (!devices || devices.length === 0) {
+        addLog('デバイスが選択されませんでした');
+        return;
+      }
+      await initProCon(devices[0]);
+    } catch (err) {
+      addLog('接続例外: ' + err.message);
+      showBanner('WebHID接続エラー: ' + err.message);
+    }
+  });
+
+  els.btnGamepadMode.addEventListener('click', async () => {
+    hideBanner();
+    if (hidDevice) {
+      try { await hidDevice.close(); } catch (_) {}
+      hidDevice = null;
+    }
+    connectionMode = 'none';
+    activeGamepadIndex = null;
+    allowGamepadPolling = true;
+    addLog('標準GamepadモードON：プロコンのAボタンなどを1回押してください...');
+    updateConnectionUI();
+  });
+
+  els.btnDisconnect.addEventListener('click', async () => {
+    if (hidDevice) {
+      stopRumble();
+      await sleep(50);
+      try { await hidDevice.close(); } catch (_) {}
+      hidDevice = null;
+    }
+    connectionMode = 'none';
+    addLog('切断しました');
+    updateConnectionUI();
+  });
+
+  els.btnCalibrate.addEventListener('click', () => {
+    startCalibration();
+    setRumble({ hf: 440, ha: 0.25, lf: 160, la: 0 }, { hf: 440, ha: 0.25, lf: 160, la: 0 }, 70);
+  });
+
+  navigator.hid?.addEventListener('disconnect', (e) => {
+    if (e.device === hidDevice) {
+      hidDevice = null; connectionMode = 'none';
+      addLog('コントローラーが抜かれました');
+      updateConnectionUI();
+    }
+  });
 
   function updateVisualMonitor() {
     const map = [
@@ -1036,71 +979,25 @@
       const el = document.getElementById(id);
       if (el) el.classList.toggle(cls, Boolean(input.buttons[key]));
     }
+    document.getElementById('vis-ls-knob').setAttribute('cx', 132 + input.ls.x * 14);
+    document.getElementById('vis-ls-knob').setAttribute('cy', 112 + input.ls.y * 14);
+    document.getElementById('vis-rs-knob').setAttribute('cx', 284 + input.rs.x * 14);
+    document.getElementById('vis-rs-knob').setAttribute('cy', 164 + input.rs.y * 14);
 
-    const lsKnob = document.getElementById('vis-ls-knob');
-    const rsKnob = document.getElementById('vis-rs-knob');
-    lsKnob.setAttribute('cx', 132 + input.ls.x * 14);
-    lsKnob.setAttribute('cy', 112 + input.ls.y * 14);
-    rsKnob.setAttribute('cx', 284 + input.rs.x * 14);
-    rsKnob.setAttribute('cy', 164 + input.rs.y * 14);
-
-    if (device && device.opened) {
+    if (connectionMode === 'hid') {
       els.txtSticks.textContent = `L: (${input.ls.x.toFixed(2)}, ${input.ls.y.toFixed(2)}) / R: (${input.rs.x.toFixed(2)}, ${input.rs.y.toFixed(2)})`;
       const batPct = Math.min(100, Math.round((input.battery / 8) * 100));
-      els.txtBattery.textContent = `${batPct}% ${input.charging ? '⚡充電中' : ''} (${input.isUsb ? 'USB' : 'Bluetooth'})`;
+      els.txtBattery.textContent = `WebHID ${batPct}% ${input.charging ? '⚡' : ''} (${input.isUsb ? 'USB' : 'BT'})`;
       els.txtGyro.textContent = `${input.gyro.x}, ${input.gyro.y}, ${input.gyro.z}`;
       els.txtAccel.textContent = `${input.accel.x.toFixed(2)}, ${input.accel.y.toFixed(2)}, ${input.accel.z.toFixed(2)}`;
+    } else if (connectionMode === 'gamepad') {
+      els.txtSticks.textContent = `L: (${input.ls.x.toFixed(2)}, ${input.ls.y.toFixed(2)}) / R: (${input.rs.x.toFixed(2)}, ${input.rs.y.toFixed(2)})`;
+      els.txtBattery.textContent = '標準Gamepadモード';
+      els.txtGyro.textContent = '非対応(標準モード)';
+      els.txtAccel.textContent = '非対応(標準モード)';
     }
   }
 
-  // =========================================================
-  // 5. 接続 / 切断ボタン & LED / 振動ラボUI
-  // =========================================================
-  function updateConnectionUI(connected) {
-    els.btnConnect.disabled = connected;
-    els.btnDisconnect.disabled = !connected;
-    els.btnCalibrate.disabled = !connected;
-    els.statusDot.classList.toggle('connected', connected);
-    els.statusText.textContent = connected ? `接続中 (${device.productName || 'Pro Controller'})` : '未接続';
-    if (!connected) {
-      els.txtBattery.textContent = '--';
-    }
-  }
-
-  els.btnConnect.addEventListener('click', async () => {
-    hideBanner();
-    try {
-      const devices = await navigator.hid.requestDevice({ filters: PROCON_FILTER });
-      if (!devices.length) return;
-      await initProCon(devices[0]);
-    } catch (err) {
-      showBanner('接続に失敗しました: ' + err.message + '（Steamが起動している場合は終了してみてください）');
-    }
-  });
-
-  els.btnDisconnect.addEventListener('click', async () => {
-    if (device) {
-      stopRumble();
-      await sleep(50);
-      try { await device.close(); } catch (_) {}
-      device = null;
-    }
-    updateConnectionUI(false);
-  });
-
-  els.btnCalibrate.addEventListener('click', () => {
-    startCalibration();
-    setRumble({ hf: 440, ha: 0.25, lf: 160, la: 0 }, { hf: 440, ha: 0.25, lf: 160, la: 0 }, 70);
-  });
-
-  navigator.hid?.addEventListener('disconnect', (e) => {
-    if (e.device === device) {
-      device = null;
-      updateConnectionUI(false);
-    }
-  });
-
-  // プレイヤーLED操作
   function updateLedVisual() {
     const rects = document.querySelectorAll('.led-vis');
     const btns = document.querySelectorAll('.led-toggle');
@@ -1114,34 +1011,25 @@
 
   document.querySelectorAll('.led-toggle').forEach(btn => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.led);
-      ledMask ^= (1 << idx);
+      ledMask ^= (1 << Number(btn.dataset.led));
       updateLedVisual();
-      if (device && device.opened) sendSubcommand(0x30, [ledMask]);
+      if (hidDevice && hidDevice.opened) sendSubcommand(0x30, [ledMask]);
     });
   });
 
   document.getElementById('btn-led-knight').addEventListener('click', () => {
-    if (knightTimer) {
-      clearInterval(knightTimer);
-      knightTimer = null;
-      return;
-    }
+    if (knightTimer) { clearInterval(knightTimer); knightTimer = null; return; }
     const seq = [1, 2, 4, 8, 4, 2];
     let step = 0;
     knightTimer = setInterval(() => {
-      ledMask = seq[step % seq.length];
-      step++;
+      ledMask = seq[step++ % seq.length];
       updateLedVisual();
-      if (device && device.opened) sendSubcommand(0x30, [ledMask]);
+      if (hidDevice && hidDevice.opened) sendSubcommand(0x30, [ledMask]);
     }, 120);
   });
 
-  // マニュアルスライダー
-  const rngHf = document.getElementById('rng-hf');
-  const rngHa = document.getElementById('rng-ha');
-  const rngLf = document.getElementById('rng-lf');
-  const rngLa = document.getElementById('rng-la');
+  const rngHf = document.getElementById('rng-hf'), rngHa = document.getElementById('rng-ha');
+  const rngLf = document.getElementById('rng-lf'), rngLa = document.getElementById('rng-la');
   function syncManualRumble() {
     document.getElementById('val-hf').textContent = `${rngHf.value} Hz`;
     document.getElementById('val-ha').textContent = Number(rngHa.value).toFixed(2);
@@ -1153,19 +1041,15 @@
     }
   }
   [rngHf, rngHa, rngLf, rngLa].forEach(r => r.addEventListener('input', syncManualRumble));
-
   document.getElementById('btn-manual-rumble').addEventListener('click', () => {
-    stopRumble();
-    rumbleState.manualActive = true;
-    syncManualRumble();
+    stopRumble(); rumbleState.manualActive = true; syncManualRumble();
   });
   document.getElementById('btn-stop-rumble').addEventListener('click', stopRumble);
 
-  // HD振動プリセット
   document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (!device || !device.opened) {
-        showBanner('先に「プロコンを接続」してください！');
+      if (connectionMode === 'none') {
+        showBanner('先に接続してください！');
         return;
       }
       stopRumble();
@@ -1173,46 +1057,27 @@
       if (type === 'heartbeat') {
         let tick = 0;
         rumbleState.presetTimer = setInterval(() => {
-          const step = tick % 12;
+          const step = tick++ % 12;
           if (step === 0) setRumble({ hf: 120, ha: 0.2, lf: 85, la: 0.65 }, { hf: 120, ha: 0.2, lf: 85, la: 0.65 }, 90);
           else if (step === 2) setRumble({ hf: 140, ha: 0.25, lf: 100, la: 0.45 }, { hf: 140, ha: 0.25, lf: 100, la: 0.45 }, 80);
-          tick++;
           if (tick > 38) stopRumble();
         }, 100);
       } else if (type === 'marble') {
         let t = 0;
         rumbleState.presetTimer = setInterval(() => {
-          const pan = (Math.sin(t * 0.25) + 1) / 2; // 0(左) .. 1(右)
-          setRumble(
-            { hf: 340, ha: (1 - pan) * 0.5, lf: 170, la: (1 - pan) * 0.3 },
-            { hf: 340, ha: pan * 0.5, lf: 170, la: pan * 0.3 },
-            0
-          );
-          t++;
-          if (t > 60) stopRumble();
-        }, 45);
+          const pan = (Math.sin(t++ * 0.25) + 1) / 2;
+          setRumble({ hf: 340, ha: (1 - pan) * 0.5, lf: 170, la: (1 - pan) * 0.3 }, { hf: 340, ha: pan * 0.5, lf: 170, la: pan * 0.3 }, 45);
+          if (t > 55) stopRumble();
+        }, 50);
       } else if (type === 'engine') {
         let t = 0;
         rumbleState.presetTimer = setInterval(() => {
-          const ratio = Math.min(1, t / 40);
-          const lf = 45 + ratio * 150;
-          const hf = 120 + ratio * 280;
-          setRumble({ hf, ha: 0.3 + ratio * 0.25, lf, la: 0.45 + ratio * 0.25 }, { hf, ha: 0.3 + ratio * 0.25, lf, la: 0.45 + ratio * 0.25 }, 0);
-          t++;
-          if (t > 55) stopRumble();
-        }, 45);
+          const ratio = Math.min(1, t++ / 40);
+          setRumble({ hf: 120 + ratio * 280, ha: 0.3 + ratio * 0.25, lf: 45 + ratio * 150, la: 0.45 + ratio * 0.25 }, undefined, 45);
+          if (t > 50) stopRumble();
+        }, 50);
       } else if (type === 'explosion') {
-        let t = 0;
-        rumbleState.presetTimer = setInterval(() => {
-          const decay = Math.max(0, 1 - t / 22);
-          setRumble(
-            { hf: 180 + Math.random() * 120, ha: 0.7 * decay, lf: 55 + Math.random() * 40, la: 0.8 * decay },
-            { hf: 180 + Math.random() * 120, ha: 0.7 * decay, lf: 55 + Math.random() * 40, la: 0.8 * decay },
-            0
-          );
-          t++;
-          if (t > 24) stopRumble();
-        }, 40);
+        setRumble({ hf: 180, ha: 0.75, lf: 65, la: 0.8 }, { hf: 180, ha: 0.75, lf: 65, la: 0.8 }, 320);
       } else if (type === 'scale') {
         const notes = [261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3];
         let i = 0;
@@ -1227,66 +1092,39 @@
     });
   });
 
-  // =========================================================
-  // 6. ミニゲーム『PROCON BLASTER』
-  // =========================================================
   const ctx = els.canvas.getContext('2d');
-  const W = els.canvas.width;
-  const H = els.canvas.height;
-
+  const W = els.canvas.width, H = els.canvas.height;
   const game = {
-    running: false,
-    score: 0,
-    hp: 5,
-    bombs: 3,
-    player: { x: W / 2, y: H / 2, vx: 0, vy: 0, aimX: 0, aimY: -1, invuln: 0, dash: 0 },
-    bullets: [],
-    enemies: [],
-    particles: [],
-    stars: Array.from({ length: 55 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 2 + 0.5, v: Math.random() * 0.8 + 0.3 })),
-    fireCd: 0,
-    spawnCd: 0,
-    shake: 0,
+    running: false, score: 0, hp: 5, bombs: 3,
+    player: { x: W / 2, y: H / 2, aimX: 0, aimY: -1, invuln: 0, dash: 0 },
+    bullets: [], enemies: [], particles: [],
+    stars: Array.from({ length: 50 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() * 2 + 0.5, v: Math.random() * 0.8 + 0.3 })),
+    fireCd: 0, spawnCd: 0, shake: 0,
   };
 
   function resetGame() {
-    game.running = true;
-    game.score = 0;
-    game.hp = 5;
-    game.bombs = 3;
-    game.player = { x: W / 2, y: H / 2, vx: 0, vy: 0, aimX: 0, aimY: -1, invuln: 0, dash: 0 };
-    game.bullets = [];
-    game.enemies = [];
-    game.particles = [];
-    game.fireCd = 0;
-    game.spawnCd = 30;
-    game.shake = 0;
+    game.running = true; game.score = 0; game.hp = 5; game.bombs = 3;
+    game.player = { x: W / 2, y: H / 2, aimX: 0, aimY: -1, invuln: 0, dash: 0 };
+    game.bullets = []; game.enemies = []; game.particles = [];
+    game.fireCd = 0; game.spawnCd = 30; game.shake = 0;
     syncHud();
   }
-
   function syncHud() {
     els.hudScore.textContent = game.score;
     els.hudHp.textContent = Math.max(0, game.hp);
     els.hudBomb.textContent = game.bombs;
   }
-
   els.btnGameStart.addEventListener('click', resetGame);
 
   function spawnParticles(x, y, color, count = 12) {
     for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = Math.random() * 4 + 1;
+      const a = Math.random() * Math.PI * 2, sp = Math.random() * 4 + 1;
       game.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 24 + Math.random() * 14, color });
     }
   }
 
   function updateGame() {
-    // 背景の星
-    for (const st of game.stars) {
-      st.y += st.v;
-      if (st.y > H) { st.y = 0; st.x = Math.random() * W; }
-    }
-
+    for (const st of game.stars) { st.y += st.v; if (st.y > H) { st.y = 0; st.x = Math.random() * W; } }
     if (!game.running) return;
 
     const p = game.player;
@@ -1295,24 +1133,18 @@
     if (game.fireCd > 0) game.fireCd--;
     if (game.shake > 0) game.shake *= 0.85;
 
-    // 移動入力（左スティック または ジャイロ）
-    let mx = input.ls.x;
-    let my = input.ls.y;
-    if (els.chkGyroAim.checked && device && device.opened) {
-      // accel.x/y で直感的に傾き移動
+    let mx = input.ls.x, my = input.ls.y;
+    if (els.chkGyroAim.checked && connectionMode === 'hid') {
       const gx = Math.max(-1, Math.min(1, -input.accel.y * 2.2));
       const gy = Math.max(-1, Math.min(1, (input.accel.x + 0.5) * 2.2));
       if (Math.abs(gx) > 0.12) mx = gx;
       if (Math.abs(gy) > 0.12) my = gy;
     }
-
-    // 十字キーでも少し動けるようにする
     if (input.buttons.left) mx = -1;
     if (input.buttons.right) mx = 1;
     if (input.buttons.up) my = -1;
     if (input.buttons.down) my = 1;
 
-    // ダッシュ (L / R)
     if ((justPressed('l') || justPressed('r')) && p.dash === 0) {
       p.dash = 14;
       setRumble({ hf: 480, ha: 0.4, lf: 180, la: 0.25 }, { hf: 480, ha: 0.4, lf: 180, la: 0.25 }, 60);
@@ -1323,38 +1155,24 @@
     p.x = Math.max(18, Math.min(W - 18, p.x + mx * speed));
     p.y = Math.max(18, Math.min(H - 18, p.y + my * speed));
 
-    // 照準（右スティック優先、なければ移動方向）
     if (Math.hypot(input.rs.x, input.rs.y) > 0.2) {
       const len = Math.hypot(input.rs.x, input.rs.y);
-      p.aimX = input.rs.x / len;
-      p.aimY = input.rs.y / len;
+      p.aimX = input.rs.x / len; p.aimY = input.rs.y / len;
     } else if (Math.hypot(mx, my) > 0.2) {
       const len = Math.hypot(mx, my);
-      p.aimX = mx / len;
-      p.aimY = my / len;
+      p.aimX = mx / len; p.aimY = my / len;
     }
 
-    // ショット (ZR / A)
-    if ((input.buttons.zr || input.buttons.a) && game.fireCd === 0) {
+    if ((input.buttons.zr || input.buttons.a || input.buttons.b) && game.fireCd === 0) {
       game.fireCd = 8;
-      game.bullets.push({
-        x: p.x + p.aimX * 14,
-        y: p.y + p.aimY * 14,
-        vx: p.aimX * 9.5,
-        vy: p.aimY * 9.5,
-      });
+      game.bullets.push({ x: p.x + p.aimX * 14, y: p.y + p.aimY * 14, vx: p.aimX * 9.5, vy: p.aimY * 9.5 });
       setRumble({ hf: 620, ha: 0.22, lf: 220, la: 0.05 }, { hf: 620, ha: 0.28, lf: 220, la: 0.05 }, 35);
       playTone(880, 0.04, 'square', 0.05);
     }
 
-    // ボム (ZL / B)
-    if ((justPressed('zl') || justPressed('b')) && game.bombs > 0) {
-      game.bombs--;
-      game.shake = 14;
-      for (const e of game.enemies) {
-        game.score += 100;
-        spawnParticles(e.x, e.y, '#ffd166', 14);
-      }
+    if ((justPressed('zl') || justPressed('x') || justPressed('y')) && game.bombs > 0) {
+      game.bombs--; game.shake = 14;
+      for (const e of game.enemies) { game.score += 100; spawnParticles(e.x, e.y, '#ffd166', 14); }
       game.enemies = [];
       spawnParticles(p.x, p.y, '#00c3e3', 32);
       setRumble({ hf: 200, ha: 0.75, lf: 75, la: 0.8 }, { hf: 200, ha: 0.75, lf: 75, la: 0.8 }, 320);
@@ -1362,10 +1180,8 @@
       syncHud();
     }
 
-    // 敵スポーン
-    if (game.spawnCd > 0) {
-      game.spawnCd--;
-    } else {
+    if (game.spawnCd > 0) game.spawnCd--;
+    else {
       game.spawnCd = Math.max(18, 52 - Math.floor(game.score / 300));
       const side = Math.floor(Math.random() * 4);
       let ex = 0, ey = 0;
@@ -1374,162 +1190,84 @@
       else if (side === 2) { ex = Math.random() * W; ey = H + 15; }
       else { ex = -15; ey = Math.random() * H; }
       const isFast = Math.random() < 0.25;
-      game.enemies.push({
-        x: ex, y: ey,
-        r: isFast ? 10 : 14,
-        speed: isFast ? 2.6 : 1.5 + Math.min(1.5, game.score / 2500),
-        color: isFast ? '#ffd166' : '#ff4554'
-      });
+      game.enemies.push({ x: ex, y: ey, r: isFast ? 10 : 14, speed: isFast ? 2.6 : 1.5 + Math.min(1.5, game.score / 2500), color: isFast ? '#ffd166' : '#ff4554' });
     }
 
-    // 弾更新
     for (let i = game.bullets.length - 1; i >= 0; i--) {
-      const b = game.bullets[i];
-      b.x += b.vx;
-      b.y += b.vy;
-      if (b.x < -10 || b.x > W + 10 || b.y < -10 || b.y > H + 10) {
-        game.bullets.splice(i, 1);
-      }
+      const b = game.bullets[i]; b.x += b.vx; b.y += b.vy;
+      if (b.x < -10 || b.x > W + 10 || b.y < -10 || b.y > H + 10) game.bullets.splice(i, 1);
     }
 
-    // 敵更新 & 衝突判定
     for (let i = game.enemies.length - 1; i >= 0; i--) {
       const e = game.enemies[i];
       const ang = Math.atan2(p.y - e.y, p.x - e.x);
-      e.x += Math.cos(ang) * e.speed;
-      e.y += Math.sin(ang) * e.speed;
-
-      // 弾と敵
+      e.x += Math.cos(ang) * e.speed; e.y += Math.sin(ang) * e.speed;
       let hit = false;
       for (let j = game.bullets.length - 1; j >= 0; j--) {
         const b = game.bullets[j];
         if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + 5) {
-          game.bullets.splice(j, 1);
-          game.enemies.splice(i, 1);
-          game.score += 100;
-          syncHud();
+          game.bullets.splice(j, 1); game.enemies.splice(i, 1);
+          game.score += 100; syncHud();
           spawnParticles(e.x, e.y, e.color, 12);
           setRumble({ hf: 400, ha: 0.45, lf: 140, la: 0.35 }, { hf: 400, ha: 0.45, lf: 140, la: 0.35 }, 75);
           playTone(480, 0.07, 'triangle', 0.1);
-          hit = true;
-          break;
+          hit = true; break;
         }
       }
       if (hit) continue;
-
-      // 自機と敵
       if (p.invuln === 0 && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 12) {
-        game.enemies.splice(i, 1);
-        game.hp--;
-        p.invuln = 60;
-        game.shake = 10;
-        syncHud();
+        game.enemies.splice(i, 1); game.hp--; p.invuln = 60; game.shake = 10; syncHud();
         spawnParticles(p.x, p.y, '#ff4554', 20);
         setRumble({ hf: 150, ha: 0.7, lf: 65, la: 0.75 }, { hf: 150, ha: 0.7, lf: 65, la: 0.75 }, 220);
         playTone(150, 0.22, 'sawtooth', 0.15);
-        if (game.hp <= 0) {
-          game.running = false;
-        }
+        if (game.hp <= 0) game.running = false;
       }
     }
 
-    // パーティクル更新
     for (let i = game.particles.length - 1; i >= 0; i--) {
       const pt = game.particles[i];
-      pt.x += pt.vx;
-      pt.y += pt.vy;
-      pt.vx *= 0.94;
-      pt.vy *= 0.94;
-      pt.life--;
+      pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.94; pt.vy *= 0.94; pt.life--;
       if (pt.life <= 0) game.particles.splice(i, 1);
     }
   }
 
   function drawGame() {
     ctx.save();
-    ctx.fillStyle = '#090b10';
-    ctx.fillRect(0, 0, W, H);
-
-    if (game.shake > 0.5) {
-      ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
-    }
-
-    // 星
+    ctx.fillStyle = '#090b10'; ctx.fillRect(0, 0, W, H);
+    if (game.shake > 0.5) ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    for (const st of game.stars) {
-      ctx.fillRect(st.x, st.y, st.s, st.s);
-    }
-
-    // パーティクル
+    for (const st of game.stars) ctx.fillRect(st.x, st.y, st.s, st.s);
     for (const pt of game.particles) {
-      ctx.globalAlpha = Math.max(0, pt.life / 35);
-      ctx.fillStyle = pt.color;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = Math.max(0, pt.life / 35); ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-
-    // 弾
     ctx.fillStyle = '#00c3e3';
-    for (const b of game.bullets) {
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 敵
+    for (const b of game.bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill(); }
     for (const e of game.enemies) {
-      ctx.fillStyle = e.color;
-      ctx.beginPath();
-      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.fillStyle = e.color; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
     }
-
-    // 自機
     const p = game.player;
     if (game.running && (p.invuln % 6 < 3)) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(Math.atan2(p.aimY, p.aimX));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.aimY, p.aimX));
       ctx.fillStyle = p.dash > 0 ? '#2ee59d' : '#eef2f8';
-      ctx.beginPath();
-      ctx.moveTo(16, 0);
-      ctx.lineTo(-11, -10);
-      ctx.lineTo(-6, 0);
-      ctx.lineTo(-11, 10);
-      ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-11, -10); ctx.lineTo(-6, 0); ctx.lineTo(-11, 10); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
-
-    // スタート / ゲームオーバー表示
     if (!game.running) {
-      ctx.fillStyle = 'rgba(9, 11, 16, 0.72)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 28px sans-serif';
-      ctx.fillText(game.hp <= 0 ? 'GAME OVER' : 'PROCON BLASTER', W / 2, H / 2 - 22);
-      ctx.fillStyle = '#8b95ad';
-      ctx.font = '15px sans-serif';
-      const subMsg = game.hp <= 0
-        ? `SCORE: ${game.score}  —  「ゲーム開始」または ＋ボタン でリトライ`
-        : 'プロコンを接続して「ゲーム開始」（または ＋ボタン）でスタート！';
-      ctx.fillText(subMsg, W / 2, H / 2 + 16);
+      ctx.fillStyle = 'rgba(9, 11, 16, 0.72)'; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(game.hp <= 0 ? 'GAME OVER' : 'PROCON BLASTER', W / 2, H / 2 - 20);
+      ctx.fillStyle = '#8b95ad'; ctx.font = '14px sans-serif';
+      ctx.fillText(game.hp <= 0 ? `SCORE: ${game.score} — 「ゲーム開始」または ＋ボタン` : '「ゲーム開始」または プロコンの ＋ボタン でスタート！', W / 2, H / 2 + 16);
     }
-
     ctx.restore();
   }
 
-  // ＋ボタンでいつでもゲーム開始
   function loop() {
-    if (justPressed('plus') && activeTab === 'game') {
-      resetGame();
-    }
+    pollStandardGamepad();
+    if (justPressed('plus') && activeTab === 'game') resetGame();
     updateVisualMonitor();
     updateGame();
     drawGame();
