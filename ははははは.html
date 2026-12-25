@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ProCon Playground - 競合回避＆徹底診断版</title>
+<title>ProCon Playground - カノン＆楽器演奏対応版</title>
 <style>
   :root {
     --bg: #0f1117;
@@ -55,7 +55,9 @@
     border-radius: 8px;
     font-size: 0.82rem;
     font-weight: 600;
+    transition: all 0.1s ease;
   }
+  button:hover:not(:disabled) { background: #2c3448; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   button.primary {
     background: linear-gradient(135deg, #00a8c6, #0077ff);
@@ -73,45 +75,28 @@
     color: #ff8a93;
   }
   .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 11px;
-    border-radius: 999px;
-    background: #121620;
-    border: 1px solid var(--panel-border);
-    font-size: 0.78rem;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 11px; border-radius: 999px;
+    background: #121620; border: 1px solid var(--panel-border); font-size: 0.78rem;
   }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #55607a; }
   .dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
   .dot.gamepad { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
   .banner {
-    max-width: 1180px;
-    margin: 12px auto 0;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: rgba(255, 209, 102, 0.12);
-    border: 1px solid rgba(255, 209, 102, 0.35);
-    color: #ffe39e;
-    font-size: 0.82rem;
-    line-height: 1.5;
-    display: none;
+    max-width: 1180px; margin: 12px auto 0; padding: 10px 14px;
+    border-radius: 10px; background: rgba(255, 209, 102, 0.12);
+    border: 1px solid rgba(255, 209, 102, 0.35); color: #ffe39e;
+    font-size: 0.82rem; line-height: 1.5; display: none;
   }
   .banner.show { display: block; }
   main {
-    max-width: 1180px;
-    margin: 14px auto 32px;
-    padding: 0 14px;
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    gap: 16px;
+    max-width: 1180px; margin: 14px auto 32px; padding: 0 14px;
+    display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px;
   }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
   .card {
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 14px;
-    padding: 16px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 14px; padding: 16px;
   }
   .card-header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -119,12 +104,12 @@
   }
   .card-title { font-size: 0.96rem; font-weight: 700; margin: 0; }
   .tabs {
-    display: flex; gap: 6px; background: #11141d; padding: 4px;
+    display: flex; flex-wrap: wrap; gap: 4px; background: #11141d; padding: 4px;
     border-radius: 10px; border: 1px solid var(--panel-border);
   }
   .tab-btn {
-    border: none; background: transparent; padding: 6px 11px;
-    font-size: 0.82rem; border-radius: 7px; color: var(--muted);
+    border: none; background: transparent; padding: 6px 10px;
+    font-size: 0.8rem; border-radius: 7px; color: var(--muted);
   }
   .tab-btn.active { background: #262e42; color: #fff; }
   .svg-wrap {
@@ -149,16 +134,84 @@
   .mini-box strong { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 3px; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .log-box {
+    margin-top: 10px; background: #0b0d13; border: 1px solid #232a3b;
+    border-radius: 8px; padding: 8px 10px; font-size: 0.72rem; color: #9fb0cc;
+    max-height: 110px; overflow-y: auto; line-height: 1.45;
+  }
+  .section-box {
+    background: #121620; border: 1px solid #242b3c; border-radius: 12px;
+    padding: 13px; margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 0.88rem; font-weight: 700; margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .row-flex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  select {
+    background: #1d2332; color: var(--text); border: 1px solid var(--panel-border);
+    padding: 6px 10px; border-radius: 8px; font-size: 0.8rem;
+  }
+  .piano-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
     margin-top: 10px;
-    background: #0b0d13;
-    border: 1px solid #232a3b;
-    border-radius: 8px;
-    padding: 8px 10px;
+  }
+  @media (max-width: 560px) {
+    .piano-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .piano-key {
+    background: linear-gradient(180deg, #252d3f 0%, #1a202e 100%);
+    border: 1px solid #3a455e;
+    border-radius: 10px;
+    padding: 10px 4px;
+    text-align: center;
+    user-select: none;
+    cursor: pointer;
+    transition: transform 0.05s, background 0.05s, box-shadow 0.05s;
+  }
+  .piano-key .key-btn {
+    display: inline-block;
     font-size: 0.72rem;
-    color: #9fb0cc;
-    max-height: 125px;
-    overflow-y: auto;
-    line-height: 1.45;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: #11141d;
+    color: var(--blue);
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .piano-key .key-note {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  .piano-key .key-hz {
+    display: block;
+    font-size: 0.66rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .piano-key.active {
+    background: linear-gradient(180deg, #00c3e3 0%, #0077ff 100%);
+    border-color: #fff;
+    transform: translateY(2px);
+    box-shadow: 0 0 14px rgba(0, 195, 227, 0.55);
+  }
+  .piano-key.active .key-btn { background: rgba(0,0,0,0.28); color: #fff; }
+  .piano-key.active .key-hz { color: #e2f6ff; }
+  .mod-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .mod-badge {
+    font-size: 0.74rem; padding: 4px 8px; border-radius: 6px;
+    background: #1b202e; border: 1px solid #2e374d; color: var(--muted);
+  }
+  .mod-badge.on {
+    background: rgba(46, 229, 157, 0.18); border-color: var(--green); color: var(--green);
+  }
+  .canon-display {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0b0e16; border: 1px solid #232a3b; border-radius: 8px;
+    padding: 8px 12px; margin-top: 10px; font-size: 0.78rem;
   }
   .rumble-presets {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
@@ -166,12 +219,8 @@
   }
   .preset-btn { text-align: left; padding: 9px 10px; display: flex; flex-direction: column; gap: 2px; }
   .preset-btn small { color: var(--muted); font-weight: 400; font-size: 0.72rem; }
-  .slider-group {
-    background: #121620; border: 1px solid #242b3c; border-radius: 10px;
-    padding: 12px; margin-bottom: 12px;
-  }
   .slider-row {
-    display: grid; grid-template-columns: 95px 1fr 60px; align-items: center;
+    display: grid; grid-template-columns: 95px 1fr 62px; align-items: center;
     gap: 8px; margin: 6px 0; font-size: 0.8rem;
   }
   input[type="range"] { width: 100%; accent-color: var(--blue); }
@@ -186,10 +235,10 @@
   }
   .toggle-pill {
     display: inline-flex; align-items: center; gap: 5px;
-    font-size: 0.78rem; color: var(--muted); cursor: pointer;
+    font-size: 0.78rem; color: var(--muted); cursor: pointer; user-select: none;
   }
   .help-list {
-    margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.78rem; line-height: 1.6;
+    margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.77rem; line-height: 1.55;
   }
   .hidden { display: none !important; }
 </style>
@@ -201,7 +250,7 @@
     <div class="brand-badge"></div>
     <div>
       <h1>ProCon Playground</h1>
-      <div class="sub">WebHID（HD振動）と 標準Gamepadモード 切替式</div>
+      <div class="sub">HD振動カノン演奏・ボタン楽器・ミニゲーム</div>
     </div>
   </div>
   <div class="controls-bar">
@@ -210,7 +259,7 @@
       <span id="status-text">未接続</span>
     </div>
     <button id="btn-connect" class="primary">🎮 HD接続 (WebHID)</button>
-    <button id="btn-gamepad-mode" class="warn">🕹️ 標準Gamepadモード</button>
+    <button id="btn-gamepad-mode" class="warn">🕹️ 標準Gamepad</button>
     <button id="btn-calibrate" disabled>🎯 補正</button>
     <button id="btn-disconnect" class="danger" disabled>切断</button>
   </div>
@@ -219,6 +268,7 @@
 <div id="warn-banner" class="banner"></div>
 
 <main>
+  <!-- 左カラム：入力モニター -->
   <section class="card">
     <div class="card-header">
       <h2 class="card-title">コントローラー入力モニター</h2>
@@ -313,22 +363,97 @@
       </div>
     </div>
 
-    <div id="diag-log" class="log-box mono">[診断ログ] 待機中（競合防止のためGamepad自動読込は停止中）</div>
+    <div id="diag-log" class="log-box mono">[診断ログ] 待機中...</div>
   </section>
 
+  <!-- 右カラム：遊ぶエリア -->
   <section class="card">
     <div class="card-header">
       <div class="tabs">
-        <button class="tab-btn active" data-tab="game">🚀 ミニゲームで遊ぶ</button>
+        <button class="tab-btn active" data-tab="music">🎵 カノン＆手動演奏</button>
+        <button class="tab-btn" data-tab="game">🚀 ミニゲーム</button>
         <button class="tab-btn" data-tab="lab">📳 振動ラボ</button>
       </div>
       <label class="toggle-pill">
-        <input type="checkbox" id="chk-sound" checked />
-        効果音ON
+        <input type="checkbox" id="chk-sound" />
+        PCスピーカー音も混ぜる
       </label>
     </div>
 
-    <div id="tab-game">
+    <!-- タブ1：カノン＆手動演奏 -->
+    <div id="tab-music">
+      <!-- パッヘルベルのカノン -->
+      <div class="section-box">
+        <div class="section-title">
+          <span>🎻 パッヘルベルのカノン（HD振動演奏）</span>
+          <div class="row-flex">
+            <button id="btn-canon-play" class="primary" style="padding:6px 12px;">▶ 演奏スタート</button>
+            <button id="btn-canon-stop" style="padding:6px 12px;">■ 停止</button>
+          </div>
+        </div>
+        <div class="row-flex" style="margin-bottom:8px;">
+          <label style="font-size:0.78rem; color:var(--muted);">パート:</label>
+          <select id="sel-canon-mix">
+            <option value="both">低音＋高音（両手でハーモニー）</option>
+            <option value="stereo">左＝低音ベース ／ 右＝高音メロディ</option>
+            <option value="high">高音メロディのみ</option>
+            <option value="low">低音ベースのみ</option>
+          </select>
+        </div>
+        <div class="slider-row">
+          <span>テンポ (BPM)</span>
+          <input type="range" id="rng-canon-bpm" min="55" max="120" value="80" />
+          <span id="val-canon-bpm" class="mono">80 BPM</span>
+        </div>
+        <div class="slider-row">
+          <span>振動の強さ</span>
+          <input type="range" id="rng-canon-vol" min="0.2" max="0.8" step="0.05" value="0.6" />
+          <span id="val-canon-vol" class="mono">0.60</span>
+        </div>
+        <div class="canon-display mono">
+          <span>状態: <b id="canon-status" style="color:var(--green)">待機中</b></span>
+          <span id="canon-notes">低音: -- / 高音: --</span>
+        </div>
+        <div style="font-size:0.74rem; color:var(--muted); margin-top:7px;">
+          💡 コツ：プロコンを<b>木の机などの上に置く</b>と、机がスピーカーのように共鳴して音階が大きく聴こえます！
+        </div>
+      </div>
+
+      <!-- 手動演奏（プロコン楽器） -->
+      <div class="section-box" style="margin-bottom:0;">
+        <div class="section-title">
+          <span>🎹 手動演奏モード（ボタンでドレミファソラシド）</span>
+          <label class="toggle-pill" style="color:var(--text);">
+            <input type="checkbox" id="chk-manual-play" checked />
+            プロコンで演奏ON
+          </label>
+        </div>
+        <div class="row-flex" style="justify-content:space-between; margin-bottom:6px;">
+          <span style="font-size:0.76rem; color:var(--muted);">ボタンをクリック／タップしても鳴ります</span>
+          <select id="sel-key-layout">
+            <option value="standard">配置: ◀ド ▲レ ▶ミ ▼ファ / Yソ Xラ Aシ Bド</option>
+            <option value="cw">配置: ◀ド ▼レ ▶ミ ▲ファ / Yソ Bラ Aシ Xド</option>
+          </select>
+        </div>
+
+        <div id="piano-grid" class="piano-grid"></div>
+
+        <div class="mod-badges">
+          <span id="mod-zl" class="mod-badge">ZL: －1オクターブ(低音)</span>
+          <span id="mod-zr" class="mod-badge">ZR: ＋1オクターブ(高音)</span>
+          <span id="mod-l" class="mod-badge">L: ♯ (半音上げ)</span>
+          <span id="mod-r" class="mod-badge">R: 低音ハモリ追加</span>
+          <span id="mod-stick" class="mod-badge">スティック上下: ビブラート</span>
+        </div>
+        <div id="manual-now-playing" class="canon-display mono" style="margin-top:10px;">
+          <span>演奏中: <b id="manual-note-text" style="color:var(--blue)">--</b></span>
+          <span style="color:var(--muted);">2ボタン同時押しで和音も鳴ります！</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- タブ2：ミニゲーム -->
+    <div id="tab-game" class="hidden">
       <div class="canvas-box">
         <canvas id="game-canvas" width="640" height="400"></canvas>
       </div>
@@ -354,6 +479,7 @@
       </ul>
     </div>
 
+    <!-- タブ3：振動ラボ -->
     <div id="tab-lab" class="hidden">
       <div style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
         WebHID接続時はHD振動、標準Gamepadモード時は標準振動で動作します。
@@ -367,7 +493,7 @@
         <button class="preset-btn" data-preset="click"><span>⚡ クリック感</span><small>キレのある短振動</small></button>
       </div>
 
-      <div class="slider-group">
+      <div class="section-box">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <strong style="font-size:0.84rem;">マニュアル連続振動 (WebHID用)</strong>
           <div style="display:flex; gap:6px;">
@@ -397,7 +523,7 @@
         </div>
       </div>
 
-      <div class="slider-group">
+      <div class="section-box" style="margin-bottom:0;">
         <strong style="font-size:0.84rem; display:block; margin-bottom:8px;">LED 操作 (WebHID接続時)</strong>
         <div class="led-row">
           <button class="led-toggle on" data-led="0">1</button>
@@ -432,6 +558,19 @@
     chkPhoneVibe: document.getElementById('chk-phone-vibe'),
     chkSound: document.getElementById('chk-sound'),
     chkGyroAim: document.getElementById('chk-gyro-aim'),
+    chkManualPlay: document.getElementById('chk-manual-play'),
+    selKeyLayout: document.getElementById('sel-key-layout'),
+    pianoGrid: document.getElementById('piano-grid'),
+    manualNoteText: document.getElementById('manual-note-text'),
+    btnCanonPlay: document.getElementById('btn-canon-play'),
+    btnCanonStop: document.getElementById('btn-canon-stop'),
+    selCanonMix: document.getElementById('sel-canon-mix'),
+    rngCanonBpm: document.getElementById('rng-canon-bpm'),
+    valCanonBpm: document.getElementById('val-canon-bpm'),
+    rngCanonVol: document.getElementById('rng-canon-vol'),
+    valCanonVol: document.getElementById('val-canon-vol'),
+    canonStatus: document.getElementById('canon-status'),
+    canonNotes: document.getElementById('canon-notes'),
     hudScore: document.getElementById('hud-score'),
     hudHp: document.getElementById('hud-hp'),
     hudBomb: document.getElementById('hud-bomb'),
@@ -454,23 +593,30 @@
     els.warnBanner.classList.remove('show');
   }
 
-  let activeTab = 'game';
+  let activeTab = 'music';
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeTab = btn.dataset.tab;
+      document.getElementById('tab-music').classList.toggle('hidden', activeTab !== 'music');
       document.getElementById('tab-game').classList.toggle('hidden', activeTab !== 'game');
       document.getElementById('tab-lab').classList.toggle('hidden', activeTab !== 'lab');
     });
   });
 
+  // =========================================================
+  // Web Audio 補助サウンド（単発 & 音楽用シンセ）
+  // =========================================================
   let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
   function playTone(freq, duration = 0.08, type = 'triangle', vol = 0.12) {
-    if (!els.chkSound.checked) return;
+    if (!els.chkSound.checked || !freq) return;
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      ensureAudio();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
@@ -484,10 +630,39 @@
     } catch (_) {}
   }
 
+  // 持続音用オシレータ（手動演奏・カノン補助用）
+  const synthVoices = { low: null, high: null };
+  function setSynthVoice(name, freq, active, type = 'triangle', vol = 0.08) {
+    if (!els.chkSound.checked || !active || !freq) {
+      if (synthVoices[name]) {
+        try { synthVoices[name].gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02); } catch (_) {}
+      }
+      return;
+    }
+    try {
+      ensureAudio();
+      if (!synthVoices[name]) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        gain.gain.value = 0;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        synthVoices[name] = { osc, gain };
+      }
+      synthVoices[name].osc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.01);
+      synthVoices[name].gain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.015);
+    } catch (_) {}
+  }
+
+  // =========================================================
+  // WebHID / Gamepad 状態管理
+  // =========================================================
   let hidDevice = null;
   let activeGamepadIndex = null;
-  let connectionMode = 'none'; // 'hid' | 'gamepad' | 'none'
-  let allowGamepadPolling = false; // ★明示的にONにするまでgetGamepads()を呼ばない
+  let connectionMode = 'none';
+  let allowGamepadPolling = false;
   let outputReportLen = 48;
   let seenReportIds = new Set();
 
@@ -511,10 +686,14 @@
     return Boolean(input.buttons[name] && !input.prevButtons[name]);
   }
 
+  // =========================================================
+  // HD振動エンコード & 送信エンジン
+  // =========================================================
   const rumbleState = {
     left: { hf: 320, ha: 0, lf: 160, la: 0 },
     right: { hf: 320, ha: 0, lf: 160, la: 0 },
     manualActive: false, presetTimer: null, effectTimeout: null, lastSentNeutral: true,
+    musicDriving: false,
   };
 
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -612,7 +791,7 @@
       sendRumbleNow();
       if (durationMs > 0) {
         rumbleState.effectTimeout = setTimeout(() => {
-          if (!rumbleState.manualActive) stopRumble();
+          if (!rumbleState.manualActive && !rumbleState.musicDriving) stopRumble();
         }, durationMs);
       }
     } else if (connectionMode === 'gamepad') {
@@ -622,26 +801,357 @@
 
   function stopRumble() {
     rumbleState.manualActive = false;
+    rumbleState.musicDriving = false;
     if (rumbleState.presetTimer) { clearInterval(rumbleState.presetTimer); rumbleState.presetTimer = null; }
     rumbleState.left = { hf: 320, ha: 0, lf: 160, la: 0 };
     rumbleState.right = { hf: 320, ha: 0, lf: 160, la: 0 };
     sendRumbleNow();
+    setSynthVoice('low', 0, false);
+    setSynthVoice('high', 0, false);
     if (typeof navigator.vibrate === 'function') navigator.vibrate(0);
   }
 
   setInterval(() => {
-    if (hidDevice && hidDevice.opened && !rumbleState.lastSentNeutral) {
+    if (hidDevice && hidDevice.opened && !rumbleState.lastSentNeutral && !rumbleState.musicDriving) {
       const pNum = packetNumber;
       packetNumber = (packetNumber + 1) & 0x0F;
       queueSend(0x10, [pNum, ...buildRumbleBytes()]);
     }
   }, 40);
 
+  // =========================================================
+  // パッヘルベルのカノン（HD振動楽譜＆スケジューラ）
+  // =========================================================
+  const NOTE = {
+    F2s: 92.50, G2: 98.00, A2: 110.00, B2: 123.47,
+    C3s: 138.59, D3: 146.83, E3: 164.81, F3s: 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
+    C4: 261.63, C4s: 277.18, D4: 293.66, D4s: 311.13, E4: 329.63, F4: 349.23, F4s: 369.99, G4: 392.00, G4s: 415.30, A4: 440.00, A4s: 466.16, B4: 493.88,
+    C5: 523.25, C5s: 554.37, D5: 587.33, E5: 659.25, F5s: 739.99, G5: 783.99, A5: 880.00,
+  };
+  const NOTE_LABELS = new Map([
+    [92.50, 'F#2'], [98.00, 'G2'], [110.00, 'A2'], [123.47, 'B2'],
+    [138.59, 'C#3'], [146.83, 'D3'], [164.81, 'E3'], [185.00, 'F#3'], [196.00, 'G3'], [220.00, 'A3'], [246.94, 'B3'],
+    [261.63, 'C4'], [277.18, 'C#4'], [293.66, 'D4'], [329.63, 'E4'], [369.99, 'F#4'], [392.00, 'G4'], [440.00, 'A4'], [493.88, 'B4'],
+    [523.25, 'C5'], [554.37, 'C#5'], [587.33, 'D5'], [659.25, 'E5'], [739.99, 'F#5'],
+  ]);
+
+  // 1ステップ = 16分音符 (1拍 = 4ステップ, 4/4拍子1小節 = 16ステップ)
+  // ベース循環(8拍=32ステップ): D3(4) A2(4) B2(4) F#2(4) G2(4) D3(4) G2(4) A2(4)
+  // ベースに2拍目のオクターブ上(軽く)を入れると厚みが出る
+  const CANON_BASS_2BARS = [
+    // D (4)
+    { f: NOTE.D3, d: 2 }, { f: NOTE.A3, d: 2 },
+    // A (4)
+    { f: NOTE.A2, d: 2 }, { f: NOTE.E3, d: 2 },
+    // B (4)
+    { f: NOTE.B2, d: 2 }, { f: NOTE.F3s, d: 2 },
+    // F# (4)
+    { f: NOTE.F2s, d: 2 }, { f: NOTE.C3s, d: 2 },
+    // G (4)
+    { f: NOTE.G2, d: 2 }, { f: NOTE.D3, d: 2 },
+    // D (4)
+    { f: NOTE.D3, d: 2 }, { f: NOTE.A3, d: 2 },
+    // G (4)
+    { f: NOTE.G2, d: 2 }, { f: NOTE.D3, d: 2 },
+    // A (4)
+    { f: NOTE.A2, d: 2 }, { f: NOTE.E3, d: 2 },
+  ]; // 合計 32 ステップ (2小節)
+
+  const CANON_MELODY = [
+    // 1. 有名な主旋律（2分音符風の4ステップずつ・2小節=32ステップ）
+    { f: NOTE.F4s, d: 4 }, { f: NOTE.E4, d: 4 }, { f: NOTE.D4, d: 4 }, { f: NOTE.C4s, d: 4 },
+    { f: NOTE.B3, d: 4 }, { f: NOTE.A3, d: 4 }, { f: NOTE.B3, d: 4 }, { f: NOTE.C4s, d: 4 },
+
+    // 2. 1オクターブ上のテーマ（32ステップ）
+    { f: NOTE.D5, d: 4 }, { f: NOTE.C5s, d: 4 }, { f: NOTE.B4, d: 4 }, { f: NOTE.A4, d: 4 },
+    { f: NOTE.G4, d: 4 }, { f: NOTE.F4s, d: 4 }, { f: NOTE.G4, d: 4 }, { f: NOTE.E4, d: 4 },
+
+    // 3. 8分音符（2ステップずつ）の変奏（32ステップ）
+    { f: NOTE.D4, d: 2 }, { f: NOTE.F4s, d: 2 }, { f: NOTE.A4, d: 2 }, { f: NOTE.G4, d: 2 },
+    { f: NOTE.F4s, d: 2 }, { f: NOTE.D4, d: 2 }, { f: NOTE.F4s, d: 2 }, { f: NOTE.E4, d: 2 },
+    { f: NOTE.D4, d: 2 }, { f: NOTE.B3, d: 2 }, { f: NOTE.D4, d: 2 }, { f: NOTE.A4, d: 2 },
+    { f: NOTE.G4, d: 2 }, { f: NOTE.B4, d: 2 }, { f: NOTE.A4, d: 2 }, { f: NOTE.G4, d: 2 },
+
+    // 4. 上昇＆定番フレーズ変奏（32ステップ）
+    { f: NOTE.F4s, d: 2 }, { f: NOTE.D4, d: 2 }, { f: NOTE.E4, d: 2 }, { f: NOTE.C5s, d: 2 },
+    { f: NOTE.D5, d: 2 }, { f: NOTE.F5s, d: 2 }, { f: NOTE.A4, d: 2 }, { f: NOTE.F4s, d: 2 },
+    { f: NOTE.B4, d: 2 }, { f: NOTE.G4, d: 2 }, { f: NOTE.A4, d: 2 }, { f: NOTE.B4, d: 2 },
+    { f: NOTE.D5, d: 2 }, { f: NOTE.C5s, d: 2 }, { f: NOTE.A4, d: 2 }, { f: NOTE.E4, d: 2 },
+
+    // 5. 16分音符の盛り上がり（1ステップ刻み！・32ステップ）
+    { f: NOTE.D5, d: 1 }, { f: NOTE.C5s, d: 1 }, { f: NOTE.D5, d: 1 }, { f: NOTE.D4, d: 1 },
+    { f: NOTE.C4s, d: 1 }, { f: NOTE.A4, d: 1 }, { f: NOTE.E4, d: 1 }, { f: NOTE.F4s, d: 1 },
+    { f: NOTE.D4, d: 1 }, { f: NOTE.D5, d: 1 }, { f: NOTE.C5s, d: 1 }, { f: NOTE.B4, d: 1 },
+    { f: NOTE.C5s, d: 1 }, { f: NOTE.F4s, d: 1 }, { f: NOTE.A4, d: 1 }, { f: NOTE.B4, d: 1 },
+    { f: NOTE.G4, d: 1 }, { f: NOTE.F4s, d: 1 }, { f: NOTE.E4, d: 1 }, { f: NOTE.G4, d: 1 },
+    { f: NOTE.F4s, d: 1 }, { f: NOTE.E4, d: 1 }, { f: NOTE.D4, d: 1 }, { f: NOTE.C4s, d: 1 },
+    { f: NOTE.B3, d: 1 }, { f: NOTE.G4, d: 1 }, { f: NOTE.F4s, d: 1 }, { f: NOTE.E4, d: 1 },
+    { f: NOTE.A4, d: 1 }, { f: NOTE.G4, d: 1 }, { f: NOTE.E4, d: 1 }, { f: NOTE.C5s, d: 1 },
+
+    // 6. エンディング〜ループへのつなぎ（16ステップ）
+    { f: NOTE.D5, d: 8 }, { f: NOTE.C5s, d: 4 }, { f: NOTE.A4, d: 4 },
+  ];
+
+  // タイムライン配列（16分音符単位）に展開
+  function expandTrack(items) {
+    const out = [];
+    for (const it of items) {
+      for (let i = 0; i < it.d; i++) {
+        out.push({ freq: it.f, isStart: i === 0, len: it.d, pos: i });
+      }
+    }
+    return out;
+  }
+  const BASS_TIMELINE = expandTrack(CANON_BASS_2BARS);
+  const MELODY_TIMELINE = expandTrack(CANON_MELODY);
+
+  const canon = {
+    playing: false,
+    timer: null,
+    startTime: 0,
+    lastStep: -1,
+  };
+
+  function startCanon() {
+    if (connectionMode === 'none' && !els.chkSound.checked) {
+      showBanner('先に「🎮 HD接続」でプロコンを接続するか、「PCスピーカー音も混ぜる」をONにしてください！');
+      return;
+    }
+    stopRumble();
+    canon.playing = true;
+    canon.startTime = performance.now();
+    canon.lastStep = -1;
+    rumbleState.musicDriving = true;
+    els.canonStatus.textContent = '演奏中 ♪';
+
+    canon.timer = setInterval(() => {
+      if (!canon.playing) return;
+      const bpm = Number(els.rngCanonBpm.value);
+      const stepMs = (60000 / bpm) / 2; // 16分音符(基準=8分/16分相当の心地よい刻み)
+      const elapsed = performance.now() - canon.startTime;
+      const totalSteps = Math.floor(elapsed / stepMs);
+      const stepProgress = (elapsed % stepMs) / stepMs;
+
+      const mIdx = totalSteps % MELODY_TIMELINE.length;
+      const bIdx = totalSteps % BASS_TIMELINE.length;
+      const mEvent = MELODY_TIMELINE[mIdx];
+      const bEvent = BASS_TIMELINE[bIdx];
+
+      // 音符内の進捗(0..1)で自然な減衰エンベロープを作る
+      const mEnvPos = (mEvent.pos + stepProgress) / mEvent.len;
+      const bEnvPos = (bEvent.pos + stepProgress) / bEvent.len;
+
+      // 音の終わりにわずかな区切りを入れてアタックを際立たせる
+      const mGap = (mEvent.pos === mEvent.len - 1 && stepProgress > 0.86) ? 0 : (1 - mEnvPos * 0.45);
+      const bGap = (bEvent.pos === bEvent.len - 1 && stepProgress > 0.84) ? 0 : (1 - bEnvPos * 0.5);
+
+      const vol = Number(els.rngCanonVol.value);
+      const mix = els.selCanonMix.value;
+
+      const mFreq = mEvent.freq;
+      const bFreq = bEvent.freq;
+      const mAmp = (mix === 'low') ? 0 : vol * mGap;
+      const bAmp = (mix === 'high') ? 0 : vol * 0.95 * bGap;
+
+      if (connectionMode === 'hid') {
+        if (mix === 'stereo') {
+          // 左＝低音、右＝高音
+          rumbleState.left  = { hf: bFreq * 2, ha: bAmp * 0.25, lf: bFreq, la: bAmp };
+          rumbleState.right = { hf: mFreq, ha: mAmp, lf: mFreq / 2, la: mAmp * 0.1 };
+        } else {
+          // 両手で低音(LF)＋高音(HF)ハーモニー
+          const cfg = { hf: mFreq, ha: mAmp, lf: bFreq, la: bAmp };
+          rumbleState.left  = { ...cfg };
+          rumbleState.right = { ...cfg };
+        }
+        sendRumbleNow();
+      } else if (connectionMode === 'gamepad' && totalSteps !== canon.lastStep && (mEvent.isStart || bEvent.isStart)) {
+        triggerGamepadOrPhoneVibration({ la: bAmp * 0.6, ha: mAmp * 0.6 }, { la: bAmp * 0.6, ha: mAmp * 0.6 }, 60);
+      }
+
+      if (totalSteps !== canon.lastStep) {
+        canon.lastStep = totalSteps;
+        const bName = NOTE_LABELS.get(bFreq) || `${Math.round(bFreq)}Hz`;
+        const mName = NOTE_LABELS.get(mFreq) || `${Math.round(mFreq)}Hz`;
+        els.canonNotes.textContent = `低音: ${bAmp > 0 ? bName : '--'} / 高音: ${mAmp > 0 ? mName : '--'}`;
+
+        if (els.chkSound.checked) {
+          setSynthVoice('low', bFreq, bAmp > 0, 'sine', 0.12);
+          setSynthVoice('high', mFreq, mAmp > 0, 'triangle', 0.09);
+        } else {
+          setSynthVoice('low', 0, false);
+          setSynthVoice('high', 0, false);
+        }
+      }
+    }, 28);
+  }
+
+  function stopCanon() {
+    canon.playing = false;
+    if (canon.timer) { clearInterval(canon.timer); canon.timer = null; }
+    els.canonStatus.textContent = '待機中';
+    els.canonNotes.textContent = '低音: -- / 高音: --';
+    stopRumble();
+  }
+
+  els.btnCanonPlay.addEventListener('click', startCanon);
+  els.btnCanonStop.addEventListener('click', stopCanon);
+  els.rngCanonBpm.addEventListener('input', () => { els.valCanonBpm.textContent = `${els.rngCanonBpm.value} BPM`; });
+  els.rngCanonVol.addEventListener('input', () => { els.valCanonVol.textContent = Number(els.rngCanonVol.value).toFixed(2); });
+
+  // =========================================================
+  // 手動演奏モード（ボタンにドレミファソラシド割り当て）
+  // =========================================================
+  const LAYOUTS = {
+    standard: [
+      { btn: 'left',  label: '◀', note: 'ド',  solfege: 'C4', freq: 261.63 },
+      { btn: 'up',    label: '▲', note: 'レ',  solfege: 'D4', freq: 293.66 },
+      { btn: 'right', label: '▶', note: 'ミ',  solfege: 'E4', freq: 329.63 },
+      { btn: 'down',  label: '▼', note: 'ファ', solfege: 'F4', freq: 349.23 },
+      { btn: 'y',     label: 'Y', note: 'ソ',  solfege: 'G4', freq: 392.00 },
+      { btn: 'x',     label: 'X', note: 'ラ',  solfege: 'A4', freq: 440.00 },
+      { btn: 'a',     label: 'A', note: 'シ',  solfege: 'B4', freq: 493.88 },
+      { btn: 'b',     label: 'B', note: 'ド↑', solfege: 'C5', freq: 523.25 },
+    ],
+    cw: [
+      { btn: 'left',  label: '◀', note: 'ド',  solfege: 'C4', freq: 261.63 },
+      { btn: 'down',  label: '▼', note: 'レ',  solfege: 'D4', freq: 293.66 },
+      { btn: 'right', label: '▶', note: 'ミ',  solfege: 'E4', freq: 329.63 },
+      { btn: 'up',    label: '▲', note: 'ファ', solfege: 'F4', freq: 349.23 },
+      { btn: 'y',     label: 'Y', note: 'ソ',  solfege: 'G4', freq: 392.00 },
+      { btn: 'b',     label: 'B', note: 'ラ',  solfege: 'A4', freq: 440.00 },
+      { btn: 'a',     label: 'A', note: 'シ',  solfege: 'B4', freq: 493.88 },
+      { btn: 'x',     label: 'X', note: 'ド↑', solfege: 'C5', freq: 523.25 },
+    ],
+  };
+
+  let mousePressedNoteIdx = -1;
+  let manualWasActive = false;
+
+  function renderPianoGrid() {
+    const items = LAYOUTS[els.selKeyLayout.value];
+    els.pianoGrid.innerHTML = '';
+    items.forEach((it, idx) => {
+      const div = document.createElement('div');
+      div.className = 'piano-key';
+      div.dataset.idx = idx;
+      div.innerHTML = `
+        <span class="key-btn">${it.label}</span>
+        <span class="key-note">${it.note}</span>
+        <span class="key-hz">${Math.round(it.freq)}Hz</span>
+      `;
+      div.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        mousePressedNoteIdx = idx;
+      });
+      div.addEventListener('pointerup', () => { if (mousePressedNoteIdx === idx) mousePressedNoteIdx = -1; });
+      div.addEventListener('pointerleave', () => { if (mousePressedNoteIdx === idx) mousePressedNoteIdx = -1; });
+      els.pianoGrid.appendChild(div);
+    });
+  }
+  renderPianoGrid();
+  els.selKeyLayout.addEventListener('change', renderPianoGrid);
+
+  function updateManualInstrument() {
+    if (canon.playing) return;
+    if (activeTab !== 'music' || !els.chkManualPlay.checked) {
+      if (manualWasActive) {
+        manualWasActive = false;
+        stopRumble();
+      }
+      return;
+    }
+
+    const items = LAYOUTS[els.selKeyLayout.value];
+    const modZl = Boolean(input.buttons.zl);
+    const modZr = Boolean(input.buttons.zr);
+    const modL  = Boolean(input.buttons.l);
+    const modR  = Boolean(input.buttons.r);
+    const stickBend = (Math.abs(input.ls.y) > 0.15 ? -input.ls.y : (Math.abs(input.rs.y) > 0.15 ? -input.rs.y : 0));
+
+    document.getElementById('mod-zl').classList.toggle('on', modZl);
+    document.getElementById('mod-zr').classList.toggle('on', modZr);
+    document.getElementById('mod-l').classList.toggle('on', modL);
+    document.getElementById('mod-r').classList.toggle('on', modR);
+    document.getElementById('mod-stick').classList.toggle('on', Math.abs(stickBend) > 0.15);
+
+    let mult = 1;
+    if (modZl && !modZr) mult *= 0.5;
+    if (modZr && !modZl) mult *= 2;
+    if (modL) mult *= Math.pow(2, 1 / 12); // 半音上げ (#)
+    if (Math.abs(stickBend) > 0.15) mult *= Math.pow(2, (stickBend * 2) / 12); // ±2半音ピッチベンド
+
+    const activeNotes = [];
+    const keyEls = els.pianoGrid.querySelectorAll('.piano-key');
+    items.forEach((it, idx) => {
+      const pressed = Boolean(input.buttons[it.btn]) || (mousePressedNoteIdx === idx);
+      if (keyEls[idx]) keyEls[idx].classList.toggle('active', pressed);
+      if (pressed) {
+        activeNotes.push({
+          label: it.note + (modL ? '♯' : '') + (modZl ? '↓' : (modZr ? '↑' : '')),
+          freq: it.freq * mult,
+        });
+      }
+    });
+
+    if (activeNotes.length > 0) {
+      manualWasActive = true;
+      rumbleState.musicDriving = true;
+
+      // 低い音と高い音を取り出す（1音なら両方/適した帯域、2音以上なら和音）
+      activeNotes.sort((a, b) => a.freq - b.freq);
+      const lowNote = activeNotes[0];
+      const highNote = activeNotes[activeNotes.length - 1];
+
+      const hf = highNote.freq;
+      let lf = activeNotes.length >= 2 ? lowNote.freq : (modR ? lowNote.freq / 2 : lowNote.freq / 2);
+      const la = (activeNotes.length >= 2 || modR || modZl) ? 0.55 : 0.2;
+      const ha = (hf <= 140) ? 0.15 : 0.6;
+
+      els.manualNoteText.textContent = activeNotes.map(n => `${n.label}(${Math.round(n.freq)}Hz)`).join(' ＋ ');
+
+      if (connectionMode === 'hid') {
+        const cfg = { hf, ha, lf, la };
+        rumbleState.left = { ...cfg };
+        rumbleState.right = { ...cfg };
+        sendRumbleNow();
+      } else if (connectionMode === 'gamepad') {
+        // 新しい音が押された瞬間に少し震わす
+        const anyNew = items.some(it => justPressed(it.btn));
+        if (anyNew) triggerGamepadOrPhoneVibration({ la: 0.45, ha: 0.45 }, { la: 0.45, ha: 0.45 }, 75);
+      }
+
+      if (els.chkSound.checked) {
+        setSynthVoice('high', hf, true, 'triangle', 0.11);
+        setSynthVoice('low', lf, activeNotes.length >= 2 || modR, 'sine', 0.11);
+      } else {
+        setSynthVoice('high', 0, false);
+        setSynthVoice('low', 0, false);
+      }
+    } else if (manualWasActive) {
+      manualWasActive = false;
+      els.manualNoteText.textContent = '--';
+      stopRumble();
+    }
+  }
+
+  // 手動演奏中の持続送信タイマー（WebHIDのタイムアウト対策）
+  setInterval(() => {
+    if (manualWasActive && connectionMode === 'hid') {
+      const pNum = packetNumber;
+      packetNumber = (packetNumber + 1) & 0x0F;
+      queueSend(0x10, [pNum, ...buildRumbleBytes()]);
+    }
+  }, 35);
+
+  // =========================================================
+  // WebHID / Gamepad 初期化 & 入力処理
+  // =========================================================
   async function initProCon(device) {
     allowGamepadPolling = false;
     hidDevice = device;
     seenReportIds.clear();
-    addLog(`デバイス選択: ${device.productName || 'Switch Pro Controller'} (collections: ${device.collections.length})`);
+    addLog(`デバイス選択: ${device.productName || 'Switch Pro Controller'}`);
 
     if (!hidDevice.opened) {
       await hidDevice.open();
@@ -651,9 +1161,6 @@
     let hasUsbReport = false;
     let detectedLen = 48;
     for (const col of hidDevice.collections) {
-      const inIds = (col.inputReports || []).map(r => '0x' + r.reportId.toString(16)).join(',');
-      const outIds = (col.outputReports || []).map(r => '0x' + r.reportId.toString(16)).join(',');
-      addLog(`Collection usagePage=0x${col.usagePage.toString(16)} in=[${inIds}] out=[${outIds}]`);
       if (col.outputReports) {
         for (const rep of col.outputReports) {
           if (rep.reportId === 0x80) hasUsbReport = true;
@@ -668,31 +1175,21 @@
 
     input.isUsb = hasUsbReport;
     outputReportLen = hasUsbReport ? Math.max(63, detectedLen) : Math.max(48, detectedLen);
-    addLog(`種別: ${hasUsbReport ? 'USB有線' : 'Bluetooth'} (出力長: ${outputReportLen} bytes)`);
+    addLog(`接続種別: ${hasUsbReport ? 'USB有線' : 'Bluetooth'} (出力長: ${outputReportLen} bytes)`);
 
     hidDevice.addEventListener('inputreport', handleHidInputReport);
 
     if (hasUsbReport) {
-      addLog('USB初期化コマンド送信中...');
-      await queueSend(0x80, [0x01], true);
-      await sleep(70);
-      await queueSend(0x80, [0x02], true);
-      await sleep(70);
-      await queueSend(0x80, [0x03], true);
-      await sleep(70);
-      await queueSend(0x80, [0x02], true);
-      await sleep(70);
-      await queueSend(0x80, [0x04], true);
-      await sleep(80);
+      await queueSend(0x80, [0x01], true); await sleep(70);
+      await queueSend(0x80, [0x02], true); await sleep(70);
+      await queueSend(0x80, [0x03], true); await sleep(70);
+      await queueSend(0x80, [0x02], true); await sleep(70);
+      await queueSend(0x80, [0x04], true); await sleep(80);
     }
 
-    addLog('フルモード(0x30) / IMU / HD振動 / LED 設定送信中...');
-    await sendSubcommand(0x03, [0x30], true);
-    await sleep(60);
-    await sendSubcommand(0x40, [0x01], true);
-    await sleep(60);
-    await sendSubcommand(0x48, [0x01], true);
-    await sleep(60);
+    await sendSubcommand(0x03, [0x30], true); await sleep(60);
+    await sendSubcommand(0x40, [0x01], true); await sleep(60);
+    await sendSubcommand(0x48, [0x01], true); await sleep(60);
     await sendSubcommand(0x30, [ledMask], true);
 
     startCalibration();
@@ -701,13 +1198,9 @@
 
     setTimeout(() => {
       if (!seenReportIds.has(0x30) && !seenReportIds.has(0x21)) {
-        addLog(`⚠️ 0x30/0x21未受信 (受信済みReportID: ${[...seenReportIds].map(id => '0x'+id.toString(16)).join(', ') || 'なし'})`);
-        showBanner(
-          'WebHIDでデータを受信できませんでした。<br>' +
-          'まずは右上の黄色いボタン <b>「🕹️ 標準Gamepadモード」</b> を押してから、プロコンのAボタンを1回押してみてください！（USBプロコン自体がWindows/Chromeで生きているか確認できます）'
-        );
+        addLog('⚠️ データ未受信（Steamが起動中なら終了＆USB再挿抜をお試しください）');
       } else {
-        setRumble({ hf: 350, ha: 0.45, lf: 170, la: 0.2 }, { hf: 350, ha: 0.45, lf: 170, la: 0.2 }, 110);
+        setRumble({ hf: 392, ha: 0.4, lf: 196, la: 0.2 }, { hf: 523, ha: 0.4, lf: 261, la: 0.2 }, 110);
       }
     }, 900);
   }
@@ -735,13 +1228,11 @@
     const { reportId, data } = event;
     if (!seenReportIds.has(reportId)) {
       seenReportIds.add(reportId);
-      const preview = Array.from({ length: Math.min(8, data.byteLength) }, (_, i) =>
-        data.getUint8(i).toString(16).padStart(2, '0')
-      ).join(' ');
-      addLog(`📩 初回受信 ReportID=0x${reportId.toString(16)} (${data.byteLength}B): [${preview} ...]`);
-      if (reportId === 0x30 || reportId === 0x21) hideBanner();
+      if (reportId === 0x30 || reportId === 0x21) {
+        addLog(`✅ 接続完了！入力受信中 (ReportID 0x${reportId.toString(16)})`);
+        hideBanner();
+      }
     }
-
     if ((reportId !== 0x30 && reportId !== 0x21) || data.byteLength < 11) return;
 
     const batByte = data.getUint8(1);
@@ -808,8 +1299,7 @@
       for (const item of gps) {
         if (item && item.connected) {
           gp = item; activeGamepadIndex = item.index; connectionMode = 'gamepad';
-          const hasVibe = Boolean(gp.vibrationActuator && gp.vibrationActuator.playEffect);
-          addLog(`✅ Gamepad検出: ${gp.id} (振動API: ${hasVibe ? 'あり' : 'なし'})`);
+          addLog(`✅ Gamepad検出: ${gp.id}`);
           hideBanner();
           updateConnectionUI();
           break;
@@ -846,8 +1336,9 @@
   }
 
   function handleButtonFeedback() {
-    const allowBtnRumble = els.chkButtonRumble.checked && !(activeTab === 'game' && game.running);
-    if (!allowBtnRumble) return;
+    if (canon.playing) return;
+    if (activeTab === 'music' && els.chkManualPlay.checked) return;
+    if (!els.chkButtonRumble.checked || (activeTab === 'game' && game.running)) return;
 
     if (justPressed('a')) {
       setRumble({ hf: 520, ha: 0.45, lf: 260, la: 0.1 }, { hf: 520, ha: 0.45, lf: 260, la: 0.1 }, 90);
@@ -907,17 +1398,13 @@
   els.btnConnect.addEventListener('click', async () => {
     hideBanner();
     if (!('hid' in navigator)) {
-      addLog('WebHID非対応ブラウザ');
-      showBanner('このブラウザは WebHID に非対応です。「🕹️ 標準Gamepadモード」をお試しください。');
+      showBanner('このブラウザは WebHID に非対応です。「🕹️ 標準Gamepad」をお試しください。');
       return;
     }
     try {
       addLog('WebHIDデバイス選択ダイアログを開きます...');
       const devices = await navigator.hid.requestDevice({ filters: PROCON_FILTER });
-      if (!devices || devices.length === 0) {
-        addLog('デバイスが選択されませんでした');
-        return;
-      }
+      if (!devices || devices.length === 0) return;
       await initProCon(devices[0]);
     } catch (err) {
       addLog('接続例外: ' + err.message);
@@ -927,10 +1414,8 @@
 
   els.btnGamepadMode.addEventListener('click', async () => {
     hideBanner();
-    if (hidDevice) {
-      try { await hidDevice.close(); } catch (_) {}
-      hidDevice = null;
-    }
+    stopCanon();
+    if (hidDevice) { try { await hidDevice.close(); } catch (_) {} hidDevice = null; }
     connectionMode = 'none';
     activeGamepadIndex = null;
     allowGamepadPolling = true;
@@ -939,6 +1424,7 @@
   });
 
   els.btnDisconnect.addEventListener('click', async () => {
+    stopCanon();
     if (hidDevice) {
       stopRumble();
       await sleep(50);
@@ -957,6 +1443,7 @@
 
   navigator.hid?.addEventListener('disconnect', (e) => {
     if (e.device === hidDevice) {
+      stopCanon();
       hidDevice = null; connectionMode = 'none';
       addLog('コントローラーが抜かれました');
       updateConnectionUI();
@@ -998,6 +1485,7 @@
     }
   }
 
+  // LED / 振動ラボ
   function updateLedVisual() {
     const rects = document.querySelectorAll('.led-vis');
     const btns = document.querySelectorAll('.led-toggle');
@@ -1042,17 +1530,14 @@
   }
   [rngHf, rngHa, rngLf, rngLa].forEach(r => r.addEventListener('input', syncManualRumble));
   document.getElementById('btn-manual-rumble').addEventListener('click', () => {
-    stopRumble(); rumbleState.manualActive = true; syncManualRumble();
+    stopCanon(); stopRumble(); rumbleState.manualActive = true; syncManualRumble();
   });
-  document.getElementById('btn-stop-rumble').addEventListener('click', stopRumble);
+  document.getElementById('btn-stop-rumble').addEventListener('click', () => { stopCanon(); stopRumble(); });
 
   document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (connectionMode === 'none') {
-        showBanner('先に接続してください！');
-        return;
-      }
-      stopRumble();
+      if (connectionMode === 'none') { showBanner('先に接続してください！'); return; }
+      stopCanon(); stopRumble();
       const type = btn.dataset.preset;
       if (type === 'heartbeat') {
         let tick = 0;
@@ -1092,6 +1577,9 @@
     });
   });
 
+  // =========================================================
+  // ミニゲーム
+  // =========================================================
   const ctx = els.canvas.getContext('2d');
   const W = els.canvas.width, H = els.canvas.height;
   const game = {
@@ -1103,6 +1591,7 @@
   };
 
   function resetGame() {
+    stopCanon();
     game.running = true; game.score = 0; game.hp = 5; game.bombs = 3;
     game.player = { x: W / 2, y: H / 2, aimX: 0, aimY: -1, invuln: 0, dash: 0 };
     game.bullets = []; game.enemies = []; game.particles = [];
@@ -1268,6 +1757,7 @@
   function loop() {
     pollStandardGamepad();
     if (justPressed('plus') && activeTab === 'game') resetGame();
+    updateManualInstrument();
     updateVisualMonitor();
     updateGame();
     drawGame();
