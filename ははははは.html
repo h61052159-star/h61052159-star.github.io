@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ProCon Playground - MIDI再生・カノン・ボタン楽器対応版</title>
+<title>ProCon & Joy-Con 2 Playground - 全部入り版</title>
 <style>
   :root {
     --bg: #0f1117;
@@ -15,6 +16,7 @@
     --red: #ff4554;
     --green: #2ee59d;
     --yellow: #ffd166;
+    --purple: #a855f7;
   }
   * { box-sizing: border-box; }
   body {
@@ -26,7 +28,7 @@
   }
   header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 12px; padding: 12px 18px;
+    gap: 10px; padding: 12px 16px;
     background: rgba(24, 28, 38, 0.92);
     border-bottom: 1px solid var(--panel-border);
     position: sticky; top: 0; z-index: 10; backdrop-filter: blur(8px);
@@ -36,39 +38,39 @@
     width: 12px; height: 26px; border-radius: 5px;
     background: linear-gradient(180deg, var(--blue) 50%, var(--red) 50%);
   }
-  h1 { margin: 0; font-size: 1.05rem; }
-  .sub { font-size: 0.74rem; color: var(--muted); }
-  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  h1 { margin: 0; font-size: 1.02rem; }
+  .sub { font-size: 0.72rem; color: var(--muted); }
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
   button {
     cursor: pointer; border: 1px solid var(--panel-border); background: #232938; color: var(--text);
-    padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; transition: all 0.1s ease;
+    padding: 7px 11px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; transition: all 0.1s ease;
   }
   button:hover:not(:disabled) { background: #2c3448; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   button.primary { background: linear-gradient(135deg, #00a8c6, #0077ff); border: none; color: #fff; }
+  button.purple { background: linear-gradient(135deg, #9333ea, #6366f1); border: none; color: #fff; }
   button.warn { background: rgba(255, 209, 102, 0.16); border-color: rgba(255, 209, 102, 0.5); color: #ffe39e; }
   button.danger { background: rgba(255, 69, 84, 0.16); border-color: rgba(255, 69, 84, 0.5); color: #ff8a93; }
   .status-pill {
-    display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
-    background: #121620; border: 1px solid var(--panel-border); font-size: 0.78rem;
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 999px;
+    background: #121620; border: 1px solid var(--panel-border); font-size: 0.76rem;
   }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #55607a; }
   .dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
   .dot.gamepad { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+  .dot.jc2 { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
   .banner {
-    max-width: 1220px; margin: 12px auto 0; padding: 10px 14px; border-radius: 10px;
+    max-width: 1240px; margin: 12px auto 0; padding: 10px 14px; border-radius: 10px;
     background: rgba(255, 209, 102, 0.12); border: 1px solid rgba(255, 209, 102, 0.35);
-    color: #ffe39e; font-size: 0.82rem; line-height: 1.5; display: none;
+    color: #ffe39e; font-size: 0.8rem; line-height: 1.55; display: none;
   }
   .banner.show { display: block; }
   main {
-    max-width: 1220px; margin: 14px auto 32px; padding: 0 14px;
+    max-width: 1240px; margin: 14px auto 32px; padding: 0 14px;
     display: grid; grid-template-columns: 0.95fr 1.25fr; gap: 16px;
   }
   @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 16px;
-  }
+  .card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 16px; }
   .card-header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     margin-bottom: 12px; gap: 8px;
@@ -78,10 +80,7 @@
     display: flex; flex-wrap: wrap; gap: 4px; background: #11141d; padding: 4px;
     border-radius: 10px; border: 1px solid var(--panel-border);
   }
-  .tab-btn {
-    border: none; background: transparent; padding: 6px 10px;
-    font-size: 0.78rem; border-radius: 7px; color: var(--muted);
-  }
+  .tab-btn { border: none; background: transparent; padding: 6px 10px; font-size: 0.78rem; border-radius: 7px; color: var(--muted); }
   .tab-btn.active { background: #262e42; color: #fff; }
   .svg-wrap {
     background: #11141d; border: 1px solid #232a3b; border-radius: 12px;
@@ -97,13 +96,13 @@
   }
   .telemetry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
   .mini-box {
-    background: #121620; border: 1px solid #242b3c; border-radius: 10px; padding: 8px 10px; font-size: 0.76rem;
+    background: #121620; border: 1px solid #242b3c; border-radius: 10px; padding: 8px 10px; font-size: 0.75rem;
   }
-  .mini-box strong { display: block; color: var(--muted); font-size: 0.7rem; margin-bottom: 3px; }
+  .mini-box strong { display: block; color: var(--muted); font-size: 0.69rem; margin-bottom: 3px; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .log-box {
     margin-top: 10px; background: #0b0d13; border: 1px solid #232a3b; border-radius: 8px;
-    padding: 8px 10px; font-size: 0.72rem; color: #9fb0cc; max-height: 110px; overflow-y: auto; line-height: 1.45;
+    padding: 8px 10px; font-size: 0.71rem; color: #9fb0cc; max-height: 115px; overflow-y: auto; line-height: 1.45;
   }
   .section-box {
     background: #121620; border: 1px solid #242b3c; border-radius: 12px; padding: 13px; margin-bottom: 12px;
@@ -122,9 +121,7 @@
     background: rgba(15, 18, 28, 0.7); cursor: pointer; transition: all 0.15s ease;
     margin-bottom: 10px; font-size: 0.82rem; color: #b8c4de;
   }
-  .drop-zone:hover, .drop-zone.dragover {
-    border-color: var(--blue); background: rgba(0, 195, 227, 0.08); color: #fff;
-  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--blue); background: rgba(0, 195, 227, 0.08); color: #fff; }
   .ch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .ch-chip {
     display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
@@ -180,7 +177,7 @@
   }
   .toggle-pill {
     display: inline-flex; align-items: center; gap: 5px;
-    font-size: 0.76rem; color: var(--muted); cursor: pointer; user-select: none;
+    font-size: 0.75rem; color: var(--muted); cursor: pointer; user-select: none;
   }
   .help-list { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.76rem; line-height: 1.55; }
   .hidden { display: none !important; }
@@ -192,8 +189,8 @@
   <div class="brand">
     <div class="brand-badge"></div>
     <div>
-      <h1>ProCon Playground</h1>
-      <div class="sub">MIDI再生・カノン・ボタン楽器・ミニゲーム</div>
+      <h1>ProCon & Joy-Con 2 Playground</h1>
+      <div class="sub">Proコン(USB) / Joy-Con 2(BLE L+R) / 非純正(Gamepad)</div>
     </div>
   </div>
   <div class="controls-bar">
@@ -201,8 +198,9 @@
       <span id="status-dot" class="dot"></span>
       <span id="status-text">未接続</span>
     </div>
-    <button id="btn-connect" class="primary">🎮 HD接続 (WebHID)</button>
-    <button id="btn-gamepad-mode" class="warn">🕹️ 標準Gamepad</button>
+    <button id="btn-connect" class="primary">🎮 Proコン (USB)</button>
+    <button id="btn-jc2-connect" class="purple">🟣 Joy-Con 2 (BLE)</button>
+    <button id="btn-gamepad-mode" class="warn">🕹️ 非純正 / Gamepad</button>
     <button id="btn-calibrate" disabled>🎯 補正</button>
     <button id="btn-disconnect" class="danger" disabled>切断</button>
   </div>
@@ -218,6 +216,7 @@
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <label class="toggle-pill"><input type="checkbox" id="chk-button-rumble" checked />ボタン振動</label>
         <label class="toggle-pill"><input type="checkbox" id="chk-phone-vibe" checked />代替バイブ</label>
+        <label class="toggle-pill"><input type="checkbox" id="chk-jc2-allble" />BLE全表示</label>
       </div>
     </div>
 
@@ -283,9 +282,9 @@
 
     <div class="telemetry-grid">
       <div class="mini-box"><strong>左右スティック</strong><div id="txt-sticks" class="mono">L: (0.00, 0.00) / R: (0.00, 0.00)</div></div>
-      <div class="mini-box"><strong>接続モード / 情報</strong><div id="txt-battery" class="mono">未接続</div></div>
-      <div class="mini-box"><strong>ジャイロ (WebHID時)</strong><div id="txt-gyro" class="mono">0, 0, 0</div></div>
-      <div class="mini-box"><strong>加速度 (WebHID時)</strong><div id="txt-accel" class="mono">0.00, 0.00, 0.00</div></div>
+      <div class="mini-box"><strong>接続詳細</strong><div id="txt-battery" class="mono">未接続</div></div>
+      <div class="mini-box"><strong>ジャイロ</strong><div id="txt-gyro" class="mono">0, 0, 0</div></div>
+      <div class="mini-box"><strong>加速度</strong><div id="txt-accel" class="mono">0.00, 0.00, 0.00</div></div>
     </div>
 
     <div id="diag-log" class="log-box mono">[診断ログ] 待機中...</div>
@@ -349,25 +348,13 @@
           </div>
           <label class="toggle-pill" style="color:var(--text);">
             <input type="checkbox" id="chk-midi-drums" checked />
-            ドラム(Ch10)を打撃振動にする
+            ドラム(Ch10)打撃振動
           </label>
         </div>
 
-        <div class="slider-row">
-          <span>オクターブ補正</span>
-          <input type="range" id="rng-midi-oct" min="-2" max="2" step="1" value="0" />
-          <span id="val-midi-oct" class="mono">±0</span>
-        </div>
-        <div class="slider-row">
-          <span>再生スピード</span>
-          <input type="range" id="rng-midi-speed" min="0.5" max="1.5" step="0.05" value="1.0" />
-          <span id="val-midi-speed" class="mono">1.00x</span>
-        </div>
-        <div class="slider-row">
-          <span>振動の強さ</span>
-          <input type="range" id="rng-midi-vol" min="0.2" max="0.8" step="0.05" value="0.65" />
-          <span id="val-midi-vol" class="mono">0.65</span>
-        </div>
+        <div class="slider-row"><span>オクターブ補正</span><input type="range" id="rng-midi-oct" min="-2" max="2" step="1" value="0" /><span id="val-midi-oct" class="mono">±0</span></div>
+        <div class="slider-row"><span>再生スピード</span><input type="range" id="rng-midi-speed" min="0.5" max="1.5" step="0.05" value="1.0" /><span id="val-midi-speed" class="mono">1.00x</span></div>
+        <div class="slider-row"><span>振動の強さ</span><input type="range" id="rng-midi-vol" min="0.2" max="0.85" step="0.05" value="0.65" /><span id="val-midi-vol" class="mono">0.65</span></div>
 
         <div class="info-strip mono">
           <span>鳴動中: <b id="midi-now-notes" style="color:var(--blue)">--</b></span>
@@ -378,7 +365,7 @@
       <div class="section-box" style="margin-bottom:0;">
         <div class="section-title" style="margin-bottom:4px;">
           <span>🎚️ チャンネル別 ON / OFF</span>
-          <small style="color:var(--muted); font-weight:400;">伴奏を消して主旋律だけ鳴らす等に便利</small>
+          <small style="color:var(--muted); font-weight:400;">主旋律だけ残す等に便利</small>
         </div>
         <div id="midi-channels" class="ch-chips">
           <span style="font-size:0.76rem; color:var(--muted);">MIDIファイルを読み込むとチャンネル一覧が出ます</span>
@@ -405,16 +392,8 @@
             <option value="low">低音ベースのみ</option>
           </select>
         </div>
-        <div class="slider-row">
-          <span>テンポ (BPM)</span>
-          <input type="range" id="rng-canon-bpm" min="55" max="120" value="80" />
-          <span id="val-canon-bpm" class="mono">80 BPM</span>
-        </div>
-        <div class="slider-row">
-          <span>振動の強さ</span>
-          <input type="range" id="rng-canon-vol" min="0.2" max="0.8" step="0.05" value="0.6" />
-          <span id="val-canon-vol" class="mono">0.60</span>
-        </div>
+        <div class="slider-row"><span>テンポ (BPM)</span><input type="range" id="rng-canon-bpm" min="55" max="120" value="80" /><span id="val-canon-bpm" class="mono">80 BPM</span></div>
+        <div class="slider-row"><span>振動の強さ</span><input type="range" id="rng-canon-vol" min="0.2" max="0.85" step="0.05" value="0.6" /><span id="val-canon-vol" class="mono">0.60</span></div>
         <div class="info-strip mono">
           <span>状態: <b id="canon-status" style="color:var(--green)">待機中</b></span>
           <span id="canon-notes">低音: -- / 高音: --</span>
@@ -424,10 +403,7 @@
       <div class="section-box" style="margin-bottom:0;">
         <div class="section-title">
           <span>🎹 手動演奏モード（ボタンでドレミファソラシド）</span>
-          <label class="toggle-pill" style="color:var(--text);">
-            <input type="checkbox" id="chk-manual-play" checked />
-            プロコンで演奏ON
-          </label>
+          <label class="toggle-pill" style="color:var(--text);"><input type="checkbox" id="chk-manual-play" checked />プロコン/Joy-Conで演奏ON</label>
         </div>
         <div class="row-flex" style="justify-content:space-between; margin-bottom:6px;">
           <span style="font-size:0.76rem; color:var(--muted);">クリック／タップでも鳴ります</span>
@@ -461,7 +437,7 @@
           <span class="mono">BOMB: <b id="hud-bomb" style="color:var(--yellow)">3</b></span>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <label class="toggle-pill"><input type="checkbox" id="chk-gyro-aim" />ジャイロ移動(WebHID)</label>
+          <label class="toggle-pill"><input type="checkbox" id="chk-gyro-aim" />ジャイロ移動</label>
           <button id="btn-game-start" class="primary">ゲーム開始 / リセット</button>
         </div>
       </div>
@@ -475,7 +451,7 @@
     <div id="tab-lab" class="hidden">
       <div class="rumble-presets">
         <button class="preset-btn" data-preset="heartbeat"><span>💓 心拍</span><small>ドクン…ドクン…</small></button>
-        <button class="preset-btn" data-preset="marble"><span>🔮 ビー玉コロコロ</span><small>左右移動(HD振動)</small></button>
+        <button class="preset-btn" data-preset="marble"><span>🔮 ビー玉コロコロ</span><small>左→右に転がる</small></button>
         <button class="preset-btn" data-preset="engine"><span>🏍️ エンジン</span><small>回転数上昇</small></button>
         <button class="preset-btn" data-preset="explosion"><span>💥 大爆発</span><small>ズドォォォン！</small></button>
         <button class="preset-btn" data-preset="scale"><span>🎵 ドレミ音階</span><small>HD振動で音が鳴る</small></button>
@@ -483,19 +459,19 @@
       </div>
       <div class="section-box">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:0.84rem;">マニュアル連続振動 (WebHID用)</strong>
+          <strong style="font-size:0.84rem;">マニュアル連続振動 (Proコン / Joy-Con 2対応)</strong>
           <div style="display:flex; gap:6px;">
             <button id="btn-manual-rumble" class="primary" style="padding:5px 10px; font-size:0.78rem;">スタート</button>
             <button id="btn-stop-rumble" style="padding:5px 10px; font-size:0.78rem;">停止</button>
           </div>
         </div>
         <div class="slider-row"><span>高音 (Hz)</span><input type="range" id="rng-hf" min="82" max="1250" value="320" /><span id="val-hf" class="mono">320 Hz</span></div>
-        <div class="slider-row"><span>高音強さ</span><input type="range" id="rng-ha" min="0" max="0.8" step="0.02" value="0.4" /><span id="val-ha" class="mono">0.40</span></div>
+        <div class="slider-row"><span>高音強さ</span><input type="range" id="rng-ha" min="0" max="0.85" step="0.02" value="0.4" /><span id="val-ha" class="mono">0.40</span></div>
         <div class="slider-row"><span>低音 (Hz)</span><input type="range" id="rng-lf" min="41" max="626" value="160" /><span id="val-lf" class="mono">160 Hz</span></div>
-        <div class="slider-row"><span>低音強さ</span><input type="range" id="rng-la" min="0" max="0.8" step="0.02" value="0.4" /><span id="val-la" class="mono">0.40</span></div>
+        <div class="slider-row"><span>低音強さ</span><input type="range" id="rng-la" min="0" max="0.85" step="0.02" value="0.4" /><span id="val-la" class="mono">0.40</span></div>
       </div>
       <div class="section-box" style="margin-bottom:0;">
-        <strong style="font-size:0.84rem; display:block; margin-bottom:8px;">LED 操作 (WebHID接続時)</strong>
+        <strong style="font-size:0.84rem; display:block; margin-bottom:8px;">LED 操作 (Proコン / Joy-Con 2)</strong>
         <div class="led-row">
           <button class="led-toggle on" data-led="0">1</button>
           <button class="led-toggle" data-led="1">2</button>
@@ -512,8 +488,20 @@
 (() => {
   const PROCON_FILTER = [{ vendorId: 0x057e, productId: 0x2009 }];
 
+  // Joy-Con 2 BLE UUIDs
+  const JC2_SERVICE_UUID      = 'ab7de9be-89fe-49ad-828f-118f09df7fd0';
+  const JC2_CMD_WRITE_UUID    = '649d4ac9-8eb7-4e6c-af44-1ea54fe5f005';
+  const JC2_CMD_NOTIFY_UUID   = 'c765a961-d9d8-4d36-a20a-5315b111836a';
+  const JC2_INPUT_COMMON_UUID = 'ab7de9be-89fe-49ad-828f-118f09df7fd2';
+  const JC2_INPUT_L_UUID      = 'cc1bbbb5-7354-4d32-a716-a81cb241a32a';
+  const JC2_INPUT_R_UUID      = 'd5a9e01e-2ffc-4cca-b20c-8b67142bf442';
+  const JC2_RUMBLE_L_UUID     = '289326cb-a471-485d-a8f4-240c14f18241';
+  const JC2_RUMBLE_R_UUID     = 'fa19b0fb-cd1f-46a7-84a1-bbb09e00c149';
+  const JC2_RUMBLE_PRO_UUID   = 'cc483f51-9258-427d-a939-630c31f72b05';
+
   const els = {
     btnConnect: document.getElementById('btn-connect'),
+    btnJc2Connect: document.getElementById('btn-jc2-connect'),
     btnGamepadMode: document.getElementById('btn-gamepad-mode'),
     btnDisconnect: document.getElementById('btn-disconnect'),
     btnCalibrate: document.getElementById('btn-calibrate'),
@@ -527,6 +515,7 @@
     txtAccel: document.getElementById('txt-accel'),
     chkButtonRumble: document.getElementById('chk-button-rumble'),
     chkPhoneVibe: document.getElementById('chk-phone-vibe'),
+    chkJc2AllBle: document.getElementById('chk-jc2-allble'),
     chkSound: document.getElementById('chk-sound'),
     chkGyroAim: document.getElementById('chk-gyro-aim'),
     chkManualPlay: document.getElementById('chk-manual-play'),
@@ -590,7 +579,7 @@
   });
 
   // =========================================================
-  // Web Audio 補助サウンド（最大4音シンセ）
+  // Web Audio 補助サウンド
   // =========================================================
   let audioCtx = null;
   function ensureAudio() {
@@ -609,7 +598,6 @@
       osc.start(); osc.stop(audioCtx.currentTime + duration);
     } catch (_) {}
   }
-
   const synthVoices = {};
   function setSynthVoice(name, freq, active, type = 'triangle', vol = 0.08) {
     if (!els.chkSound.checked || !active || !freq) {
@@ -630,16 +618,14 @@
       synthVoices[name].gain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.015);
     } catch (_) {}
   }
-  function muteAllSynthVoices() {
-    Object.keys(synthVoices).forEach(k => setSynthVoice(k, 0, false));
-  }
+  function muteAllSynthVoices() { Object.keys(synthVoices).forEach(k => setSynthVoice(k, 0, false)); }
 
   // =========================================================
-  // WebHID / Gamepad 状態管理 & 低遅延送信エンジン
+  // 共通接続状態（WebHID / Joy-Con 2 BLE / Gamepad）
   // =========================================================
   let hidDevice = null;
   let activeGamepadIndex = null;
-  let connectionMode = 'none';
+  let connectionMode = 'none'; // 'hid' | 'jc2' | 'gamepad' | 'none'
   let allowGamepadPolling = false;
   let outputReportLen = 48;
   let seenReportIds = new Set();
@@ -648,6 +634,26 @@
   let rumbleInFlight = false;
   let ledMask = 0x01;
   let knightTimer = null;
+
+  // Joy-Con 2 スロット (L / R / PRO)
+  const makeJc2Slot = (side) => ({
+    side,
+    connected: false,
+    device: null,
+    server: null,
+    cmdWriteChar: null,
+    cmdNotifyChar: null,
+    inputChar: null,
+    rumbleChar: null,
+    seq: 0,
+    inFlight: false,
+    lastSentNeutral: true,
+    buttons: {},
+    stick: { rawX: 2048, rawY: 2048, x: 0, y: 0, centerX: 2048, centerY: 2048, minX: 900, maxX: 3200, minY: 900, maxY: 3200, calib: 0, sumX: 0, sumY: 0 },
+    gyro: { x: 0, y: 0, z: 0 },
+    accel: { x: 0, y: 0, z: 0 },
+  });
+  const jc2 = { L: makeJc2Slot('L'), R: makeJc2Slot('R') };
 
   const input = {
     buttons: {}, prevButtons: {},
@@ -668,6 +674,9 @@
   };
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+  // =========================================================
+  // Switch 1 (WebHID) & Switch 2 (BLE) 振動エンコード・送信
+  // =========================================================
   function queueSend(reportId, bytes, logError = false) {
     if (!hidDevice || !hidDevice.opened) return Promise.resolve();
     const padded = new Uint8Array(outputReportLen);
@@ -680,7 +689,7 @@
     return sendQueue;
   }
 
-  function encodeSideRumble(hfFreq, hfAmp, lfFreq, lfAmp) {
+  function encodeSideRumbleSw1(hfFreq, hfAmp, lfFreq, lfAmp) {
     hfFreq = Math.max(81.75, Math.min(1252.57, hfFreq));
     lfFreq = Math.max(40.88, Math.min(626.28, lfFreq));
     hfAmp = Math.max(0, Math.min(0.85, hfAmp));
@@ -693,47 +702,126 @@
       if (a > 0.12) return Math.round(Math.log2(a * 17.0) * 16.0);
       return Math.max(1, Math.round((a / 0.12) * 16.0));
     };
-
     const hf = Math.max(0x0004, Math.min(0x01FC, (encodeFreq(hfFreq) - 0x60) * 4));
     const lf = Math.max(0x01, Math.min(0x7F, encodeFreq(lfFreq) - 0x40));
-    const eHfAmp = encodeAmp(hfAmp);
-    const eLfAmp = encodeAmp(lfAmp);
+    const eHfAmp = encodeAmp(hfAmp), eLfAmp = encodeAmp(lfAmp);
     if (eHfAmp === 0 && eLfAmp === 0) return [0x00, 0x01, 0x40, 0x40];
-
     const hfAmpByte = Math.min(0xFE, eHfAmp * 2);
     const lfAmpOdd = (eLfAmp % 2) === 1;
     const lfAmpLow = Math.min(0x72, Math.floor(eLfAmp / 2) + 0x40);
     return [hf & 0xFF, hfAmpByte | ((hf >> 8) & 0x01), lf | (lfAmpOdd ? 0x80 : 0x00), lfAmpLow];
   }
 
-  function buildRumbleBytes() {
-    const l = encodeSideRumble(rumbleState.left.hf, rumbleState.left.ha, rumbleState.left.lf, rumbleState.left.la);
-    const r = encodeSideRumble(rumbleState.right.hf, rumbleState.right.ha, rumbleState.right.lf, rumbleState.right.la);
+  function buildRumbleBytesSw1() {
+    const l = encodeSideRumbleSw1(rumbleState.left.hf, rumbleState.left.ha, rumbleState.left.lf, rumbleState.left.la);
+    const r = encodeSideRumbleSw1(rumbleState.right.hf, rumbleState.right.ha, rumbleState.right.lf, rumbleState.right.la);
     return [...l, ...r];
   }
 
-  async function sendSubcommand(subcmd, args = [], logError = false) {
-    const pNum = packetNumber; packetNumber = (packetNumber + 1) & 0x0F;
-    await queueSend(0x01, [pNum, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, subcmd, ...args], logError);
+  // Joy-Con 2 HD Rumble 2 (5-byte 40-bit sample: 96 steps/octave, 333=110Hz, 10-bit amp 0..1023)
+  function encodeSampleSw2(hfFreq, hfAmp, lfFreq, lfAmp) {
+    const hzToCode = (hz) => Math.max(0, Math.min(1023, Math.round(333 + 96 * Math.log2(Math.max(15, hz) / 110.0))));
+    const ampTo10 = (a) => {
+      if (!a || a <= 0.005) return 0;
+      return Math.max(1, Math.min(1023, Math.round((a / 0.85) * 1023)));
+    };
+    const ha10 = ampTo10(hfAmp);
+    const la10 = ampTo10(lfAmp);
+    if (ha10 === 0 && la10 === 0) {
+      return [0xe1, 0x00, 0x10, 0x1e, 0x00]; // ニュートラル
+    }
+    const hf = hzToCode(hfFreq);
+    const lf = hzToCode(lfFreq);
+    return [
+      hf & 0xFF,
+      ((ha10 & 0x3F) << 2) | ((hf >> 8) & 0x03),
+      ((ha10 >> 6) & 0x0F) | ((lf & 0x0F) << 4),
+      ((la10 & 0x03) << 6) | ((lf >> 4) & 0x3F),
+      (la10 >> 2) & 0xFF,
+    ];
   }
 
-  // 高速再生でもキューが詰まらないよう、振動レポートは直前が送信中なら間引く（停止パケットは必ず送る）
+  async function sendJc2RumbleSlot(slot, cfg, force = false) {
+    if (!slot.connected || !slot.rumbleChar) return;
+    const isNeutral = (cfg.ha <= 0.005 && cfg.la <= 0.005);
+    if (isNeutral && slot.lastSentNeutral && !force) return;
+    if (!force && !isNeutral && slot.inFlight) return;
+    slot.lastSentNeutral = isNeutral;
+
+    const sample = encodeSampleSw2(cfg.hf, cfg.ha, cfg.lf, cfg.la);
+    const packet = new Uint8Array(17);
+    packet[0] = 0x00;
+    // 3サンプルすべて同じ音を入れる (3 * 5ms = 15ms連続再生)
+    packet[1] = 0x70 | (slot.seq & 0x0F);
+    slot.seq = (slot.seq + 1) & 0x0F;
+    packet.set(sample, 2);
+    packet.set(sample, 7);
+    packet.set(sample, 12);
+
+    slot.inFlight = true;
+    try {
+      await slot.rumbleChar.writeValueWithoutResponse(packet);
+    } catch (_) {
+    } finally {
+      slot.inFlight = false;
+    }
+  }
+
+  async function sendSubcommand(subcmd, args = [], logError = false) {
+    if (connectionMode === 'hid') {
+      const pNum = packetNumber; packetNumber = (packetNumber + 1) & 0x0F;
+      await queueSend(0x01, [pNum, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, subcmd, ...args], logError);
+    } else if (connectionMode === 'jc2' && subcmd === 0x30) {
+      const mask = args[0] ?? 0x01;
+      for (const slot of [jc2.L, jc2.R]) {
+        if (slot.connected && slot.cmdWriteChar) {
+          const pkt = new Uint8Array([0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, mask, 0, 0, 0, 0, 0, 0, 0]);
+          slot.cmdWriteChar.writeValueWithoutResponse(pkt).catch(() => {});
+        }
+      }
+    }
+  }
+
   function sendRumbleNow(force = false) {
-    if (!hidDevice || !hidDevice.opened) return;
-    const bytes = buildRumbleBytes();
-    const isNeutral = bytes[1] === 0x01 && bytes[3] === 0x40 && bytes[5] === 0x01 && bytes[7] === 0x40 && bytes[0] === 0 && bytes[4] === 0;
-    if (isNeutral && rumbleState.lastSentNeutral) return;
-    if (!force && !isNeutral && rumbleInFlight) return;
-    rumbleState.lastSentNeutral = isNeutral;
-    const pNum = packetNumber; packetNumber = (packetNumber + 1) & 0x0F;
-    const padded = new Uint8Array(outputReportLen);
-    padded.set([pNum, ...bytes].slice(0, outputReportLen));
-    rumbleInFlight = true;
-    sendQueue = sendQueue.then(async () => {
+    if (connectionMode === 'hid') {
       if (!hidDevice || !hidDevice.opened) return;
-      try { await hidDevice.sendReport(0x10, padded); } catch (_) {}
-      finally { rumbleInFlight = false; }
-    });
+      const bytes = buildRumbleBytesSw1();
+      const isNeutral = bytes[1] === 0x01 && bytes[3] === 0x40 && bytes[5] === 0x01 && bytes[7] === 0x40 && bytes[0] === 0 && bytes[4] === 0;
+      if (isNeutral && rumbleState.lastSentNeutral) return;
+      if (!force && !isNeutral && rumbleInFlight) return;
+      rumbleState.lastSentNeutral = isNeutral;
+      const pNum = packetNumber; packetNumber = (packetNumber + 1) & 0x0F;
+      const padded = new Uint8Array(outputReportLen);
+      padded.set([pNum, ...bytes].slice(0, outputReportLen));
+      rumbleInFlight = true;
+      sendQueue = sendQueue.then(async () => {
+        if (!hidDevice || !hidDevice.opened) return;
+        try { await hidDevice.sendReport(0x10, padded); } catch (_) {}
+        finally { rumbleInFlight = false; }
+      });
+    } else if (connectionMode === 'jc2') {
+      // L/R片方しか繋がっていない場合、両方の音をミックスするか対応側へ送る
+      if (jc2.L.connected && jc2.R.connected) {
+        sendJc2RumbleSlot(jc2.L, rumbleState.left, force);
+        sendJc2RumbleSlot(jc2.R, rumbleState.right, force);
+      } else if (jc2.L.connected) {
+        const mixCfg = {
+          hf: Math.max(rumbleState.left.hf, rumbleState.right.hf),
+          ha: Math.max(rumbleState.left.ha, rumbleState.right.ha),
+          lf: rumbleState.left.la >= rumbleState.right.la ? rumbleState.left.lf : rumbleState.right.lf,
+          la: Math.max(rumbleState.left.la, rumbleState.right.la),
+        };
+        sendJc2RumbleSlot(jc2.L, mixCfg, force);
+      } else if (jc2.R.connected) {
+        const mixCfg = {
+          hf: Math.max(rumbleState.left.hf, rumbleState.right.hf),
+          ha: Math.max(rumbleState.left.ha, rumbleState.right.ha),
+          lf: rumbleState.left.la >= rumbleState.right.la ? rumbleState.left.lf : rumbleState.right.lf,
+          la: Math.max(rumbleState.left.la, rumbleState.right.la),
+        };
+        sendJc2RumbleSlot(jc2.R, mixCfg, force);
+      }
+    }
   }
 
   function triggerGamepadOrPhoneVibration(leftCfg, rightCfg, durationMs) {
@@ -756,7 +844,7 @@
 
   function setRumble(leftCfg, rightCfg = leftCfg, durationMs = 0) {
     clearTimeout(rumbleState.effectTimeout);
-    if (connectionMode === 'hid') {
+    if (connectionMode === 'hid' || connectionMode === 'jc2') {
       Object.assign(rumbleState.left, leftCfg);
       Object.assign(rumbleState.right, rightCfg);
       sendRumbleNow();
@@ -782,56 +870,219 @@
   }
 
   setInterval(() => {
-    if (hidDevice && hidDevice.opened && !rumbleState.lastSentNeutral && !rumbleState.musicDriving) {
-      sendRumbleNow();
+    if ((connectionMode === 'hid' || connectionMode === 'jc2') && !rumbleState.musicDriving) {
+      const hasAmp = rumbleState.left.ha > 0.005 || rumbleState.left.la > 0.005 || rumbleState.right.ha > 0.005 || rumbleState.right.la > 0.005;
+      if (hasAmp) sendRumbleNow();
     }
-  }, 40);
+  }, 35);
+
+  // =========================================================
+  // Joy-Con 2 Web Bluetooth 接続 & パース処理
+  // =========================================================
+  async function connectJoyCon2() {
+    hideBanner();
+    if (!('bluetooth' in navigator)) {
+      addLog('Web Bluetooth API が利用できません');
+      showBanner(
+        '<b>この開き方では Web Bluetooth が使えません。</b><br>' +
+        '・AndroidスマホでHTMLを直接開いている場合、Chromeの制限でBluetoothが使えません。<br>' +
+        '・<b>解決方法①</b>：GitHub Pages や Netlify Drop 等（<code>https://</code>）に置いてスマホから開く。<br>' +
+        '・<b>解決方法②</b>：PCで <code>python -m http.server 8000</code> を実行し、スマホChromeの <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> にPCのIP(例 <code>http://192.168.1.5:8000</code>)を登録して開く。'
+      );
+      return;
+    }
+
+    try {
+      addLog('Joy-Con 2 (BLE) スキャン中...（シンクロボタンを長押ししてください）');
+      const reqOpts = els.chkJc2AllBle.checked
+        ? { acceptAllDevices: true, optionalServices: [JC2_SERVICE_UUID] }
+        : { filters: [{ manufacturerData: [{ companyIdentifier: 0x0553 }] }], optionalServices: [JC2_SERVICE_UUID] };
+
+      const bleDevice = await navigator.bluetooth.requestDevice(reqOpts);
+      addLog(`BLEデバイス選択: ${bleDevice.name || 'Nintendo Switch 2 Controller'}`);
+
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(JC2_SERVICE_UUID);
+      const chars = await service.getCharacteristics();
+      const charMap = new Map(chars.map(c => [c.uuid.toLowerCase(), c]));
+
+      const isLeft = charMap.has(JC2_RUMBLE_L_UUID) || charMap.has(JC2_INPUT_L_UUID);
+      const isRight = charMap.has(JC2_RUMBLE_R_UUID) || charMap.has(JC2_INPUT_R_UUID);
+      const side = isLeft ? 'L' : 'R';
+      const slot = jc2[side];
+
+      if (slot.connected && slot.device && slot.device.gatt.connected) {
+        try { slot.device.gatt.disconnect(); } catch (_) {}
+      }
+
+      slot.device = bleDevice;
+      slot.server = server;
+      slot.cmdWriteChar = charMap.get(JC2_CMD_WRITE_UUID) || null;
+      slot.cmdNotifyChar = charMap.get(JC2_CMD_NOTIFY_UUID) || null;
+      slot.rumbleChar = charMap.get(isLeft ? JC2_RUMBLE_L_UUID : JC2_RUMBLE_R_UUID) || charMap.get(JC2_RUMBLE_PRO_UUID) || null;
+      slot.inputChar = charMap.get(JC2_INPUT_COMMON_UUID) || charMap.get(isLeft ? JC2_INPUT_L_UUID : JC2_INPUT_R_UUID) || null;
+      slot.stick.calib = 0; slot.stick.sumX = 0; slot.stick.sumY = 0;
+      slot.buttons = {};
+      slot.seq = 0;
+
+      bleDevice.addEventListener('gattserverdisconnected', () => {
+        slot.connected = false;
+        addLog(`Joy-Con 2 (${side}) が切断されました`);
+        if (!jc2.L.connected && !jc2.R.connected && connectionMode === 'jc2') {
+          connectionMode = 'none';
+        }
+        updateConnectionUI();
+      });
+
+      if (slot.cmdNotifyChar) {
+        try { await slot.cmdNotifyChar.startNotifications(); } catch (_) {}
+      }
+      if (slot.inputChar) {
+        slot.inputChar.addEventListener('characteristicvaluechanged', (ev) => handleJc2Input(slot, ev.target.value));
+        await slot.inputChar.startNotifications();
+      }
+
+      // 初期化コマンド送信 (LED, 振動有効化, Feature Mask 0x37)
+      if (slot.cmdWriteChar) {
+        addLog(`Joy-Con 2 (${side}) 初期化中...`);
+        await slot.cmdWriteChar.writeValueWithoutResponse(new Uint8Array([0x09, 0x91, 0x01, 0x07, 0x00, 0x08, 0x00, 0x00, ledMask, 0,0,0,0,0,0,0]));
+        await sleep(50);
+        await slot.cmdWriteChar.writeValueWithoutResponse(new Uint8Array([0x0C, 0x91, 0x01, 0x02, 0x00, 0x04, 0x00, 0x00, 0x37, 0,0,0]));
+        await sleep(250);
+        await slot.cmdWriteChar.writeValueWithoutResponse(new Uint8Array([0x0C, 0x91, 0x01, 0x04, 0x00, 0x04, 0x00, 0x00, 0x37, 0,0,0]));
+        await sleep(50);
+        await slot.cmdWriteChar.writeValueWithoutResponse(new Uint8Array([0x01, 0x91, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00]));
+        await sleep(50);
+        await slot.cmdWriteChar.writeValueWithoutResponse(new Uint8Array([0x01, 0x91, 0x01, 0x0c, 0x00, 0x00, 0x00, 0x00]));
+      }
+
+      slot.connected = true;
+      allowGamepadPolling = false;
+      connectionMode = 'jc2';
+      updateConnectionUI();
+      addLog(`✅ Joy-Con 2 (${side}) 接続完了！`);
+
+      // 接続挨拶振動
+      setTimeout(() => {
+        sendJc2RumbleSlot(slot, { hf: isLeft ? 392 : 523, ha: 0.55, lf: isLeft ? 196 : 261, la: 0.25 }, true);
+        setTimeout(() => sendJc2RumbleSlot(slot, { hf: 320, ha: 0, lf: 160, la: 0 }, true), 130);
+      }, 120);
+    } catch (err) {
+      addLog('Joy-Con 2 接続中止/エラー: ' + err.message);
+      if (err.name !== 'NotFoundError') {
+        showBanner('Joy-Con 2 接続エラー: ' + err.message);
+      }
+    }
+  }
+
+  function handleJc2Input(slot, data) {
+    if (!data || data.byteLength < 16) return;
+    const mask = data.getUint32(4, true);
+
+    if (slot.side === 'L') {
+      slot.buttons = {
+        down:  Boolean(mask & (1 << 16)),
+        up:    Boolean(mask & (1 << 17)),
+        right: Boolean(mask & (1 << 18)),
+        left:  Boolean(mask & (1 << 19)),
+        l:     Boolean(mask & (1 << 22)) || Boolean(mask & (1 << 20)) || Boolean(mask & (1 << 21)),
+        zl:    Boolean(mask & (1 << 23)),
+        minus: Boolean(mask & (1 << 8)),
+        cap:   Boolean(mask & (1 << 13)),
+        lStick:Boolean(mask & (1 << 11)),
+      };
+      const lx = data.getUint8(10) | ((data.getUint8(11) & 0x0F) << 8);
+      const ly = (data.getUint8(11) >> 4) | (data.getUint8(12) << 4);
+      calibrateAndNormalizeJc2Stick(slot.stick, lx, ly);
+    } else {
+      slot.buttons = {
+        y:     Boolean(mask & (1 << 0)),
+        x:     Boolean(mask & (1 << 1)),
+        b:     Boolean(mask & (1 << 2)),
+        a:     Boolean(mask & (1 << 3)),
+        r:     Boolean(mask & (1 << 6)) || Boolean(mask & (1 << 4)) || Boolean(mask & (1 << 5)),
+        zr:    Boolean(mask & (1 << 7)),
+        plus:  Boolean(mask & (1 << 9)),
+        home:  Boolean(mask & (1 << 12)),
+        rStick:Boolean(mask & (1 << 10)),
+      };
+      const rx = data.getUint8(13) | ((data.getUint8(14) & 0x0F) << 8);
+      const ry = (data.getUint8(14) >> 4) | (data.getUint8(15) << 4);
+      calibrateAndNormalizeJc2Stick(slot.stick, rx, ry);
+    }
+
+    if (data.byteLength >= 60) {
+      slot.accel = {
+        x: data.getInt16(0x30, true) / 4096,
+        y: data.getInt16(0x32, true) / 4096,
+        z: data.getInt16(0x34, true) / 4096,
+      };
+      slot.gyro = {
+        x: data.getInt16(0x36, true),
+        y: data.getInt16(0x38, true),
+        z: data.getInt16(0x3A, true),
+      };
+    }
+
+    // L + R を統合
+    input.prevButtons = { ...input.buttons };
+    input.buttons = {
+      ...(jc2.L.connected ? jc2.L.buttons : {}),
+      ...(jc2.R.connected ? jc2.R.buttons : {}),
+    };
+    if (jc2.L.connected) { input.ls.x = jc2.L.stick.x; input.ls.y = jc2.L.stick.y; }
+    if (jc2.R.connected) { input.rs.x = jc2.R.stick.x; input.rs.y = jc2.R.stick.y; }
+    const motionSlot = jc2.R.connected ? jc2.R : jc2.L;
+    input.accel = { ...motionSlot.accel };
+    input.gyro = { ...motionSlot.gyro };
+
+    handleButtonFeedback();
+  }
+
+  function calibrateAndNormalizeJc2Stick(stick, rawX, rawY) {
+    if (stick.calib < 15) {
+      stick.sumX += rawX; stick.sumY += rawY; stick.calib++;
+      if (stick.calib === 15) {
+        stick.centerX = Math.round(stick.sumX / 15);
+        stick.centerY = Math.round(stick.sumY / 15);
+      }
+    }
+    normalizeStick(stick, rawX, rawY);
+  }
 
   // =========================================================
   // 自前 Standard MIDI File (SMF) パーサー & プレイヤー
   // =========================================================
-  function midiNoteToFreq(note) {
-    return 440 * Math.pow(2, (note - 69) / 12);
-  }
+  function midiNoteToFreq(note) { return 440 * Math.pow(2, (note - 69) / 12); }
   function midiNoteName(note) {
     const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-    const oct = Math.floor(note / 12) - 1;
-    return `${names[((note % 12) + 12) % 12]}${oct}`;
+    return `${names[((note % 12) + 12) % 12]}${Math.floor(note / 12) - 1}`;
   }
   function formatTime(ms) {
     const s = Math.max(0, Math.floor(ms / 1000));
-    const m = Math.floor(s / 60);
-    return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
 
   function parseMidiBuffer(arrayBuffer) {
     const view = new DataView(arrayBuffer);
     let pos = 0;
     const readStr = (len) => {
-      let s = '';
-      for (let i = 0; i < len && pos + i < view.byteLength; i++) s += String.fromCharCode(view.getUint8(pos + i));
-      pos += len;
-      return s;
+      let s = ''; for (let i = 0; i < len && pos + i < view.byteLength; i++) s += String.fromCharCode(view.getUint8(pos + i));
+      pos += len; return s;
     };
     const readU16 = () => { const v = view.getUint16(pos, false); pos += 2; return v; };
     const readU32 = () => { const v = view.getUint32(pos, false); pos += 4; return v; };
     const readVLQ = () => {
       let val = 0;
       for (let i = 0; i < 4 && pos < view.byteLength; i++) {
-        const b = view.getUint8(pos++);
-        val = (val << 7) | (b & 0x7F);
+        const b = view.getUint8(pos++); val = (val << 7) | (b & 0x7F);
         if ((b & 0x80) === 0) break;
       }
       return val;
     };
-
     if (readStr(4) !== 'MThd') throw new Error('MIDIヘッダ(MThd)が見つかりません');
-    const hdrLen = readU32();
-    const format = readU16();
-    const numTracks = readU16();
-    const division = readU16();
+    const hdrLen = readU32(), format = readU16(), numTracks = readU16(), division = readU16();
     pos = 8 + hdrLen;
-
     const isSmpte = (division & 0x8000) !== 0;
     const tpqn = isSmpte ? 480 : division;
     const smpteFrameRate = isSmpte ? (256 - (division >> 8)) : 0;
@@ -839,189 +1090,97 @@
 
     const rawEvents = [];
     for (let t = 0; t < numTracks && pos + 8 <= view.byteLength; t++) {
-      const chunkId = readStr(4);
-      const chunkLen = readU32();
-      const trackEnd = Math.min(view.byteLength, pos + chunkLen);
+      const chunkId = readStr(4), chunkLen = readU32(), trackEnd = Math.min(view.byteLength, pos + chunkLen);
       if (chunkId !== 'MTrk') { pos = trackEnd; continue; }
-
-      let absTick = 0;
-      let runningStatus = 0;
+      let absTick = 0, runningStatus = 0;
       while (pos < trackEnd) {
-        const delta = readVLQ();
-        absTick += delta;
+        absTick += readVLQ();
         if (pos >= trackEnd) break;
-
-        let status = view.getUint8(pos);
-        let firstData = null;
-        if (status >= 0x80) {
-          pos++;
-          if (status < 0xF0) runningStatus = status;
-          else if (status < 0xF8) runningStatus = 0;
-        } else {
-          if (runningStatus === 0) break;
-          firstData = status;
-          status = runningStatus;
-        }
-
-        const cmd = status & 0xF0;
-        const ch = status & 0x0F;
-
+        let status = view.getUint8(pos), firstData = null;
+        if (status >= 0x80) { pos++; if (status < 0xF0) runningStatus = status; else if (status < 0xF8) runningStatus = 0; }
+        else { if (runningStatus === 0) break; firstData = status; status = runningStatus; }
+        const cmd = status & 0xF0, ch = status & 0x0F;
         if (cmd === 0x80 || cmd === 0x90) {
           const note = firstData !== null ? firstData : view.getUint8(pos++);
           const vel = view.getUint8(pos++);
           const isOn = (cmd === 0x90 && vel > 0);
           rawEvents.push({ tick: absTick, order: isOn ? 2 : 1, type: isOn ? 'on' : 'off', ch, note, vel });
         } else if (cmd === 0xA0 || cmd === 0xB0 || cmd === 0xE0) {
-          if (firstData === null) pos++;
-          pos++;
+          if (firstData === null) pos++; pos++;
         } else if (cmd === 0xC0 || cmd === 0xD0) {
           if (firstData === null) pos++;
         } else if (status === 0xF0 || status === 0xF7) {
-          const len = readVLQ();
-          pos += len;
+          pos += readVLQ();
         } else if (status === 0xFF) {
-          const metaType = view.getUint8(pos++);
-          const len = readVLQ();
+          const metaType = view.getUint8(pos++), len = readVLQ();
           if (metaType === 0x51 && len === 3 && pos + 3 <= trackEnd) {
             const usPerQ = (view.getUint8(pos) << 16) | (view.getUint8(pos + 1) << 8) | view.getUint8(pos + 2);
             rawEvents.push({ tick: absTick, order: 0, type: 'tempo', usPerQ });
           }
-          pos += len;
-          if (metaType === 0x2F) break;
+          pos += len; if (metaType === 0x2F) break;
         } else {
-          // 未知ステータス保護
-          if (status === 0xF2) pos += 2;
-          else if (status === 0xF1 || status === 0xF3) pos += 1;
+          if (status === 0xF2) pos += 2; else if (status === 0xF1 || status === 0xF3) pos += 1;
         }
       }
       pos = trackEnd;
     }
 
     rawEvents.sort((a, b) => (a.tick - b.tick) || (a.order - b.order));
-
-    // 絶対時間(ms)を計算して、各ノートの (startMs, endMs, ch, note, vel) リストを構築
-    let curTick = 0;
-    let curMs = 0;
-    let tempoUs = 500000; // 120 BPM
-    const openNotes = new Map(); // key = ch*128 + note
-    const notes = [];
-    const chCounts = new Array(16).fill(0);
-
-    const tickToMsDelta = (dt) => {
-      if (isSmpte) return (dt * 1000) / (smpteFrameRate * smpteTicksPerFrame);
-      return (dt * (tempoUs / 1000)) / tpqn;
-    };
+    let curTick = 0, curMs = 0, tempoUs = 500000;
+    const openNotes = new Map(), notes = [], chCounts = new Array(16).fill(0);
+    const tickToMsDelta = (dt) => isSmpte ? (dt * 1000) / (smpteFrameRate * smpteTicksPerFrame) : (dt * (tempoUs / 1000)) / tpqn;
 
     for (const ev of rawEvents) {
-      if (ev.tick > curTick) {
-        curMs += tickToMsDelta(ev.tick - curTick);
-        curTick = ev.tick;
-      }
-      if (ev.type === 'tempo') {
-        tempoUs = ev.usPerQ;
-      } else if (ev.type === 'on') {
+      if (ev.tick > curTick) { curMs += tickToMsDelta(ev.tick - curTick); curTick = ev.tick; }
+      if (ev.type === 'tempo') tempoUs = ev.usPerQ;
+      else if (ev.type === 'on') {
         const key = ev.ch * 128 + ev.note;
-        if (openNotes.has(key)) {
-          const prev = openNotes.get(key);
-          prev.endMs = Math.max(prev.startMs + 20, curMs - 5);
-          notes.push(prev);
-        }
+        if (openNotes.has(key)) { const prev = openNotes.get(key); prev.endMs = Math.max(prev.startMs + 20, curMs - 5); notes.push(prev); }
         openNotes.set(key, { startMs: curMs, endMs: curMs + 500, ch: ev.ch, note: ev.note, vel: ev.vel });
         chCounts[ev.ch]++;
       } else if (ev.type === 'off') {
         const key = ev.ch * 128 + ev.note;
-        if (openNotes.has(key)) {
-          const n = openNotes.get(key);
-          n.endMs = Math.max(n.startMs + 25, curMs);
-          notes.push(n);
-          openNotes.delete(key);
-        }
+        if (openNotes.has(key)) { const n = openNotes.get(key); n.endMs = Math.max(n.startMs + 25, curMs); notes.push(n); openNotes.delete(key); }
       }
     }
-    for (const n of openNotes.values()) {
-      n.endMs = Math.max(n.startMs + 100, curMs);
-      notes.push(n);
-    }
+    for (const n of openNotes.values()) { n.endMs = Math.max(n.startMs + 100, curMs); notes.push(n); }
     notes.sort((a, b) => a.startMs - b.startMs);
-
-    const durationMs = notes.length ? Math.max(...notes.map(n => n.endMs)) : curMs;
-    return { format, numTracks, notes, chCounts, durationMs };
+    return { format, numTracks, notes, chCounts, durationMs: notes.length ? Math.max(...notes.map(n => n.endMs)) : curMs };
   }
 
-  // サンプルMIDI生成（最小限のSMFバイナリ）
   function buildSampleMidi(pairs, bpm = 115) {
-    const bytes = [];
-    const pushStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+    const bytes = [], pushStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
     const push32 = v => bytes.push((v >> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255);
     const push16 = v => bytes.push((v >> 8) & 255, v & 255);
-    const tpqn = 480;
-    const usPerQ = Math.round(60000000 / bpm);
-
-    const buildTrack = (evs) => {
-      const trk = [];
-      const pushVLQ = v => {
-        const out = [v & 0x7F];
-        while ((v >>= 7) > 0) out.push((v & 0x7F) | 0x80);
-        for (let i = out.length - 1; i >= 0; i--) trk.push(out[i]);
-      };
-      // Tempo
-      trk.push(0x00, 0xFF, 0x51, 0x03, (usPerQ >> 16) & 255, (usPerQ >> 8) & 255, usPerQ & 255);
-      // 並べ替え用タイムライン
-      const timeline = [];
-      let t = 0;
-      for (const [mNote, bNote, beats] of evs) {
-        const dur = Math.round(beats * tpqn);
-        if (mNote > 0) {
-          timeline.push({ t, b: [0x90, mNote, 100] });
-          timeline.push({ t: t + dur - 20, b: [0x80, mNote, 0] });
-        }
-        if (bNote > 0) {
-          timeline.push({ t, b: [0x91, bNote, 90] });
-          timeline.push({ t: t + dur - 20, b: [0x81, bNote, 0] });
-        }
-        t += dur;
-      }
-      timeline.sort((a, b) => a.t - b.t);
-      let last = 0;
-      for (const ev of timeline) {
-        pushVLQ(ev.t - last);
-        last = ev.t;
-        trk.push(...ev.b);
-      }
-      trk.push(0x00, 0xFF, 0x2F, 0x00);
-      return trk;
-    };
-
-    const trk = buildTrack(pairs);
+    const tpqn = 480, usPerQ = Math.round(60000000 / bpm);
+    const trk = [];
+    const pushVLQ = v => { const out = [v & 0x7F]; while ((v >>= 7) > 0) out.push((v & 0x7F) | 0x80); for (let i = out.length - 1; i >= 0; i--) trk.push(out[i]); };
+    trk.push(0x00, 0xFF, 0x51, 0x03, (usPerQ >> 16) & 255, (usPerQ >> 8) & 255, usPerQ & 255);
+    const timeline = []; let t = 0;
+    for (const [mNote, bNote, beats] of pairs) {
+      const dur = Math.round(beats * tpqn);
+      if (mNote > 0) { timeline.push({ t, b: [0x90, mNote, 100] }); timeline.push({ t: t + dur - 20, b: [0x80, mNote, 0] }); }
+      if (bNote > 0) { timeline.push({ t, b: [0x91, bNote, 90] }); timeline.push({ t: t + dur - 20, b: [0x81, bNote, 0] }); }
+      t += dur;
+    }
+    timeline.sort((a, b) => a.t - b.t);
+    let last = 0;
+    for (const ev of timeline) { pushVLQ(ev.t - last); last = ev.t; trk.push(...ev.b); }
+    trk.push(0x00, 0xFF, 0x2F, 0x00);
     pushStr('MThd'); push32(6); push16(0); push16(1); push16(tpqn);
-    pushStr('MTrk'); push32(trk.length);
-    bytes.push(...trk);
+    pushStr('MTrk'); push32(trk.length); bytes.push(...trk);
     return new Uint8Array(bytes).buffer;
   }
 
-  const midiPlayer = {
-    data: null,
-    enabledChannels: new Set(),
-    playing: false,
-    paused: false,
-    posMs: 0,
-    lastFrameTime: 0,
-    timer: null,
-    drumFlashMs: 0,
-    lastDrumNoteStart: -1,
-  };
+  const midiPlayer = { data: null, enabledChannels: new Set(), playing: false, paused: false, posMs: 0, lastFrameTime: 0, timer: null, lastDrumNoteStart: -1 };
 
   function loadMidiFromBuffer(buf, name) {
     stopAllMusic();
     try {
       const parsed = parseMidiBuffer(buf);
       if (!parsed.notes.length) throw new Error('音符データが含まれていません');
-      midiPlayer.data = parsed;
-      midiPlayer.posMs = 0;
-      midiPlayer.playing = false;
-      midiPlayer.paused = false;
+      midiPlayer.data = parsed; midiPlayer.posMs = 0; midiPlayer.playing = false; midiPlayer.paused = false;
       midiPlayer.enabledChannels.clear();
-
       els.midiChannels.innerHTML = '';
       parsed.chCounts.forEach((cnt, ch) => {
         if (cnt === 0) return;
@@ -1030,26 +1189,20 @@
         const label = document.createElement('label');
         label.className = 'ch-chip' + (isDrum ? ' off' : '');
         const chk = document.createElement('input');
-        chk.type = 'checkbox';
-        chk.checked = !isDrum;
+        chk.type = 'checkbox'; chk.checked = !isDrum;
         chk.addEventListener('change', () => {
-          if (chk.checked) midiPlayer.enabledChannels.add(ch);
-          else midiPlayer.enabledChannels.delete(ch);
+          if (chk.checked) midiPlayer.enabledChannels.add(ch); else midiPlayer.enabledChannels.delete(ch);
           label.classList.toggle('off', !chk.checked);
         });
         label.appendChild(chk);
         label.appendChild(document.createTextNode(isDrum ? `Ch10 ドラム(${cnt})` : `Ch${ch + 1} (${cnt}音)`));
         els.midiChannels.appendChild(label);
       });
-
       els.midiFileName.textContent = name;
       els.midiTime.textContent = `00:00 / ${formatTime(parsed.durationMs)}`;
-      els.rngMidiSeek.disabled = false;
-      els.rngMidiSeek.value = 0;
-      els.btnMidiPlay.disabled = false;
-      els.btnMidiPause.disabled = true;
-      els.btnMidiStop.disabled = false;
-      addLog(`🎼 MIDI読込成功: ${name} (${parsed.notes.length}音, ${formatTime(parsed.durationMs)})`);
+      els.rngMidiSeek.disabled = false; els.rngMidiSeek.value = 0;
+      els.btnMidiPlay.disabled = false; els.btnMidiPause.disabled = true; els.btnMidiStop.disabled = false;
+      addLog(`🎼 MIDI読込: ${name} (${parsed.notes.length}音)`);
       hideBanner();
     } catch (err) {
       addLog('MIDI読込エラー: ' + err.message);
@@ -1057,30 +1210,23 @@
     }
   }
 
-  // ドラッグ＆ドロップ & ファイル選択
   els.midiDrop.addEventListener('click', () => els.midiFileInput.click());
   els.midiDrop.addEventListener('dragover', (e) => { e.preventDefault(); els.midiDrop.classList.add('dragover'); });
   els.midiDrop.addEventListener('dragleave', () => els.midiDrop.classList.remove('dragover'));
   els.midiDrop.addEventListener('drop', (e) => {
-    e.preventDefault();
-    els.midiDrop.classList.remove('dragover');
-    const file = e.dataTransfer.files[0];
-    if (file) file.arrayBuffer().then(b => loadMidiFromBuffer(b, file.name));
+    e.preventDefault(); els.midiDrop.classList.remove('dragover');
+    const file = e.dataTransfer.files[0]; if (file) file.arrayBuffer().then(b => loadMidiFromBuffer(b, file.name));
   });
   els.midiFileInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file) file.arrayBuffer().then(b => loadMidiFromBuffer(b, file.name));
-    e.target.value = '';
+    const file = e.target.files[0]; if (file) file.arrayBuffer().then(b => loadMidiFromBuffer(b, file.name)); e.target.value = '';
   });
 
-  // 内蔵サンプルMIDI
   document.getElementById('btn-sample-ode').addEventListener('click', () => {
-    // 歓喜の歌 (ミミファソ ソファミレ ドドレミ ミレレ / ミミファソ ソファミレ ドドレミ レドド)
     const seq = [
-      [64,48,1],[64,0,1],[65,55,1],[67,0,1], [67,48,1],[65,0,1],[64,55,1],[62,0,1],
-      [60,48,1],[60,0,1],[62,55,1],[64,0,1], [64,48,1.5],[62,55,0.5],[62,55,2],
-      [64,48,1],[64,0,1],[65,55,1],[67,0,1], [67,48,1],[65,0,1],[64,55,1],[62,0,1],
-      [60,48,1],[60,0,1],[62,55,1],[64,0,1], [62,55,1.5],[60,48,0.5],[60,48,2],
+      [64,48,1],[64,0,1],[65,55,1],[67,0,1],[67,48,1],[65,0,1],[64,55,1],[62,0,1],
+      [60,48,1],[60,0,1],[62,55,1],[64,0,1],[64,48,1.5],[62,55,0.5],[62,55,2],
+      [64,48,1],[64,0,1],[65,55,1],[67,0,1],[67,48,1],[65,0,1],[64,55,1],[62,0,1],
+      [60,48,1],[60,0,1],[62,55,1],[64,0,1],[62,55,1.5],[60,48,0.5],[60,48,2],
     ];
     loadMidiFromBuffer(buildSampleMidi(seq, 118), 'サンプル: 歓喜の歌.mid');
   });
@@ -1099,138 +1245,83 @@
   function startMidiPlayback() {
     if (!midiPlayer.data) return;
     if (connectionMode === 'none' && !els.chkSound.checked) {
-      showBanner('先に「🎮 HD接続」でプロコンを接続するか、「PCスピーカー音も混ぜる」をONにしてください！');
-      return;
+      showBanner('先にコントローラーを接続するか、「PCスピーカー音も混ぜる」をONにしてください！'); return;
     }
-    stopCanon();
-    stopRumble();
-    midiPlayer.playing = true;
-    midiPlayer.paused = false;
-    midiPlayer.lastFrameTime = performance.now();
+    stopCanon(); stopRumble();
+    midiPlayer.playing = true; midiPlayer.paused = false; midiPlayer.lastFrameTime = performance.now();
     rumbleState.musicDriving = true;
-    els.btnMidiPlay.disabled = true;
-    els.btnMidiPause.disabled = false;
-
+    els.btnMidiPlay.disabled = true; els.btnMidiPause.disabled = false;
     if (midiPlayer.timer) clearInterval(midiPlayer.timer);
     midiPlayer.timer = setInterval(tickMidiPlayer, 25);
   }
-
   function pauseMidiPlayback() {
-    midiPlayer.playing = false;
-    midiPlayer.paused = true;
+    midiPlayer.playing = false; midiPlayer.paused = true;
     if (midiPlayer.timer) { clearInterval(midiPlayer.timer); midiPlayer.timer = null; }
-    stopRumble();
-    els.btnMidiPlay.disabled = false;
-    els.btnMidiPause.disabled = true;
+    stopRumble(); els.btnMidiPlay.disabled = false; els.btnMidiPause.disabled = true;
   }
-
   function stopMidiPlayback() {
-    midiPlayer.playing = false;
-    midiPlayer.paused = false;
-    midiPlayer.posMs = 0;
+    midiPlayer.playing = false; midiPlayer.paused = false; midiPlayer.posMs = 0;
     if (midiPlayer.timer) { clearInterval(midiPlayer.timer); midiPlayer.timer = null; }
     stopRumble();
-    if (midiPlayer.data) {
-      els.rngMidiSeek.value = 0;
-      els.midiTime.textContent = `00:00 / ${formatTime(midiPlayer.data.durationMs)}`;
-    }
-    els.midiNowNotes.textContent = '--';
-    els.midiDrumHit.textContent = '';
-    els.btnMidiPlay.disabled = !midiPlayer.data;
-    els.btnMidiPause.disabled = true;
+    if (midiPlayer.data) { els.rngMidiSeek.value = 0; els.midiTime.textContent = `00:00 / ${formatTime(midiPlayer.data.durationMs)}`; }
+    els.midiNowNotes.textContent = '--'; els.midiDrumHit.textContent = '';
+    els.btnMidiPlay.disabled = !midiPlayer.data; els.btnMidiPause.disabled = true;
   }
-
-  function stopAllMusic() {
-    stopCanon();
-    stopMidiPlayback();
-  }
+  function stopAllMusic() { stopCanon(); stopMidiPlayback(); }
 
   function tickMidiPlayer() {
     if (!midiPlayer.playing || !midiPlayer.data) return;
     const now = performance.now();
-    const dt = (now - midiPlayer.lastFrameTime) * Number(els.rngMidiSpeed.value);
+    midiPlayer.posMs += (now - midiPlayer.lastFrameTime) * Number(els.rngMidiSpeed.value);
     midiPlayer.lastFrameTime = now;
-    midiPlayer.posMs += dt;
-
-    if (midiPlayer.posMs >= midiPlayer.data.durationMs + 250) {
-      stopMidiPlayback();
-      return;
-    }
+    if (midiPlayer.posMs >= midiPlayer.data.durationMs + 250) { stopMidiPlayback(); return; }
 
     const pos = midiPlayer.posMs;
     els.rngMidiSeek.value = Math.min(1000, Math.round((pos / Math.max(1, midiPlayer.data.durationMs)) * 1000));
     els.midiTime.textContent = `${formatTime(pos)} / ${formatTime(midiPlayer.data.durationMs)}`;
 
-    const octShift = Number(els.rngMidiOct.value);
-    const vol = Number(els.rngMidiVol.value);
-    const mix = els.selMidiMix.value;
-    const useDrums = els.chkMidiDrums.checked;
-
-    const active = [];
-    let drumImpact = 0;
-    let drumLabel = '';
+    const octShift = Number(els.rngMidiOct.value), vol = Number(els.rngMidiVol.value);
+    const mix = els.selMidiMix.value, useDrums = els.chkMidiDrums.checked;
+    const active = []; let drumImpact = 0, drumLabel = '';
 
     for (const n of midiPlayer.data.notes) {
       if (n.startMs > pos) break;
       if (n.endMs <= pos) continue;
-
       if (n.ch === 9) {
         if (useDrums && pos - n.startMs < 48) {
-          // バスドラ(35,36)やスネア(38,40)の打撃
-          const isKick = (n.note === 35 || n.note === 36);
-          const isSnare = (n.note === 38 || n.note === 40);
+          const isKick = (n.note === 35 || n.note === 36), isSnare = (n.note === 38 || n.note === 40);
           if (isKick || isSnare || n.vel > 70) {
             drumImpact = Math.max(drumImpact, (n.vel / 127) * 0.7);
             drumLabel = isKick ? '🥁KICK' : (isSnare ? '🥁SNARE' : '🥁PERC');
             if (n.startMs !== midiPlayer.lastDrumNoteStart && els.chkSound.checked) {
-              midiPlayer.lastDrumNoteStart = n.startMs;
-              playTone(isKick ? 75 : 210, 0.05, 'sine', 0.12);
+              midiPlayer.lastDrumNoteStart = n.startMs; playTone(isKick ? 75 : 210, 0.05, 'sine', 0.12);
             }
           }
         }
         continue;
       }
-
       if (!midiPlayer.enabledChannels.has(n.ch)) continue;
-
-      const elapsed = pos - n.startMs;
-      const dur = Math.max(40, n.endMs - n.startMs);
-      // 音符の終わりで小さく切り、アタックを強調
+      const elapsed = pos - n.startMs, dur = Math.max(40, n.endMs - n.startMs);
       const env = (pos > n.endMs - 18 && dur > 60) ? 0.15 : Math.max(0.35, 1 - elapsed / 950);
       const shiftedNote = Math.max(24, Math.min(108, n.note + octShift * 12));
-      const freq = midiNoteToFreq(shiftedNote);
-      const amp = vol * (n.vel / 127) * env;
-      active.push({ note: shiftedNote, freq, amp, ch: n.ch });
+      active.push({ note: shiftedNote, freq: midiNoteToFreq(shiftedNote), amp: vol * (n.vel / 127) * env });
     }
-
     active.sort((a, b) => a.freq - b.freq);
 
-    let lCfg = { hf: 320, ha: 0, lf: 160, la: 0 };
-    let rCfg = { hf: 320, ha: 0, lf: 160, la: 0 };
+    let lCfg = { hf: 320, ha: 0, lf: 160, la: 0 }, rCfg = { hf: 320, ha: 0, lf: 160, la: 0 };
     let synthHigh = 0, synthLow = 0, synthMid = 0;
 
     if (active.length === 1) {
-      const n = active[0];
-      const useLow = n.freq < 185;
-      const cfg = useLow
-        ? { hf: n.freq * 2, ha: n.amp * 0.25, lf: n.freq, la: n.amp }
-        : { hf: n.freq, ha: n.amp, lf: Math.max(45, n.freq / 2), la: n.amp * 0.18 };
-      lCfg = { ...cfg }; rCfg = { ...cfg };
-      synthHigh = n.freq;
+      const n = active[0], useLow = n.freq < 185;
+      const cfg = useLow ? { hf: n.freq * 2, ha: n.amp * 0.25, lf: n.freq, la: n.amp } : { hf: n.freq, ha: n.amp, lf: Math.max(45, n.freq / 2), la: n.amp * 0.18 };
+      lCfg = { ...cfg }; rCfg = { ...cfg }; synthHigh = n.freq;
     } else if (active.length >= 2) {
-      const bass = active[0];
-      const melody = active[active.length - 1];
-      const inner1 = active.length >= 3 ? active[1] : null;
-      const inner2 = active.length >= 4 ? active[active.length - 2] : null;
-
-      synthLow = bass.freq;
-      synthHigh = melody.freq;
-      if (inner1) synthMid = inner1.freq;
-
+      const bass = active[0], melody = active[active.length - 1];
+      const inner1 = active.length >= 3 ? active[1] : null, inner2 = active.length >= 4 ? active[active.length - 2] : null;
+      synthLow = bass.freq; synthHigh = melody.freq; if (inner1) synthMid = inner1.freq;
       if (mix === 'melody') {
         const cfg = { hf: melody.freq, ha: melody.amp, lf: Math.max(45, melody.freq / 2), la: melody.amp * 0.12 };
-        lCfg = { ...cfg }; rCfg = { ...cfg };
-        synthLow = 0;
+        lCfg = { ...cfg }; rCfg = { ...cfg }; synthLow = 0;
       } else if (mix === 'stereo') {
         lCfg = { hf: bass.freq * 2, ha: bass.amp * 0.22, lf: bass.freq, la: bass.amp };
         rCfg = { hf: melody.freq, ha: melody.amp, lf: Math.max(45, melody.freq / 2), la: melody.amp * 0.12 };
@@ -1238,32 +1329,17 @@
         const cfg = { hf: melody.freq, ha: melody.amp, lf: bass.freq, la: bass.amp * 0.9 };
         lCfg = { ...cfg }; rCfg = { ...cfg };
       } else {
-        // poly4: 最大4声ハーモニー (左LF=最低音, 左HF=内声または高音, 右LF=内声または低音, 右HF=最高音)
-        lCfg = {
-          lf: bass.freq,
-          la: bass.amp * 0.95,
-          hf: inner2 ? inner2.freq : melody.freq,
-          ha: (inner2 ? inner2.amp * 0.75 : melody.amp * 0.8),
-        };
-        rCfg = {
-          lf: inner1 ? inner1.freq : bass.freq,
-          la: (inner1 ? inner1.amp * 0.75 : bass.amp * 0.75),
-          hf: melody.freq,
-          ha: melody.amp,
-        };
+        lCfg = { lf: bass.freq, la: bass.amp * 0.95, hf: inner2 ? inner2.freq : melody.freq, ha: inner2 ? inner2.amp * 0.75 : melody.amp * 0.8 };
+        rCfg = { lf: inner1 ? inner1.freq : bass.freq, la: inner1 ? inner1.amp * 0.75 : bass.amp * 0.75, hf: melody.freq, ha: melody.amp };
       }
     }
-
     if (drumImpact > 0) {
-      lCfg.la = Math.min(0.85, lCfg.la + drumImpact);
-      rCfg.la = Math.min(0.85, rCfg.la + drumImpact);
+      lCfg.la = Math.min(0.85, lCfg.la + drumImpact); rCfg.la = Math.min(0.85, rCfg.la + drumImpact);
       if (lCfg.lf === 160 && lCfg.la === drumImpact) { lCfg.lf = 75; rCfg.lf = 75; }
     }
 
-    if (connectionMode === 'hid') {
-      rumbleState.left = lCfg;
-      rumbleState.right = rCfg;
-      sendRumbleNow();
+    if (connectionMode === 'hid' || connectionMode === 'jc2') {
+      rumbleState.left = lCfg; rumbleState.right = rCfg; sendRumbleNow();
     } else if (connectionMode === 'gamepad' && (active.length > 0 || drumImpact > 0)) {
       triggerGamepadOrPhoneVibration(lCfg, rCfg, 35);
     }
@@ -1272,13 +1348,9 @@
       setSynthVoice('midiH', synthHigh, synthHigh > 0, 'triangle', 0.08);
       setSynthVoice('midiL', synthLow, synthLow > 0, 'sine', 0.09);
       setSynthVoice('midiM', synthMid, synthMid > 0, 'triangle', 0.05);
-    } else {
-      muteAllSynthVoices();
-    }
+    } else muteAllSynthVoices();
 
-    els.midiNowNotes.textContent = active.length
-      ? active.slice(0, 4).map(n => midiNoteName(n.note)).join(' ')
-      : '--';
+    els.midiNowNotes.textContent = active.length ? active.slice(0, 4).map(n => midiNoteName(n.note)).join(' ') : '--';
     els.midiDrumHit.textContent = drumLabel;
   }
 
@@ -1290,27 +1362,20 @@
     midiPlayer.posMs = (Number(els.rngMidiSeek.value) / 1000) * midiPlayer.data.durationMs;
     els.midiTime.textContent = `${formatTime(midiPlayer.posMs)} / ${formatTime(midiPlayer.data.durationMs)}`;
   });
-  els.rngMidiOct.addEventListener('input', () => {
-    const v = Number(els.rngMidiOct.value);
-    els.valMidiOct.textContent = v > 0 ? `+${v}` : (v === 0 ? '±0' : `${v}`);
-  });
+  els.rngMidiOct.addEventListener('input', () => { const v = Number(els.rngMidiOct.value); els.valMidiOct.textContent = v > 0 ? `+${v}` : (v === 0 ? '±0' : `${v}`); });
   els.rngMidiSpeed.addEventListener('input', () => { els.valMidiSpeed.textContent = `${Number(els.rngMidiSpeed.value).toFixed(2)}x`; });
   els.rngMidiVol.addEventListener('input', () => { els.valMidiVol.textContent = Number(els.rngMidiVol.value).toFixed(2); });
 
   // =========================================================
-  // パッヘルベルのカノン（専用プリセット演奏）
+  // パッヘルベルのカノン
   // =========================================================
   const NOTE = {
-    F2s: 92.50, G2: 98.00, A2: 110.00, B2: 123.47,
-    C3s: 138.59, D3: 146.83, E3: 164.81, F3s: 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
-    C4: 261.63, C4s: 277.18, D4: 293.66, E4: 329.63, F4s: 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
-    C5: 523.25, C5s: 554.37, D5: 587.33, E5: 659.25, F5s: 739.99,
+    F2s: 92.50, G2: 98.00, A2: 110.00, B2: 123.47, C3s: 138.59, D3: 146.83, E3: 164.81, F3s: 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
+    C4: 261.63, C4s: 277.18, D4: 293.66, E4: 329.63, F4s: 369.99, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, C5s: 554.37, D5: 587.33, E5: 659.25, F5s: 739.99,
   };
   const NOTE_LABELS = new Map([
-    [92.50, 'F#2'], [98.00, 'G2'], [110.00, 'A2'], [123.47, 'B2'],
-    [138.59, 'C#3'], [146.83, 'D3'], [164.81, 'E3'], [185.00, 'F#3'], [196.00, 'G3'], [220.00, 'A3'], [246.94, 'B3'],
-    [261.63, 'C4'], [277.18, 'C#4'], [293.66, 'D4'], [329.63, 'E4'], [369.99, 'F#4'], [392.00, 'G4'], [440.00, 'A4'], [493.88, 'B4'],
-    [523.25, 'C5'], [554.37, 'C#5'], [587.33, 'D5'], [659.25, 'E5'], [739.99, 'F#5'],
+    [92.50, 'F#2'], [98.00, 'G2'], [110.00, 'A2'], [123.47, 'B2'], [138.59, 'C#3'], [146.83, 'D3'], [164.81, 'E3'], [185.00, 'F#3'], [196.00, 'G3'], [220.00, 'A3'], [246.94, 'B3'],
+    [261.63, 'C4'], [277.18, 'C#4'], [293.66, 'D4'], [329.63, 'E4'], [369.99, 'F#4'], [392.00, 'G4'], [440.00, 'A4'], [493.88, 'B4'], [523.25, 'C5'], [554.37, 'C#5'], [587.33, 'D5'], [659.25, 'E5'], [739.99, 'F#5'],
   ]);
   const CANON_BASS_2BARS = [
     { f: NOTE.D3, d: 2 }, { f: NOTE.A3, d: 2 }, { f: NOTE.A2, d: 2 }, { f: NOTE.E3, d: 2 },
@@ -1342,50 +1407,33 @@
     { f: NOTE.D5, d: 8 }, { f: NOTE.C5s, d: 4 }, { f: NOTE.A4, d: 4 },
   ];
   function expandTrack(items) {
-    const out = [];
-    for (const it of items) for (let i = 0; i < it.d; i++) out.push({ freq: it.f, isStart: i === 0, len: it.d, pos: i });
+    const out = []; for (const it of items) for (let i = 0; i < it.d; i++) out.push({ freq: it.f, isStart: i === 0, len: it.d, pos: i });
     return out;
   }
-  const BASS_TIMELINE = expandTrack(CANON_BASS_2BARS);
-  const MELODY_TIMELINE = expandTrack(CANON_MELODY);
+  const BASS_TIMELINE = expandTrack(CANON_BASS_2BARS), MELODY_TIMELINE = expandTrack(CANON_MELODY);
   const canon = { playing: false, timer: null, startTime: 0, lastStep: -1 };
 
   function startCanon() {
     if (connectionMode === 'none' && !els.chkSound.checked) {
-      showBanner('先に「🎮 HD接続」でプロコンを接続するか、「PCスピーカー音も混ぜる」をONにしてください！');
-      return;
+      showBanner('先にコントローラーを接続するか、「PCスピーカー音も混ぜる」をONにしてください！'); return;
     }
-    stopMidiPlayback();
-    stopRumble();
-    canon.playing = true;
-    canon.startTime = performance.now();
-    canon.lastStep = -1;
-    rumbleState.musicDriving = true;
-    els.canonStatus.textContent = '演奏中 ♪';
-
+    stopMidiPlayback(); stopRumble();
+    canon.playing = true; canon.startTime = performance.now(); canon.lastStep = -1;
+    rumbleState.musicDriving = true; els.canonStatus.textContent = '演奏中 ♪';
     canon.timer = setInterval(() => {
       if (!canon.playing) return;
-      const bpm = Number(els.rngCanonBpm.value);
-      const stepMs = (60000 / bpm) / 2;
+      const bpm = Number(els.rngCanonBpm.value), stepMs = (60000 / bpm) / 2;
       const elapsed = performance.now() - canon.startTime;
-      const totalSteps = Math.floor(elapsed / stepMs);
-      const stepProgress = (elapsed % stepMs) / stepMs;
-
+      const totalSteps = Math.floor(elapsed / stepMs), stepProgress = (elapsed % stepMs) / stepMs;
       const mEvent = MELODY_TIMELINE[totalSteps % MELODY_TIMELINE.length];
       const bEvent = BASS_TIMELINE[totalSteps % BASS_TIMELINE.length];
-
-      const mEnvPos = (mEvent.pos + stepProgress) / mEvent.len;
-      const bEnvPos = (bEvent.pos + stepProgress) / bEvent.len;
-      const mGap = (mEvent.pos === mEvent.len - 1 && stepProgress > 0.86) ? 0 : (1 - mEnvPos * 0.45);
-      const bGap = (bEvent.pos === bEvent.len - 1 && stepProgress > 0.84) ? 0 : (1 - bEnvPos * 0.5);
-
-      const vol = Number(els.rngCanonVol.value);
-      const mix = els.selCanonMix.value;
+      const mGap = (mEvent.pos === mEvent.len - 1 && stepProgress > 0.86) ? 0 : (1 - ((mEvent.pos + stepProgress) / mEvent.len) * 0.45);
+      const bGap = (bEvent.pos === bEvent.len - 1 && stepProgress > 0.84) ? 0 : (1 - ((bEvent.pos + stepProgress) / bEvent.len) * 0.5);
+      const vol = Number(els.rngCanonVol.value), mix = els.selCanonMix.value;
       const mFreq = mEvent.freq, bFreq = bEvent.freq;
-      const mAmp = (mix === 'low') ? 0 : vol * mGap;
-      const bAmp = (mix === 'high') ? 0 : vol * 0.95 * bGap;
+      const mAmp = (mix === 'low') ? 0 : vol * mGap, bAmp = (mix === 'high') ? 0 : vol * 0.95 * bGap;
 
-      if (connectionMode === 'hid') {
+      if (connectionMode === 'hid' || connectionMode === 'jc2') {
         if (mix === 'stereo') {
           rumbleState.left  = { hf: bFreq * 2, ha: bAmp * 0.25, lf: bFreq, la: bAmp };
           rumbleState.right = { hf: mFreq, ha: mAmp, lf: mFreq / 2, la: mAmp * 0.1 };
@@ -1397,24 +1445,20 @@
       } else if (connectionMode === 'gamepad' && totalSteps !== canon.lastStep && (mEvent.isStart || bEvent.isStart)) {
         triggerGamepadOrPhoneVibration({ la: bAmp * 0.6, ha: mAmp * 0.6 }, { la: bAmp * 0.6, ha: mAmp * 0.6 }, 60);
       }
-
       if (totalSteps !== canon.lastStep) {
         canon.lastStep = totalSteps;
         els.canonNotes.textContent = `低音: ${bAmp > 0 ? (NOTE_LABELS.get(bFreq) || '') : '--'} / 高音: ${mAmp > 0 ? (NOTE_LABELS.get(mFreq) || '') : '--'}`;
         if (els.chkSound.checked) {
           setSynthVoice('low', bFreq, bAmp > 0, 'sine', 0.12);
           setSynthVoice('high', mFreq, mAmp > 0, 'triangle', 0.09);
-        } else {
-          muteAllSynthVoices();
-        }
+        } else muteAllSynthVoices();
       }
     }, 28);
   }
   function stopCanon() {
     canon.playing = false;
     if (canon.timer) { clearInterval(canon.timer); canon.timer = null; }
-    els.canonStatus.textContent = '待機中';
-    els.canonNotes.textContent = '低音: -- / 高音: --';
+    els.canonStatus.textContent = '待機中'; els.canonNotes.textContent = '低音: -- / 高音: --';
     stopRumble();
   }
   els.btnCanonPlay.addEventListener('click', startCanon);
@@ -1427,28 +1471,19 @@
   // =========================================================
   const LAYOUTS = {
     standard: [
-      { btn: 'left',  label: '◀', note: 'ド',  freq: 261.63 },
-      { btn: 'up',    label: '▲', note: 'レ',  freq: 293.66 },
-      { btn: 'right', label: '▶', note: 'ミ',  freq: 329.63 },
-      { btn: 'down',  label: '▼', note: 'ファ', freq: 349.23 },
-      { btn: 'y',     label: 'Y', note: 'ソ',  freq: 392.00 },
-      { btn: 'x',     label: 'X', note: 'ラ',  freq: 440.00 },
-      { btn: 'a',     label: 'A', note: 'シ',  freq: 493.88 },
-      { btn: 'b',     label: 'B', note: 'ド↑', freq: 523.25 },
+      { btn: 'left', label: '◀', note: 'ド', freq: 261.63 }, { btn: 'up', label: '▲', note: 'レ', freq: 293.66 },
+      { btn: 'right', label: '▶', note: 'ミ', freq: 329.63 }, { btn: 'down', label: '▼', note: 'ファ', freq: 349.23 },
+      { btn: 'y', label: 'Y', note: 'ソ', freq: 392.00 }, { btn: 'x', label: 'X', note: 'ラ', freq: 440.00 },
+      { btn: 'a', label: 'A', note: 'シ', freq: 493.88 }, { btn: 'b', label: 'B', note: 'ド↑', freq: 523.25 },
     ],
     cw: [
-      { btn: 'left',  label: '◀', note: 'ド',  freq: 261.63 },
-      { btn: 'down',  label: '▼', note: 'レ',  freq: 293.66 },
-      { btn: 'right', label: '▶', note: 'ミ',  freq: 329.63 },
-      { btn: 'up',    label: '▲', note: 'ファ', freq: 349.23 },
-      { btn: 'y',     label: 'Y', note: 'ソ',  freq: 392.00 },
-      { btn: 'b',     label: 'B', note: 'ラ',  freq: 440.00 },
-      { btn: 'a',     label: 'A', note: 'シ',  freq: 493.88 },
-      { btn: 'x',     label: 'X', note: 'ド↑', freq: 523.25 },
+      { btn: 'left', label: '◀', note: 'ド', freq: 261.63 }, { btn: 'down', label: '▼', note: 'レ', freq: 293.66 },
+      { btn: 'right', label: '▶', note: 'ミ', freq: 329.63 }, { btn: 'up', label: '▲', note: 'ファ', freq: 349.23 },
+      { btn: 'y', label: 'Y', note: 'ソ', freq: 392.00 }, { btn: 'b', label: 'B', note: 'ラ', freq: 440.00 },
+      { btn: 'a', label: 'A', note: 'シ', freq: 493.88 }, { btn: 'x', label: 'X', note: 'ド↑', freq: 523.25 },
     ],
   };
-  let mousePressedNoteIdx = -1;
-  let manualWasActive = false;
+  let mousePressedNoteIdx = -1, manualWasActive = false;
 
   function renderPianoGrid() {
     const items = LAYOUTS[els.selKeyLayout.value];
@@ -1472,7 +1507,6 @@
       if (manualWasActive) { manualWasActive = false; stopRumble(); }
       return;
     }
-
     const items = LAYOUTS[els.selKeyLayout.value];
     const modZl = Boolean(input.buttons.zl), modZr = Boolean(input.buttons.zr);
     const modL  = Boolean(input.buttons.l),  modR  = Boolean(input.buttons.r);
@@ -1485,8 +1519,7 @@
     document.getElementById('mod-stick').classList.toggle('on', Math.abs(stickBend) > 0.15);
 
     let mult = 1;
-    if (modZl && !modZr) mult *= 0.5;
-    if (modZr && !modZl) mult *= 2;
+    if (modZl && !modZr) mult *= 0.5; if (modZr && !modZl) mult *= 2;
     if (modL) mult *= Math.pow(2, 1 / 12);
     if (Math.abs(stickBend) > 0.15) mult *= Math.pow(2, (stickBend * 2) / 12);
 
@@ -1499,47 +1532,38 @@
     });
 
     if (activeNotes.length > 0) {
-      manualWasActive = true;
-      rumbleState.musicDriving = true;
+      manualWasActive = true; rumbleState.musicDriving = true;
       activeNotes.sort((a, b) => a.freq - b.freq);
       const lowNote = activeNotes[0], highNote = activeNotes[activeNotes.length - 1];
-      const hf = highNote.freq;
-      const lf = activeNotes.length >= 2 ? lowNote.freq : lowNote.freq / 2;
+      const hf = highNote.freq, lf = activeNotes.length >= 2 ? lowNote.freq : lowNote.freq / 2;
       const la = (activeNotes.length >= 2 || modR || modZl) ? 0.55 : 0.2;
       const ha = (hf <= 140) ? 0.15 : 0.6;
-
       els.manualNoteText.textContent = activeNotes.map(n => `${n.label}(${Math.round(n.freq)}Hz)`).join(' ＋ ');
 
-      if (connectionMode === 'hid') {
+      if (connectionMode === 'hid' || connectionMode === 'jc2') {
         const cfg = { hf, ha, lf, la };
-        rumbleState.left = { ...cfg }; rumbleState.right = { ...cfg };
-        sendRumbleNow();
+        rumbleState.left = { ...cfg }; rumbleState.right = { ...cfg }; sendRumbleNow();
       } else if (connectionMode === 'gamepad') {
         if (items.some(it => justPressed(it.btn))) triggerGamepadOrPhoneVibration({ la: 0.45, ha: 0.45 }, { la: 0.45, ha: 0.45 }, 75);
       }
-
       if (els.chkSound.checked) {
         setSynthVoice('high', hf, true, 'triangle', 0.11);
         setSynthVoice('low', lf, activeNotes.length >= 2 || modR, 'sine', 0.11);
       } else muteAllSynthVoices();
     } else if (manualWasActive) {
-      manualWasActive = false;
-      els.manualNoteText.textContent = '--';
-      stopRumble();
+      manualWasActive = false; els.manualNoteText.textContent = '--'; stopRumble();
     }
   }
-
   setInterval(() => {
-    if (manualWasActive && connectionMode === 'hid') sendRumbleNow();
+    if (manualWasActive && (connectionMode === 'hid' || connectionMode === 'jc2')) sendRumbleNow();
   }, 35);
 
   // =========================================================
-  // WebHID / Gamepad 接続・入力解析
+  // WebHID (Proコン) & Gamepad 接続・入力処理
   // =========================================================
   async function initProCon(device) {
     allowGamepadPolling = false;
-    hidDevice = device;
-    seenReportIds.clear();
+    hidDevice = device; seenReportIds.clear();
     addLog(`デバイス選択: ${device.productName || 'Switch Pro Controller'}`);
     if (!hidDevice.opened) { await hidDevice.open(); addLog('device.open() 成功'); }
 
@@ -1568,7 +1592,6 @@
       await queueSend(0x80, [0x02], true); await sleep(70);
       await queueSend(0x80, [0x04], true); await sleep(80);
     }
-
     await sendSubcommand(0x03, [0x30], true); await sleep(60);
     await sendSubcommand(0x40, [0x01], true); await sleep(60);
     await sendSubcommand(0x48, [0x01], true); await sleep(60);
@@ -1586,6 +1609,8 @@
   function startCalibration() {
     input.calibSamples = 0;
     input.calibSum = { lx: 0, ly: 0, rx: 0, ry: 0, gx: 0, gy: 0, gz: 0 };
+    jc2.L.stick.calib = 0; jc2.L.stick.sumX = 0; jc2.L.stick.sumY = 0;
+    jc2.R.stick.calib = 0; jc2.R.stick.sumX = 0; jc2.R.stick.sumY = 0;
   }
 
   function normalizeStick(stick, rawX, rawY) {
@@ -1654,7 +1679,7 @@
   }
 
   function pollStandardGamepad() {
-    if (!allowGamepadPolling || connectionMode === 'hid') return;
+    if (!allowGamepadPolling || connectionMode === 'hid' || connectionMode === 'jc2') return;
     const gps = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = activeGamepadIndex !== null ? gps[activeGamepadIndex] : null;
     if (!gp) {
@@ -1700,7 +1725,7 @@
     else if (justPressed('l')) { setRumble({ hf: 300, ha: 0.5, lf: 150, la: 0.3 }, { hf: 320, ha: 0, lf: 160, la: 0 }, 80); }
     else if (justPressed('r')) { setRumble({ hf: 320, ha: 0, lf: 160, la: 0 }, { hf: 300, ha: 0.5, lf: 150, la: 0.3 }, 80); }
 
-    if (connectionMode === 'hid') {
+    if (connectionMode === 'hid' || connectionMode === 'jc2') {
       if (input.buttons.zl || input.buttons.zr) {
         const lMag = Math.min(1, Math.hypot(input.ls.x, input.ls.y));
         const rMag = Math.min(1, Math.hypot(input.rs.x, input.rs.y));
@@ -1715,20 +1740,31 @@
   }
 
   function updateConnectionUI() {
-    const isHid = connectionMode === 'hid', isGp = connectionMode === 'gamepad';
+    const isHid = connectionMode === 'hid', isJc2 = connectionMode === 'jc2', isGp = connectionMode === 'gamepad';
     els.btnConnect.disabled = isHid;
-    els.btnDisconnect.disabled = !isHid;
-    els.btnCalibrate.disabled = !isHid;
-    els.statusDot.classList.remove('connected', 'gamepad');
-    if (isHid) { els.statusDot.classList.add('connected'); els.statusText.textContent = `WebHID接続中 (${input.isUsb ? 'USB' : 'BT'})`; }
-    else if (isGp) { els.statusDot.classList.add('gamepad'); els.statusText.textContent = '標準Gamepadモード接続中'; }
-    else if (allowGamepadPolling) { els.statusText.textContent = '標準Gamepad待機中（プロコンのボタンを押してください）'; }
-    else { els.statusText.textContent = '未接続'; els.txtBattery.textContent = '未接続'; }
+    els.btnDisconnect.disabled = !(isHid || isJc2);
+    els.btnCalibrate.disabled = !(isHid || isJc2);
+    els.statusDot.classList.remove('connected', 'gamepad', 'jc2');
+    if (isHid) {
+      els.statusDot.classList.add('connected');
+      els.statusText.textContent = `Proコン接続中 (${input.isUsb ? 'USB' : 'BT'})`;
+    } else if (isJc2) {
+      els.statusDot.classList.add('jc2');
+      els.statusText.textContent = `Joy-Con 2 接続 (L:${jc2.L.connected ? '✓' : '未'} / R:${jc2.R.connected ? '✓' : '未'})`;
+    } else if (isGp) {
+      els.statusDot.classList.add('gamepad');
+      els.statusText.textContent = '標準Gamepadモード接続中';
+    } else if (allowGamepadPolling) {
+      els.statusText.textContent = 'Gamepad待機中（ボタンを押してください）';
+    } else {
+      els.statusText.textContent = '未接続';
+      els.txtBattery.textContent = '未接続';
+    }
   }
 
   els.btnConnect.addEventListener('click', async () => {
     hideBanner();
-    if (!('hid' in navigator)) { showBanner('このブラウザは WebHID に非対応です。「🕹️ 標準Gamepad」をお試しください。'); return; }
+    if (!('hid' in navigator)) { showBanner('このブラウザは WebHID に非対応です。「🕹️ 非純正 / Gamepad」または「🟣 Joy-Con 2 (BLE)」をお試しください。'); return; }
     try {
       addLog('WebHIDデバイス選択ダイアログを開きます...');
       const devices = await navigator.hid.requestDevice({ filters: PROCON_FILTER });
@@ -1737,17 +1773,30 @@
     } catch (err) { addLog('接続例外: ' + err.message); showBanner('WebHID接続エラー: ' + err.message); }
   });
 
+  els.btnJc2Connect.addEventListener('click', connectJoyCon2);
+
   els.btnGamepadMode.addEventListener('click', async () => {
     hideBanner(); stopAllMusic();
-    if (hidDevice) { try { await hidDevice.close(); } catch (_) {} hidDevice = null; }
-    connectionMode = 'none'; activeGamepadIndex = null; allowGamepadPolling = true;
-    addLog('標準GamepadモードON：プロコンのAボタンなどを1回押してください...'); updateConnectionUI();
+    await disconnectAllHardware();
+    activeGamepadIndex = null; allowGamepadPolling = true;
+    addLog('標準GamepadモードON：コントローラーのどれかボタンを押してください...'); updateConnectionUI();
   });
 
+  async function disconnectAllHardware() {
+    if (hidDevice) { try { await hidDevice.close(); } catch (_) {} hidDevice = null; }
+    for (const slot of [jc2.L, jc2.R]) {
+      if (slot.device && slot.device.gatt && slot.device.gatt.connected) {
+        try { slot.device.gatt.disconnect(); } catch (_) {}
+      }
+      slot.connected = false;
+    }
+    connectionMode = 'none';
+  }
+
   els.btnDisconnect.addEventListener('click', async () => {
-    stopAllMusic();
-    if (hidDevice) { stopRumble(); await sleep(50); try { await hidDevice.close(); } catch (_) {} hidDevice = null; }
-    connectionMode = 'none'; addLog('切断しました'); updateConnectionUI();
+    stopAllMusic(); stopRumble(); await sleep(50);
+    await disconnectAllHardware();
+    addLog('切断しました'); updateConnectionUI();
   });
 
   els.btnCalibrate.addEventListener('click', () => {
@@ -1781,6 +1830,11 @@
       els.txtBattery.textContent = `WebHID ${batPct}% ${input.charging ? '⚡' : ''} (${input.isUsb ? 'USB' : 'BT'})`;
       els.txtGyro.textContent = `${input.gyro.x}, ${input.gyro.y}, ${input.gyro.z}`;
       els.txtAccel.textContent = `${input.accel.x.toFixed(2)}, ${input.accel.y.toFixed(2)}, ${input.accel.z.toFixed(2)}`;
+    } else if (connectionMode === 'jc2') {
+      els.txtSticks.textContent = `L: (${input.ls.x.toFixed(2)}, ${input.ls.y.toFixed(2)}) / R: (${input.rs.x.toFixed(2)}, ${input.rs.y.toFixed(2)})`;
+      els.txtBattery.textContent = `Joy-Con 2 BLE (L:${jc2.L.connected ? 'OK' : '--'} R:${jc2.R.connected ? 'OK' : '--'})`;
+      els.txtGyro.textContent = `${input.gyro.x}, ${input.gyro.y}, ${input.gyro.z}`;
+      els.txtAccel.textContent = `${input.accel.x.toFixed(2)}, ${input.accel.y.toFixed(2)}, ${input.accel.z.toFixed(2)}`;
     } else if (connectionMode === 'gamepad') {
       els.txtSticks.textContent = `L: (${input.ls.x.toFixed(2)}, ${input.ls.y.toFixed(2)}) / R: (${input.rs.x.toFixed(2)}, ${input.rs.y.toFixed(2)})`;
       els.txtBattery.textContent = '標準Gamepadモード';
@@ -1801,7 +1855,7 @@
   document.querySelectorAll('.led-toggle').forEach(btn => {
     btn.addEventListener('click', () => {
       ledMask ^= (1 << Number(btn.dataset.led)); updateLedVisual();
-      if (hidDevice && hidDevice.opened) sendSubcommand(0x30, [ledMask]);
+      sendSubcommand(0x30, [ledMask]);
     });
   });
   document.getElementById('btn-led-knight').addEventListener('click', () => {
@@ -1809,7 +1863,7 @@
     const seq = [1, 2, 4, 8, 4, 2]; let step = 0;
     knightTimer = setInterval(() => {
       ledMask = seq[step++ % seq.length]; updateLedVisual();
-      if (hidDevice && hidDevice.opened) sendSubcommand(0x30, [ledMask]);
+      sendSubcommand(0x30, [ledMask]);
     }, 120);
   });
 
@@ -1906,7 +1960,7 @@
     if (p.invuln > 0) p.invuln--; if (p.dash > 0) p.dash--; if (game.fireCd > 0) game.fireCd--; if (game.shake > 0) game.shake *= 0.85;
 
     let mx = input.ls.x, my = input.ls.y;
-    if (els.chkGyroAim.checked && connectionMode === 'hid') {
+    if (els.chkGyroAim.checked && (connectionMode === 'hid' || connectionMode === 'jc2')) {
       const gx = Math.max(-1, Math.min(1, -input.accel.y * 2.2)), gy = Math.max(-1, Math.min(1, (input.accel.x + 0.5) * 2.2));
       if (Math.abs(gx) > 0.12) mx = gx; if (Math.abs(gy) > 0.12) my = gy;
     }
@@ -1999,7 +2053,7 @@
       ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 26px sans-serif';
       ctx.fillText(game.hp <= 0 ? 'GAME OVER' : 'PROCON BLASTER', W / 2, H / 2 - 20);
       ctx.fillStyle = '#8b95ad'; ctx.font = '14px sans-serif';
-      ctx.fillText(game.hp <= 0 ? `SCORE: ${game.score} — 「ゲーム開始」または ＋ボタン` : '「ゲーム開始」または プロコンの ＋ボタン でスタート！', W / 2, H / 2 + 16);
+      ctx.fillText(game.hp <= 0 ? `SCORE: ${game.score} — 「ゲーム開始」または ＋ボタン` : '「ゲーム開始」または ＋ボタン でスタート！', W / 2, H / 2 + 16);
     }
     ctx.restore();
   }
